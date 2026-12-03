@@ -125,7 +125,10 @@ function physicsStep() {
     const p = transforms.get("player_body").position, [vx, , vz] = character.input;
     character.last = character.input;
     character.input = null;
-    if (character.jam) return; // 오목한 틈에 낀 상태: 밀어도 제자리
+    // 오목한 틈에 낀 상태: 밀어도 11cm 폭으로 왕복만 한다
+    if (character.jam === "shake") { p[0] += (character.side = -(character.side ?? -1)) * 0.11; return; }
+    // 둥근 면을 거의 정면에서 타는 상태: 의도의 5% 속도로만 미끄러진다
+    if (character.jam === "creep") { p[0] += vx * DT * 0.05; p[2] += vz * DT * 0.05; return; }
     const free = (x, z) => !overlaps(x, p[1], z);
     const x = p[0] + vx * DT, z = p[2] + vz * DT;
     if (free(x, z)) [p[0], p[2]] = [x, z];
@@ -735,18 +738,25 @@ console.log("[충돌]");
     step(700);
     assert(!w().descending && !blocked(w().x, w().z),
         `집 위에서 하강: 빈 곳에 착지 (집 중심에서 ${Math.hypot(w().x - house[0], w().z - house[2]).toFixed(1)}m)`);
-    // 틈에 끼면 밀기를 멈춰 떨지 않고, 입력을 바꾸면 다시 민다
+    // 틈에서 캡슐이 왕복해도 카메라는 떨지 않고, 느리게 미끄러지는 이동은 막지 않는다
+    const camXZ = () => transforms.get("main_camera").position.filter((_, i) => i !== 1);
     const speed = () => Math.hypot(character.last[0], character.last[2]);
     place(start[0], start[2], -50);
-    character.jam = true;
     keys.add("w");
-    step(40);
-    assert(speed() === 0, "제자리인 채 계속 밀면 밀기를 멈춤");
-    keys.add("d");
-    step(2);
-    assert(speed() > 1, "방향을 바꾸면 다시 밂");
+    character.jam = "shake";
+    step(10);
+    let moved = 0;
+    for (let f = 0, at = camXZ(); f < 60; f++, at = camXZ()) {
+        step(1);
+        moved = Math.max(moved, Math.hypot(camXZ()[0] - at[0], camXZ()[1] - at[1]));
+    }
+    assert(moved < 0.005, `캡슐이 틈에서 왕복해도 카메라는 가만히 있음 (프레임당 최대 ${(moved * 100).toFixed(1)}cm)`);
+    character.jam = "creep";
+    const from = camXZ();
+    step(240);
+    const crept = Math.hypot(camXZ()[0] - from[0], camXZ()[1] - from[1]);
+    assert(speed() > 4 && crept > 0.7, `느리게 미끄러지는 중에는 계속 밀고 카메라가 따라감 (${crept.toFixed(2)}m)`);
     keys.delete("w");
-    keys.delete("d");
     character.jam = false;
     step(3);
 }

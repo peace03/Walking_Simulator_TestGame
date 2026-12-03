@@ -7,7 +7,7 @@
 | 출처 프로젝트 | Walking_Simulator_TestGame |
 | 대상 엔진 | C:\Project\YunReal |
 | 완료일 | - |
-| 검증 메모 | 2026-12-03 YunReal main `7cba1dc`(origin push됨), Debug 빌드 ctest 195/195. ECR-01~05, 08, 09 완료(자동 테스트 기준, 게임 실행 확인 아님). 게임 실창 확인(2026-12-03): ECR-06 완료(Alt-Tab 해제 미확인), ECR-07은 🪨·★ 글리프 누락(ECR-12), ECR-10은 p95 0.85 미달(시도한 최고 0.826). 태양 반대면 검은 렌더(ECR-11) 조사 중. 참고: ECR-04 트라이플래너는 알베도만, A2C는 커버리지 보존 mip 알파로 대체. ECR-09 런타임 통합 테스트 없음. |
+| 검증 메모 | 2026-12-03 YunReal main `7cba1dc`(origin push됨), Debug 빌드 ctest 195/195. ECR-01~05, 08, 09 완료(자동 테스트 기준, 게임 실행 확인 아님). 게임 실창 확인(2026-12-03): ECR-06 완료(Alt-Tab 해제 미확인), ECR-07은 🪨·★ 글리프 누락(ECR-12), ECR-10은 p95 0.85 미달(시도한 최고 0.826). 태양 반대면 검은 렌더(ECR-11) 조사 중. 참고: ECR-04 트라이플래너는 알베도만, A2C는 커버리지 보존 mip 알파로 대체. ECR-09 런타임 통합 테스트 없음. ECR-U04·U05 완료(2026-12-03, 9618aac, Debug ctest 228/228, 자동 테스트 기준이며 게임 실행 확인 아님). 지형 콜라이더는 MeshShape(Heightfield 전용은 ECR-G01), 하이라이트는 Rim 방식(Outline·투명 파트 제외). |
 
 > **배경**: `Walking_Simulator_TestGame`(제주 1.6km × 0.92km 오픈월드 실사 워킹 시뮬레이터 & 미니게임 4종)을 엔진 소스 수정 없이 개발하며 확인한 엔진 버그와, AAA급 실사 그래픽·UX에 도달하기 위해 추가로 필요한 엔진 기술을 정리합니다.
 > 이 문서는 구 `docs/ENGINE_CHANGE_REQUEST.md`(ECR-01~10)를 이전·확장한 것입니다. 운영 규칙은 [`../README.md`](../README.md)를 참고하세요.
@@ -236,8 +236,8 @@
 | **ECR-U01** | UI/HUD | P1 | 선언적 UI 프레임워크(앵커, SDF 폰트, 월드 프롬프트, 나침반/미니맵, 토스트) | 미완료 |
 | **ECR-U02** | 카메라·입력 | P1 | Relative Mouse, 게임패드, Input Action 리바인딩 | 미완료 |
 | **ECR-U03** | 카메라 게임필 | P2 | Spring-Arm, Head-Bob, FOV 킥, 스플라인 카메라 트랙 | 미완료 |
-| **ECR-U04** | 물리·캐릭터 | P1 | CharacterVirtual 컨트롤러, 지형/메시 콜라이더 자동 생성 | 미완료 |
-| **ECR-U05** | 쿼리·하이라이트 | P1 | `ctx.raycast`, `ctx.overlapSphere`, Outline/Rim Highlight | 미완료 |
+| **ECR-U04** | 물리·캐릭터 | P1 | CharacterVirtual 컨트롤러, 지형/메시 콜라이더 자동 생성 | 완료 |
+| **ECR-U05** | 쿼리·하이라이트 | P1 | `ctx.raycast`, `ctx.overlapSphere`, Outline/Rim Highlight | 완료 |
 | **ECR-U06** | 포토 모드 | P2 | TimeScale=0 자유 카메라, DoF/노출/필터, `ctx.captureScreenshot` | 미완료 |
 | **ECR-U07** | 세이브/설정 | P2 | 세이브 슬롯, 설정 영속화 | 미완료 |
 | **ECR-U08** | 접근성·마감 | P2 | 로딩 화면·비동기 스트리밍, 전체화면 전환, 프레임 페이싱, 색약·자막·멀미 완화 | 미완료 |

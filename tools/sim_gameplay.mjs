@@ -115,6 +115,38 @@ function assert(cond, msg) {
 }
 const logCount = (re) => logs.filter((l) => re.test(l)).length;
 
+/** 현재 카메라 화면(세로 FOV 55°, 16:9)의 광선 중 12m 안에서 지형에 막히는 비율. */
+function nearOcclusion() {
+    const c = G().cam;
+    const yaw = (c.yaw * Math.PI) / 180, pitch = (c.pitch * Math.PI) / 180;
+    const tv = Math.tan((27.5 * Math.PI) / 180), th = (tv * 16) / 9;
+    let hit = 0;
+    for (let i = 0; i < 32; i++) {
+        for (let j = 0; j < 18; j++) {
+            const u = (((i + 0.5) / 32) * 2 - 1) * th, v = (1 - ((j + 0.5) / 18) * 2) * tv;
+            const dy = v * Math.cos(pitch) + Math.sin(pitch), fz = v * Math.sin(pitch) - Math.cos(pitch);
+            const dx = u * Math.cos(yaw) + fz * Math.sin(yaw), dz = -u * Math.sin(yaw) + fz * Math.cos(yaw);
+            const len = Math.hypot(dx, dy, dz);
+            for (let t = 0.3; t < 12; t += 0.25) {
+                const k = t / len;
+                if (terrain.jejuHeight(c.pos[0] + dx * k, c.pos[2] + dz * k) > c.pos[1] + dy * k) {
+                    hit++;
+                    break;
+                }
+            }
+        }
+    }
+    return hit / (32 * 18);
+}
+/** 카메라에서 (x, z) 지면까지 시선이 지형에 가리지 않는가. */
+function groundVisible(x, z) {
+    const p = G().cam.pos, y = terrain.jejuHeight(x, z) + 0.3;
+    for (let k = 0.01; k < 0.98; k += 0.01) {
+        if (terrain.jejuHeight(p[0] + (x - p[0]) * k, p[2] + (z - p[2]) * k) > p[1] + (y - p[1]) * k) return false;
+    }
+    return true;
+}
+
 console.log(`스크립트 엔티티 ${scripted.length}개, 모듈 ${Object.keys(modules).length}개 로드`);
 step(30);
 
@@ -210,6 +242,14 @@ for (let i = 0; i < 6; i++) {
     assert(Math.hypot(c[0] - r.x, c[2] - r.z) < 1.5, `${i + 1}번 명소 도착 (${r.name})`);
     const vf = transforms.get("viewfinder").position;
     assert(Math.hypot(vf[0] - c[0], vf[1] - c[1], vf[2] - c[2]) < 1.0, "뷰파인더가 카메라 앞에 표시");
+    if (i === 3) {
+        // 회귀: 성산 도착 시야가 코앞 경사면에 가려지면 안 되고, 분화구 바닥이 내려다보여야 한다
+        const near = nearOcclusion();
+        assert(near < 0.1, `성산 도착 시야: 12m 안 지형 가림 ${(near * 100).toFixed(0)}% (< 10%)`);
+        const [sx, sz] = terrain.SEONGSAN;
+        assert([[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10]].every(([ox, oz]) => groundVisible(sx + ox, sz + oz)),
+            "성산 도착 시야: 분화구 바닥이 보임");
+    }
     // 회귀: 하늘을 보고 / 등 뒤를 보고 찍으면 스탬프 실패
     const w = walker();
     const [yaw0, pitch0] = [w.yaw, w.pitch];
@@ -364,6 +404,33 @@ console.log("[디렉터]");
     }
     assert(logCount(/📍/) - before <= 1, `경계 ±8m 왕복 40회에 지역 안내 ${logCount(/📍/) - before}회 (반복 없음)`);
     g.cam.pos = saved;
+}
+
+// 10) 빠른 이동 중에는 지나가는 지역을 안내하지 않고, 걸어서 들어가면 안내한다
+console.log("[빠른 이동 안내]");
+{
+    const arrivals = (from) => logs.slice(from).map((l) => l.match(/📍 (\d)\./)?.[1]).filter(Boolean).join(",");
+    tap("1");
+    step(330);
+    for (const dest of [2, 4, 6, 1]) {
+        const from = logs.length;
+        tap(String(dest));
+        step(330);
+        assert(arrivals(from) === String(dest), `${dest}번 빠른 이동: 목적지 안내만 출력 (실제 [${arrivals(from)}])`);
+    }
+    // 비행 도중 G(투어)로 끊어도 지역 안내가 다시 동작한다
+    tap("6");
+    step(20);
+    tap("g");
+    tap("g");
+    step(600);
+    let from = logs.length;
+    const w = walker();
+    const r = G().regions[4];
+    w.x = r.x;
+    w.z = r.z;
+    step(5);
+    assert(arrivals(from) === "5", `비행 중단 후 걸어서 진입하면 안내 (실제 [${arrivals(from)}])`);
 }
 
 for (const [id, t] of transforms) if (!finiteT(t)) assert(false, `${id} transform 유한`);

@@ -361,6 +361,7 @@ export function onUpdate(ctx: ScriptContext<WalkerProps>, dtRaw: number, props: 
         return;
     }
     ctx.setTransform(out);
+    g.flying = st.flight !== null; // 도착·중단(G) 모두 g.cam 위치와 같은 프레임에 반영
     // 뷰파인더 등이 1프레임 지연 없이 따라오도록 렌더 위치·속도를 공유
     const idt = dt > 0 ? 1 / dt : 0;
     const prev = g.cam.pos;

@@ -40,6 +40,8 @@ export interface JejuGame {
     photoMode: boolean;
     zoom: number;
     touring: boolean;
+    /** 빠른 이동 비행 중. walker_camera 가 쓰고 디렉터가 읽는다. */
+    flying: boolean;
     interactSeq: number;
     shutterSeq: number;
     todSeq: number;
@@ -69,6 +71,7 @@ function createGame(): JejuGame {
         photoMode: false,
         zoom: 0,
         touring: false,
+        flying: false,
         interactSeq: 0,
         shutterSeq: 0,
         todSeq: 0,

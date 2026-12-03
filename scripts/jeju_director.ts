@@ -74,7 +74,8 @@ export function onUpdate(ctx: ScriptContext<DirectorProps>, dtRaw: number, props
         const dc = Math.hypot(cur.x - p[0], cur.z - p[2]);
         if (dc <= REGION_RADIUS + REGION_HYSTERESIS && (region === -1 || dc - bd < REGION_HYSTERESIS)) region = st.region;
     }
-    if (region !== st.region) {
+    // 빠른 이동 중에 지나가는 지역은 안내하지 않는다 (도착한 뒤 목적지만 판정)
+    if (!g.flying && region !== st.region) {
         if (region >= 0 && st.region !== -2) {
             announce(ctx, `📍 ${region + 1}. ${g.regions[region].name} — ${GUIDE[region] ?? ""}`);
         } else if (region >= 0) {

@@ -24,6 +24,8 @@ interface WalkerState {
     grounded: boolean;
     /** 마지막으로 충돌 캡슐에 맞춘 위치. x,z 가 이것과 다르면 순간이동(도착·하강·핫 리로드)으로 본다 */
     sync?: [number, number] | null;
+    /** 같은 입력으로 미는 중인 구간. 제자리면 held 가 되어 입력이 바뀔 때까지 밀기를 멈춘다 */
+    push?: { vx: number; vz: number; x: number; z: number; y: number; n: number; held: boolean };
     /** 투어 종료 후 공중에서 지면으로 부드럽게 하강 중 */
     descending: boolean;
     yaw: number;
@@ -49,6 +51,9 @@ const BOUNDS = { x0: -880, x1: 780, z0: -500, z1: 500 };
 /** 씬의 충돌 캡슐 엔티티 id, 발밑 여유(m). 생성기의 BODY_LIFT 와 같아야 한다. */
 const BODY_ID = "player_body";
 const BODY_LIFT = 0.25;
+/** 끼임 판정: 이 프레임 수 동안 의도한 거리의 이 비율도 못 가면 제자리다. */
+const WEDGE_FRAMES = 12;
+const WEDGE_RATIO = 0.15;
 const EDGE_KEYS = ["f", "p", "c", "g", "t", "space", "1", "2", "3", "4", "5", "6"];
 
 function readCfg(props: WalkerProps | undefined): WalkerState["cfg"] {
@@ -148,6 +153,23 @@ function clearSpot(ctx: ScriptContext<WalkerProps>, x: number, z: number): [numb
         }
     }
     return null;
+}
+
+/**
+ * 오목한 틈(돌담·집 모서리)에 대고 밀면 물리의 접촉 해소가 순환해 카메라가 수 cm 씩 떤다.
+ * 사실상 제자리면 방향·속도·높이가 바뀔 때까지 true 를 돌려 밀기를 멈춘다.
+ */
+function wedged(st: WalkerState, vx: number, vz: number, follow: boolean, dt: number): boolean {
+    const p = st.push;
+    if (!p || !follow || Math.hypot(vx - p.vx, vz - p.vz) > 0.05 || Math.abs(st.y - p.y) > 0.1) {
+        st.push = { vx, vz, x: st.x, z: st.z, y: st.y, n: 0, held: false };
+        return false;
+    }
+    if (!p.held && ++p.n >= WEDGE_FRAMES) {
+        p.held = Math.hypot(st.x - p.x, st.z - p.z) < Math.hypot(vx, vz) * dt * WEDGE_FRAMES * WEDGE_RATIO;
+        Object.assign(p, { x: st.x, z: st.z, n: 0 });
+    }
+    return p.held;
 }
 
 function routeInteract(ctx: ScriptContext<WalkerProps>, pos: Vec3): void {
@@ -379,9 +401,11 @@ export function onUpdate(ctx: ScriptContext<WalkerProps>, dtRaw: number, props: 
             }
         }
         if (body && dt > 0) {
+            const vx = (nx - st.x) / dt, vz = (nz - st.z) / dt;
+            const stop = wedged(st, vx, vz, follow, dt);
             g.body = {
                 x: st.x, z: st.z, y: st.y - cfg.eyeHeight + BODY_LIFT,
-                vx: (nx - st.x) / dt, vz: (nz - st.z) / dt, teleport: !follow,
+                vx: stop ? 0 : vx, vz: stop ? 0 : vz, teleport: !follow,
             };
             st.sync = [st.x, st.z];
         }

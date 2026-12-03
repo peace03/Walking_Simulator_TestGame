@@ -944,6 +944,24 @@ NO_COLLIDE_KINDS = {"pier", "deck", "grass", "eulalia"}
 NO_COLLIDE_PARTS = {"leaf_tangerine", "leaf_camellia", "leaf_forest", "palm", "ribbon"}
 
 
+def house_guard(thatch: Mesh, height=8.0) -> Mesh:
+    """처마 윤곽을 위로 늘인 벽과 뚜껑. 비탈에 묻힌 집은 점프하면 2m 벽을 넘어 지붕 속에 들어가진다."""
+    p = thatch.arrays()[0]
+    eave = p[np.isclose(p[:, 1], p[:, 1].min())]
+    ring = np.unique(np.round(eave[:, [0, 2]], 4), axis=0)
+    ring = ring[np.argsort(np.arctan2(ring[:, 1], ring[:, 0]))]
+    m, n = Mesh(), len(ring)
+    pts = [(x, y, z) for y in (0.0, height) for x, z in ring]
+    idx = []
+    for i in range(n):
+        j = (i + 1) % n
+        idx += [i, n + i, j, j, n + i, n + j]  # 바깥을 향하는 옆면
+    for i in range(1, n - 1):
+        idx += [n, n + i + 1, n + i]  # 위를 향하는 뚜껑
+    nrm = [normalize(np.array([[x, 0.0, z]]))[0] for _ in range(2) for x, z in ring]
+    return m.add(pts, nrm, np.zeros((2 * n, 2)), idx)
+
+
 def build_collision(L: Layout, variants):
     """렌더 환경과 같은 배치의 단단한 부분만 담은 충돌 전용 glTF (씬의 mesh 콜라이더가 읽는다)."""
     g = GltfBuilder("jeju_collision")
@@ -951,8 +969,12 @@ def build_collision(L: Layout, variants):
     for kind, insts in L.inst.items():
         if kind in NO_COLLIDE_KINDS:
             continue
-        meshes = [g.mesh(f"{kind}_{k}", [(m, mat) for key, m in parts.items() if key not in NO_COLLIDE_PARTS])
-                  for k, parts in enumerate(variants[kind])]
+        meshes = []
+        for k, parts in enumerate(variants[kind]):
+            solid = [(m, mat) for key, m in parts.items() if key not in NO_COLLIDE_PARTS]
+            if kind == "house":
+                solid.append((house_guard(parts["thatch"]), mat))
+            meshes.append(g.mesh(f"{kind}_{k}", solid))
         for n, (t, q, s) in enumerate(insts):
             g.node(meshes[n % len(meshes)], t=t, r=q, s=s)
     return g.save(MESHES / "jeju_collision.gltf")

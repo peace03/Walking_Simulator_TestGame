@@ -33,6 +33,104 @@ for (const e of scene.entities) {
     if (sc && !modules[sc.module_path]) modules[sc.module_path] = await loadModule(sc.module_path);
 }
 
+// ---- 모의 물리: 씬의 mesh 콜라이더 glTF 삼각형 vs 플레이어 캡슐(구 4개 근사). 지형은 콜라이더가 없다 ----
+const colEntity = scene.entities.find((e) => e.components.Collider);
+const colPath = join(ROOT, "scenes", colEntity.components.MeshRenderer.mesh);
+const col = JSON.parse(readFileSync(colPath, "utf8"));
+const colBin = readFileSync(join(dirname(colPath), col.buffers[0].uri));
+function accessor(i, width) {
+    const a = col.accessors[i], off = col.bufferViews[a.bufferView].byteOffset;
+    const Type = a.componentType === 5125 ? Uint32Array : Float32Array;
+    return new Type(colBin.buffer.slice(colBin.byteOffset + off, colBin.byteOffset + off + a.count * width * 4));
+}
+const CELL = 4;
+const buckets = new Map(); // "ix,iz" -> 삼각형 [ax,ay,az,bx,by,bz,cx,cy,cz]
+const propNodes = []; // { name, t }
+for (const node of col.nodes) {
+    const mesh = col.meshes[node.mesh];
+    const t = node.translation, s = node.scale ?? [1, 1, 1], [qx, qy, qz, qw] = node.rotation ?? [0, 0, 0, 1];
+    propNodes.push({ name: mesh.name, t });
+    for (const prim of mesh.primitives) {
+        const pos = accessor(prim.attributes.POSITION, 3), idx = accessor(prim.indices, 1);
+        const world = [];
+        for (let v = 0; v < pos.length; v += 3) {
+            const x = pos[v] * s[0], y = pos[v + 1] * s[1], z = pos[v + 2] * s[2];
+            const cx = 2 * (qy * z - qz * y), cy = 2 * (qz * x - qx * z), cz = 2 * (qx * y - qy * x);
+            world.push([x + qw * cx + qy * cz - qz * cy + t[0], y + qw * cy + qz * cx - qx * cz + t[1],
+                z + qw * cz + qx * cy - qy * cx + t[2]]);
+        }
+        for (let k = 0; k < idx.length; k += 3) {
+            const tri = [...world[idx[k]], ...world[idx[k + 1]], ...world[idx[k + 2]]];
+            const xs = [tri[0], tri[3], tri[6]], zs = [tri[2], tri[5], tri[8]];
+            for (let i = Math.floor((Math.min(...xs) - 0.5) / CELL); i <= Math.floor((Math.max(...xs) + 0.5) / CELL); i++) {
+                for (let j = Math.floor((Math.min(...zs) - 0.5) / CELL); j <= Math.floor((Math.max(...zs) + 0.5) / CELL); j++) {
+                    const key = `${i},${j}`;
+                    if (!buckets.has(key)) buckets.set(key, []);
+                    buckets.get(key).push(tri);
+                }
+            }
+        }
+    }
+}
+const trisAt = (x, z) => buckets.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? [];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/** 점-삼각형 최단 거리 (Ericson, Real-Time Collision Detection 5.1.5). */
+function triDist(p, q) {
+    const a = [q[0], q[1], q[2]], b = [q[3], q[4], q[5]], c = [q[6], q[7], q[8]];
+    const ab = sub(b, a), ac = sub(c, a), ap = sub(p, a);
+    const at = (v, w) => Math.hypot(...[0, 1, 2].map((i) => p[i] - a[i] - ab[i] * v - ac[i] * w));
+    const d1 = dot(ab, ap), d2 = dot(ac, ap);
+    if (d1 <= 0 && d2 <= 0) return at(0, 0);
+    const bp = sub(p, b), d3 = dot(ab, bp), d4 = dot(ac, bp);
+    if (d3 >= 0 && d4 <= d3) return at(1, 0);
+    const vc = d1 * d4 - d3 * d2;
+    if (vc <= 0 && d1 >= 0 && d3 <= 0) return at(d1 / (d1 - d3), 0);
+    const cp = sub(p, c), d5 = dot(ab, cp), d6 = dot(ac, cp);
+    if (d6 >= 0 && d5 <= d6) return at(0, 1);
+    const vb = d5 * d2 - d1 * d6;
+    if (vb <= 0 && d2 >= 0 && d6 <= 0) return at(0, d2 / (d2 - d6));
+    const va = d3 * d6 - d5 * d4;
+    if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
+        const w = (d4 - d3) / (d4 - d3 + (d5 - d6));
+        return at(1 - w, w);
+    }
+    const den = 1 / (va + vb + vc);
+    return at(vb * den, vc * den);
+}
+const capsule = scene.entities.find((e) => e.id === "player_body").components.CharacterController;
+/** 발 높이 feet 의 캡슐이 (x, z) 에서 소품과 겹치는가. */
+function overlaps(x, feet, z) {
+    const r = capsule.radius, h = capsule.height - 2 * r;
+    const centers = [0, 1 / 3, 2 / 3, 1].map((k) => [x, feet + r + h * k, z]);
+    return trisAt(x, z).some((t) => centers.some((c) => triDist(c, t) < r - 1e-4));
+}
+/** 아래로 쏜 광선이 maxDist 안에서 소품에 맞는가. */
+function rayDown([x, y, z], maxDist) {
+    return trisAt(x, z).some((t) => {
+        const [ax, ay, az, bx, by, bz, cx, cy, cz] = t;
+        const den = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+        if (Math.abs(den) < 1e-9) return false;
+        const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / den;
+        const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / den;
+        if (u < 0 || v < 0 || u + v > 1) return false;
+        const d = y - (u * ay + v * by + (1 - u - v) * cy);
+        return d >= 0 && d <= maxDist;
+    });
+}
+const character = { enabled: true, input: null };
+/** CharacterVirtual 근사: 막히면 한 축씩 시도해 미끄러진다. */
+function physicsStep() {
+    if (!character.enabled || !character.input) return;
+    const p = transforms.get("player_body").position, [vx, , vz] = character.input;
+    character.input = null;
+    const free = (x, z) => !overlaps(x, p[1], z);
+    const x = p[0] + vx * DT, z = p[2] + vz * DT;
+    if (free(x, z)) [p[0], p[2]] = [x, z];
+    else if (free(x, p[2])) p[0] = x;
+    else if (free(p[0], z)) p[2] = z;
+}
+
 // ---- 모의 월드 ----
 const keys = new Set();
 const logs = [];
@@ -64,6 +162,12 @@ const scripted = scene.entities
                 transforms.set(e.id, clone(t));
             },
             getName: () => e.name ?? e.id,
+            setCharacterEnabled: (v) => { character.enabled = v; },
+            moveCharacter: (v) => { character.input = v; },
+            raycast: (origin, dir, maxDist) => {
+                if (dir[1] !== -1) throw new Error("모의 raycast 는 아래 방향만 지원");
+                return { hit: rayDown(origin, maxDist) };
+            },
             log: (m) => logs.push(`[${e.id}] ${m}`),
         };
         return { id: e.id, path: sc.module_path, mod: modules[sc.module_path], ctx, props };
@@ -83,6 +187,7 @@ function step(n = 1) {
     for (let k = 0; k < n; k++) {
         const before = transforms.get("main_camera").position.slice();
         for (const s of scripted) s.mod.onUpdate?.(s.ctx, DT, s.props);
+        physicsStep();
         const after = transforms.get("main_camera").position;
         maxCamStep = Math.max(maxCamStep, Math.abs(after[1] - before[1]));
         frame++;
@@ -493,6 +598,131 @@ console.log("[빠른 이동 안내]");
     assert(G().flying === false, `비행 중 상태 유실 후 핫 리로드: flying 해제 (실제 ${G().flying})`);
     step(5);
     walkInto(5, "비행 중 상태 유실");
+}
+
+// 11) 소품 충돌
+console.log("[충돌]");
+{
+    const eye = 1.72, lift = 0.25;
+    const body = scene.entities.find((e) => e.id === "player_body").components.CharacterController;
+    assert(colEntity.components.Collider.shape === "mesh" && colEntity.components.MeshRenderer.visible === false,
+        "충돌 전용 mesh 콜라이더는 렌더에서 숨김");
+    assert(body.gravity_factor === 0 && body.eye_height === 0, "캡슐 높이는 walker 가 정함 (중력 없음)");
+    const kinds = new Set(propNodes.map((n) => n.name.replace(/_\d+$/, "")));
+    assert(["house", "hareubang", "wall", "rock", "forest", "palm"].every((k) => kinds.has(k))
+        && !["pier", "deck", "grass", "eulalia"].some((k) => kinds.has(k)), `충돌 소품 종류: ${[...kinds].join(", ")}`);
+    const feetAt = (x, z) => terrain.walkableHeight(x, z) + lift;
+    const blocked = (x, z) => overlaps(x, feetAt(x, z), z);
+    const start = scene.entities.find((e) => e.id === "main_camera").components.Transform.position;
+
+    /** (x, z) 에서 0.4m 격자로 25m 밖까지 걸어 나갈 수 있는가 = 갇히지 않고 바깥에서 올 수 있다. */
+    const escapes = (x, z) => {
+        if (blocked(x, z)) return false;
+        const seen = new Set(["0,0"]), queue = [[0, 0]];
+        while (queue.length) {
+            const [i, j] = queue.pop();
+            if (Math.hypot(i, j) * 0.4 > 25) return true;
+            for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+                const key = `${a},${b}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                if (!blocked(x + a * 0.4, z + b * 0.4)) queue.push([a, b]);
+            }
+        }
+        return false;
+    };
+    assert(escapes(start[0], start[2]), "시작 지점이 열려 있음");
+    for (const [i, r] of G().regions.entries()) assert(escapes(r.x, r.z), `${i + 1}번 명소 도착 지점에서 걸어 나갈 수 있음`);
+    /** 대상의 상호작용 반경(눈 위치 기준 3D) 안에, 바깥과 이어진 설 자리가 있는가. */
+    const reachable = (p, radius) => {
+        for (let r = 0; r <= radius; r += 0.4) {
+            for (let k = 0; k < 24; k++) {
+                const x = p[0] + r * Math.cos((k * Math.PI) / 12), z = p[2] + r * Math.sin((k * Math.PI) / 12);
+                const d = Math.hypot(x - p[0], terrain.walkableHeight(x, z) + eye - p[1], z - p[2]);
+                if (d <= radius - 0.2 && escapes(x, z)) return true;
+            }
+        }
+        return false;
+    };
+    const fruit = [...initial].filter(([id]) => id.startsWith("tangerine_"));
+    assert(fruit.length === 12 && fruit.every(([, t]) => reachable(t.position, 3.2)), "감귤 12개 모두 걸어가서 딸 수 있음");
+    for (let i = 1; i <= 8; i++) {
+        assert(reachable(initial.get(`pearl_${i}`).position, 3.0), `pearl_${i} 걸어가서 주울 수 있음`);
+    }
+    assert(reachable([altar.altarX, altar.altarTop + 0.8, altar.altarZ], 5.0), "소원 제단 걸어가서 상호작용 가능");
+
+    // 실제 워커로 걷기: 집·돌하르방을 향해 돌진해도 캡슐이 소품과 겹치지 않는다. 스크립트 호출 순서 양쪽 모두
+    const w = () => walker();
+    const place = (x, z, yaw) => {
+        Object.assign(w(), { x, z, yaw, pitch: 0, y: terrain.walkableHeight(x, z) + eye, vy: 0, descending: false });
+        step(3);
+    };
+    const walk = (held, frames) => {
+        let hits = 0, maxStep = 0;
+        held.forEach((k) => keys.add(k));
+        for (let f = 0; f < frames; f++) {
+            const [x, z] = [w().x, w().z];
+            step(1);
+            maxStep = Math.max(maxStep, Math.hypot(w().x - x, w().z - z));
+            if (blocked(w().x, w().z)) hits++;
+        }
+        held.forEach((k) => keys.delete(k));
+        step(3);
+        return { hits, maxStep };
+    };
+    const bodyIndex = () => scripted.findIndex((s) => s.id === "player_body");
+    for (const bodyFirst of [true, false]) {
+        const [bs] = scripted.splice(bodyIndex(), 1);
+        if (bodyFirst) scripted.unshift(bs);
+        else scripted.push(bs);
+        const order = bodyFirst ? "캡슐 먼저" : "워커 먼저";
+        for (const name of ["house", "hareubang"]) {
+            const t = propNodes.find((n) => n.name.startsWith(name)).t;
+            // 소품 중심에서 가장 가까운 빈 자리(마당 안)에서 중심을 향해 달린다
+            let from = null;
+            for (let d = name === "house" ? 4.5 : 3; d <= 8 && !from; d += 0.25) {
+                for (let k = 0; k < 16 && !from; k++) {
+                    const a = (k * Math.PI) / 8;
+                    const x = t[0] + d * Math.cos(a), z = t[2] + d * Math.sin(a);
+                    if (!blocked(x, z)) from = [x, z];
+                }
+            }
+            assert(from, `${name} 앞에 설 자리`);
+            place(from[0], from[1], gameState.yawToward(t[0] - from[0], t[2] - from[1]));
+            const r = walk(["w", "shift"], 180);
+            const left = Math.hypot(w().x - t[0], w().z - t[2]);
+            assert(r.hits === 0 && left > (name === "house" ? 1.5 : 0.5) && r.maxStep <= 11 * DT + 0.01,
+                `${order}: ${name} 로 3초 돌진해도 속에 들어가지 않음 (겹침 ${r.hits}프레임, 중심까지 ${left.toFixed(1)}m)`);
+        }
+        // 재현 절차: 시작 지점에서 S 4s -> W -> Shift+W -> D
+        place(start[0], start[2], -50);
+        let hits = 0;
+        for (const [held, n] of [[["s"], 240], [["w"], 240], [["w", "shift"], 120], [["d"], 180]]) hits += walk(held, n).hits;
+        assert(hits === 0, `${order}: 재현 절차(S, W, Shift+W, D) 내내 소품과 겹치지 않음 (${hits}프레임)`);
+        // 빈 곳에서는 걷기 속도가 그대로다
+        place(start[0], start[2], -50);
+        const [x0, z0] = [w().x, w().z];
+        walk(["w"], 60);
+        const dist = Math.hypot(w().x - x0, w().z - z0);
+        assert(Math.abs(dist - 4.2) < 0.15, `${order}: 1초 걷기 거리 유지 (${dist.toFixed(2)}m)`);
+    }
+
+    // 빠른 이동 비행은 소품에 막히지 않는다
+    tap("2");
+    step(20);
+    assert(character.enabled === false, "비행 중 캡슐 꺼짐");
+    step(330);
+    assert(Math.hypot(w().x - G().regions[1].x, w().z - G().regions[1].z) < 0.01 && character.enabled, "도착 후 캡슐 다시 켜짐");
+    // 투어를 집 위에서 끝내면 빈 곳으로 비켜 내려앉는다
+    const house = propNodes.find((n) => n.name.startsWith("house")).t;
+    tap("g");
+    step(5);
+    Object.assign(w(), { x: house[0], z: house[2], y: terrain.walkableHeight(house[0], house[2]) + eye + 30 });
+    G().touring = false;
+    Object.assign(w(), { descending: true, vy: 0 });
+    step(700);
+    assert(!w().descending && !blocked(w().x, w().z),
+        `집 위에서 하강: 빈 곳에 착지 (집 중심에서 ${Math.hypot(w().x - house[0], w().z - house[2]).toFixed(1)}m)`);
 }
 
 for (const [id, t] of transforms) if (!finiteT(t)) assert(false, `${id} transform 유한`);

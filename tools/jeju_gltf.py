@@ -206,25 +206,21 @@ def lathe(profile, segments=24, uv_scale=(1.0, 1.0), twist_noise=None):
             j0, j1 = max(j - 1, 0), min(j + 1, nv)
             du = P[j, i1] - P[j, i0]
             dv = P[j1, i] - P[j0, i]
-            N[j, i] = np.cross(du, dv)
+            N[j, i] = np.cross(dv, du)  # 아래의 삼각형 와인딩과 같은 쪽 (아래->위 프로파일이면 바깥)
     N = N.reshape(-1, 3)
     ln = np.linalg.norm(N, axis=1)
-    # 극점(r=0) 보정: 축 방향
+    # 극점(r=0) 보정: 축 방향 (시작 극점은 아래, 끝 극점은 위)
     flat = ln < 1e-9
     N[flat] = [0, 1, 0]
+    N[: nu + 1][flat[: nu + 1]] = [0, -1, 0]
     N = normalize(N)
-    # 바깥쪽 향하도록 부호 정리
-    Pf = P.reshape(-1, 3)
-    radial = Pf * [1, 0, 1]
-    sgn = np.sign(np.sum(N * radial, axis=1) + 1e-9 * N[:, 1])
-    N = N * np.where(sgn == 0, 1, sgn)[:, None]
     idx = []
     W = nu + 1
     for j in range(nv):
         for i in range(nu):
             a = j * W + i
-            idx += [a, a + 1, a + W, a + 1, a + W + 1, a + W]
-    return Mesh().add(Pf, N, UV.reshape(-1, 2), idx)
+            idx += [a, a + W, a + 1, a + 1, a + W, a + W + 1]
+    return Mesh().add(P.reshape(-1, 3), N, UV.reshape(-1, 2), idx)
 
 
 def box(sx, sy, sz, uv_scale=1.0, center=(0, 0, 0)):

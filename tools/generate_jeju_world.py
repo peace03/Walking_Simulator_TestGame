@@ -505,7 +505,7 @@ def seabed_skirt(outer=((-3700.0, 3600.0), (-3650.0, 3650.0)), n_edge=96):
         for k in range(m):
             a, b = r * m + k, r * m + (k + 1) % m
             c, d = a + m, b + m
-            idx += [a, c, b, b, c, d]
+            idx += [a, b, c, b, d, c]
     return Mesh().add(p, nrm, uv, idx)
 
 

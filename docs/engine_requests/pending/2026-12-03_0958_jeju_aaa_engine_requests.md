@@ -7,7 +7,7 @@
 | 출처 프로젝트 | Walking_Simulator_TestGame |
 | 대상 엔진 | C:\Project\YunReal |
 | 완료일 | - |
-| 검증 메모 | 2026-12-03 YunReal main `7cba1dc`(origin push됨), Debug 빌드 ctest 195/195. ECR-01~05, 08, 09 완료(자동 테스트 기준, 게임 실행 확인 아님). 게임 실창 확인(2026-12-03): ECR-06 완료(Alt-Tab 해제 미확인), ECR-07은 🪨·★ 글리프 누락(ECR-12), ECR-10은 p95 0.85 미달(시도한 최고 0.826). 태양 반대면 검은 렌더(ECR-11) 조사 중. 참고: ECR-04 트라이플래너는 알베도만, A2C는 커버리지 보존 mip 알파로 대체. ECR-09 런타임 통합 테스트 없음. ECR-U04·U05 완료(2026-12-03, 9618aac, Debug ctest 228/228, 자동 테스트 기준이며 게임 실행 확인 아님). 지형 콜라이더는 MeshShape(Heightfield 전용은 ECR-G01), 하이라이트는 Rim 방식(Outline·투명 파트 제외). ECR-U07 완료, ECR-U02 구현(2026-12-03, 45adbf8, Debug ctest 250/250, 자동 테스트 기준). 남은 확인: 실제 Xbox/DualSense 연결·진동, video.preset 적용은 ECR-U08. ECR-G01 구현, ECR-G02 1차(Detail Tiling) (2026-12-03, 149ff8d, Debug ctest 273/273, 자동 테스트 기준). 지형 패스 시험 0.85~1.40ms(CSM 그림자 별도). 남은 확인: Release 프로파일링·게임 실창, ECR-G02 2차(SVT). ECR-G02 2차(소프트웨어 SVT) 구현(2026-12-03, b93243f, Debug ctest 281/281, 자동 테스트 기준). 스트리밍 CPU 최악 0.44ms. 남은 확인: 제주 지형용 오프라인 .yun.vt 타일러, Release 프로파일링·게임 실창. ECR-10·12·13 수정 병합(2026-12-03, 4e956db, Debug ctest 284/284, 자동 테스트 기준). ECR-10 게임 씬 look=1 p95 0.868(EV0.35)·0.932(EV1.0), look=1 게임 적용은 요청서 완료 후 오너 재결정. |
+| 검증 메모 | 2026-12-03 YunReal main `7cba1dc`(origin push됨), Debug 빌드 ctest 195/195. ECR-01~05, 08, 09 완료(자동 테스트 기준, 게임 실행 확인 아님). 게임 실창 확인(2026-12-03): ECR-06 완료(Alt-Tab 해제 미확인), ECR-07은 🪨·★ 글리프 누락(ECR-12), ECR-10은 p95 0.85 미달(시도한 최고 0.826). 태양 반대면 검은 렌더(ECR-11) 조사 중. 참고: ECR-04 트라이플래너는 알베도만, A2C는 커버리지 보존 mip 알파로 대체. ECR-09 런타임 통합 테스트 없음. ECR-U04·U05 완료(2026-12-03, 9618aac, Debug ctest 228/228, 자동 테스트 기준이며 게임 실행 확인 아님). 지형 콜라이더는 MeshShape(Heightfield 전용은 ECR-G01), 하이라이트는 Rim 방식(Outline·투명 파트 제외). ECR-U07 완료, ECR-U02 구현(2026-12-03, 45adbf8, Debug ctest 250/250, 자동 테스트 기준). 남은 확인: 실제 Xbox/DualSense 연결·진동, video.preset 적용은 ECR-U08. ECR-G01 구현, ECR-G02 1차(Detail Tiling) (2026-12-03, 149ff8d, Debug ctest 273/273, 자동 테스트 기준). 지형 패스 시험 0.85~1.40ms(CSM 그림자 별도). 남은 확인: Release 프로파일링·게임 실창, ECR-G02 2차(SVT). ECR-G02 2차(소프트웨어 SVT) 구현(2026-12-03, b93243f, Debug ctest 281/281, 자동 테스트 기준). 스트리밍 CPU 최악 0.44ms. 남은 확인: 제주 지형용 오프라인 .yun.vt 타일러, Release 프로파일링·게임 실창. ECR-10·12·13 수정 병합(2026-12-03, 4e956db, Debug ctest 284/284, 자동 테스트 기준). ECR-10 게임 씬 look=1 p95 0.868(EV0.35)·0.932(EV1.0), look=1 게임 적용은 요청서 완료 후 오너 재결정. ECR-G03·G04·G05 구현, ECR-G06 1차(2026-12-03, 10cad32, Debug ctest 329/329, 자동 테스트 기준). G06 남은 것: 수중 코스틱스, 메시 Wetness, RT/Planar 반사. |
 
 > **배경**: `Walking_Simulator_TestGame`(제주 1.6km × 0.92km 오픈월드 실사 워킹 시뮬레이터 & 미니게임 4종)을 엔진 소스 수정 없이 개발하며 확인한 엔진 버그와, AAA급 실사 그래픽·UX에 도달하기 위해 추가로 필요한 엔진 기술을 정리합니다.
 > 이 문서는 구 `docs/ENGINE_CHANGE_REQUEST.md`(ECR-01~10)를 이전·확장한 것입니다. 운영 규칙은 [`../README.md`](../README.md)를 참고하세요.
@@ -146,10 +146,10 @@
 | :--- | :--- | :---: | :--- | :---: |
 | **ECR-G01** | 지형 | P1 | Clipmap/Tessellation 지형 + Height-Blend 스플랫 + Triplanar 절벽 | 구현(게임 실행 확인 전) |
 | **ECR-G02** | 지형 텍스처 | P1 | Virtual Texturing(SVT) 또는 Detail Tiling | 구현(게임 실행 확인 전) |
-| **ECR-G03** | 식생 | P1 | GPU Driven Foliage Instancing + LOD/Impostor | 미완료 |
-| **ECR-G04** | 식생 셰이딩 | P1 | 바람 애니메이션 + Alpha-to-Coverage + Foliage Translucency | 미완료 |
-| **ECR-G05** | 수면 | P1 | Gerstner/FFT 파도 + Beer-Lambert + 해안 포말 | 미완료 |
-| **ECR-G06** | 수면 반사·코스틱스 | P2 | Planar/SSR/RT 반사 + 수중 Caustics + 젖은 해안선 | 미완료 |
+| **ECR-G03** | 식생 | P1 | GPU Driven Foliage Instancing + LOD/Impostor | 구현(게임 실행 확인 전) |
+| **ECR-G04** | 식생 셰이딩 | P1 | 바람 애니메이션 + Alpha-to-Coverage + Foliage Translucency | 구현(게임 실행 확인 전) |
+| **ECR-G05** | 수면 | P1 | Gerstner/FFT 파도 + Beer-Lambert + 해안 포말 | 구현(게임 실행 확인 전) |
+| **ECR-G06** | 수면 반사·코스틱스 | P2 | Planar/SSR/RT 반사 + 수중 Caustics + 젖은 해안선 | 부분(1차) |
 | **ECR-G07** | 대기·구름·시간대 | P1 | Volumetric Clouds + 동적 IBL/Sky-SH + Height Fog + Aerial Perspective LUT | 미완료 |
 | **ECR-G08** | 카메라·포스트 | P1 | Bokeh DoF, Motion Blur, 3D LUT, Auto-Exposure, Lens FX | 미완료 |
 | **ECR-G09** | 오픈월드 스트리밍·디테일 | P2 | World Partition, HLOD, Decal, Contact Shadow, Material Layering | 미완료 |

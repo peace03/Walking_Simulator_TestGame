@@ -1,0 +1,2378 @@
+{
+  "$schema": "../../YunReal/schemas/yun.scene.schema.json",
+  "version": "1.0",
+  "settings": {
+    "fixed_dt": 0.016666667,
+    "seed": 42,
+    "render_graph": "shaders/rdg/default_pbr.yun.rdg.json",
+    "environment_hdri": "../assets/env/jeju_golden_sky.hdr",
+    "gravity": [
+      0.0,
+      -9.81,
+      0.0
+    ]
+  },
+  "entities": [
+    {
+      "id": "main_camera",
+      "name": "MainCamera",
+      "tags": [
+        "camera",
+        "listener",
+        "player"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -478.0,
+            3.8217,
+            178.0
+          ],
+          "rotation_euler_deg": [
+            -1.5,
+            -50.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "Camera": {
+          "fov_deg": 55.0,
+          "near_plane": 0.3,
+          "far_plane": 2400.0,
+          "primary": true
+        },
+        "AudioListener": {
+          "active": true,
+          "master_volume": 1.0
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/walker_camera.ts",
+          "props_json": "{\"eyeHeight\":1.72,\"walkSpeed\":4.2,\"runSpeed\":11.0,\"turnSpeed\":90.0,\"regions\":[{\"name\":\"협재 에메랄드 해변 & 돌담 포구\",\"x\":-478.0,\"z\":178.0,\"lookX\":-432.0,\"lookZ\":146.0,\"beaconX\":-505.0,\"beaconZ\":205.0},{\"name\":\"서귀포 감귤 과수원 마을\",\"x\":-108.0,\"z\":222.0,\"lookX\":-130.0,\"lookZ\":252.0,\"beaconX\":-88.0,\"beaconZ\":210.0},{\"name\":\"섭지코지 등대 & 주상절리 절벽\",\"x\":418.0,\"z\":240.0,\"lookX\":482.0,\"lookZ\":300.0,\"beaconX\":402.0,\"beaconZ\":214.0},{\"name\":\"성산일출봉 분화구 전망대\",\"x\":566.0,\"z\":-34.0,\"lookX\":612.0,\"lookZ\":-36.0,\"beaconX\":565.0,\"beaconZ\":-58.0},{\"name\":\"새별오름 억새 언덕 & 소원 돌탑\",\"x\":-226.0,\"z\":128.0,\"lookX\":-255.0,\"lookZ\":78.0,\"beaconX\":-255.0,\"beaconZ\":75.0},{\"name\":\"한라산 백록담 & 곶자왈 숲길\",\"x\":2.0,\"z\":31.0,\"lookX\":0.0,\"lookZ\":0.0,\"beaconX\":0.0,\"beaconZ\":-33.0}],\"tour\":[[-560.0,184.0],[-478.0,178.0],[-420.0,162.0],[-352.0,146.0],[-288.0,116.0],[-236.0,120.0],[-186.0,176.0],[-138.0,220.0],[-62.0,246.0],[8.0,260.0],[90.0,266.0],[170.0,260.0],[250.0,248.0],[330.0,236.0],[400.0,240.0],[452.0,268.0],[505.0,236.0],[535.0,160.0],[552.0,80.0],[575.0,10.0],[590.0,-70.0],[520.0,-160.0],[400.0,-215.0],[260.0,-230.0],[130.0,-170.0],[50.0,-80.0],[-10.0,-10.0],[-90.0,40.0],[-190.0,-20.0],[-320.0,-40.0],[-440.0,0.0],[-530.0,80.0],[-585.0,140.0]]}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "sun_main",
+      "name": "SunLight",
+      "tags": [
+        "lighting",
+        "sun"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            0.0,
+            400.0,
+            0.0
+          ],
+          "rotation_euler_deg": [
+            -24.0,
+            -25.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "DirectionalLight": {
+          "color": [
+            1.0,
+            0.8,
+            0.58
+          ],
+          "intensity_lux": 220000.0,
+          "cast_shadows": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/time_of_day.ts",
+          "props_json": "{\"basePitch\":-24.000000000000004,\"baseYaw\":-24.99999999999999}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "sky_env",
+      "name": "SkyEnvironment",
+      "tags": [
+        "environment",
+        "postfx"
+      ],
+      "components": {
+        "SkyAtmosphere": {
+          "sun_intensity": 22.0,
+          "rayleigh_scattering": [
+            5.8e-06,
+            1.35e-05,
+            3.31e-05
+          ],
+          "mie_scattering": 3.996e-06,
+          "mie_anisotropy": 0.8,
+          "planet_radius_km": 6360.0,
+          "atmosphere_height_km": 60.0,
+          "ozone_density": 1.0
+        },
+        "PostProcessVolume": {
+          "bloom_enabled": true,
+          "bloom_intensity": 0.1,
+          "bloom_threshold": 1.2,
+          "taa_enabled": true,
+          "exposure_ev": 0.35,
+          "volumetric_fog_enabled": true,
+          "fog_density": 0.0032,
+          "fog_anisotropy": 0.6,
+          "gtao_radius": 1.5,
+          "gtao_intensity": 0.62
+        }
+      }
+    },
+    {
+      "id": "jeju_terrain",
+      "name": "JejuTerrain",
+      "tags": [
+        "static",
+        "ground"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/jeju_terrain.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        }
+      }
+    },
+    {
+      "id": "jeju_ocean",
+      "name": "EmeraldOcean",
+      "tags": [
+        "static",
+        "water"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/jeju_ocean.gltf",
+          "material": "",
+          "cast_shadows": false,
+          "visible": true
+        }
+      }
+    },
+    {
+      "id": "jeju_environment",
+      "name": "JejuEnvironment",
+      "tags": [
+        "static",
+        "instanced"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/jeju_environment.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        }
+      }
+    },
+    {
+      "id": "harvest_basket",
+      "name": "HarvestBasket",
+      "tags": [
+        "minigame",
+        "tangerine"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -114.5,
+            25.2091,
+            229.5
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            20.0,
+            0.0
+          ],
+          "scale": [
+            1.3,
+            1.3,
+            1.3
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/harvest_basket.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        }
+      }
+    },
+    {
+      "id": "tangerine_01",
+      "name": "Tangerine01",
+      "tags": [
+        "minigame",
+        "tangerine"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -119.0733,
+            24.3389,
+            237.8326
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            185.517,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/tangerine_fruit.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_tangerine.ts",
+          "props_json": "{\"index\":0,\"total\":12,\"basketId\":\"harvest_basket\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "tangerine_02",
+      "name": "Tangerine02",
+      "tags": [
+        "minigame",
+        "tangerine"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -119.976,
+            23.9348,
+            237.6746
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            138.013,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/tangerine_fruit.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_tangerine.ts",
+          "props_json": "{\"index\":1,\"total\":12,\"basketId\":\"harvest_basket\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "tangerine_03",
+      "name": "Tangerine03",
+      "tags": [
+        "minigame",
+        "tangerine"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -113.5785,
+            24.1126,
+            237.9167
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            17.553,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/tangerine_fruit.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_tangerine.ts",
+          "props_json": "{\"index\":2,\"total\":12,\"basketId\":\"harvest_basket\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "tangerine_04",
+      "name": "Tangerine04",
+      "tags": [
+        "minigame",
+        "tangerine"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -112.6897,
+            24.3933,
+            237.7945
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            84.424,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/tangerine_fruit.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_tangerine.ts",
+          "props_json": "{\"index\":3,\"total\":12,\"basketId\":\"harvest_basket\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "tangerine_05",
+      "name": "Tangerine05",
+      "tags": [
+        "minigame",
+        "tangerine"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -119.5576,
+            23.3901,
+            243.1279
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            323.164,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/tangerine_fruit.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_tangerine.ts",
+          "props_json": "{\"index\":4,\"total\":12,\"basketId\":\"harvest_basket\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "tangerine_06",
+      "name": "Tangerine06",
+      "tags": [
+        "minigame",
+        "tangerine"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -118.7902,
+            23.0481,
+            243.3852
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            177.488,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/tangerine_fruit.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_tangerine.ts",
+          "props_json": "{\"index\":5,\"total\":12,\"basketId\":\"harvest_basket\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "tangerine_07",
+      "name": "Tangerine07",
+      "tags": [
+        "minigame",
+        "tangerine"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -113.2872,
+            23.0833,
+            243.1126
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            200.015,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/tangerine_fruit.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_tangerine.ts",
+          "props_json": "{\"index\":6,\"total\":12,\"basketId\":\"harvest_basket\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "tangerine_08",
+      "name": "Tangerine08",
+      "tags": [
+        "minigame",
+        "tangerine"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -114.0068,
+            23.5335,
+            243.2932
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            23.117,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/tangerine_fruit.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_tangerine.ts",
+          "props_json": "{\"index\":7,\"total\":12,\"basketId\":\"harvest_basket\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "tangerine_09",
+      "name": "Tangerine09",
+      "tags": [
+        "minigame",
+        "tangerine"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -126.3926,
+            23.8665,
+            238.1863
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            81.835,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/tangerine_fruit.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_tangerine.ts",
+          "props_json": "{\"index\":8,\"total\":12,\"basketId\":\"harvest_basket\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "tangerine_10",
+      "name": "Tangerine10",
+      "tags": [
+        "minigame",
+        "tangerine"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -126.2678,
+            23.8676,
+            238.5384
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            6.666,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/tangerine_fruit.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_tangerine.ts",
+          "props_json": "{\"index\":9,\"total\":12,\"basketId\":\"harvest_basket\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "tangerine_11",
+      "name": "Tangerine11",
+      "tags": [
+        "minigame",
+        "tangerine"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -106.7608,
+            24.9746,
+            237.3816
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            181.211,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/tangerine_fruit.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_tangerine.ts",
+          "props_json": "{\"index\":10,\"total\":12,\"basketId\":\"harvest_basket\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "tangerine_12",
+      "name": "Tangerine12",
+      "tags": [
+        "minigame",
+        "tangerine"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -107.1874,
+            25.0866,
+            237.6806
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            116.979,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/tangerine_fruit.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_tangerine.ts",
+          "props_json": "{\"index\":11,\"total\":12,\"basketId\":\"harvest_basket\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "orchard_lantern_light",
+      "name": "OrchardGoldenLantern",
+      "tags": [
+        "reward"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -112.5,
+            -33.797,
+            231.5
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "PointLight": {
+          "color": [
+            1.0,
+            0.72,
+            0.3
+          ],
+          "intensity_lumens": 9000.0,
+          "radius": 16.0
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/ambient_life.ts",
+          "props_json": "{\"mode\":\"reward\",\"flag\":\"tangerineDone\",\"litY\":26.202952170689635,\"hiddenY\":-33.797047829310365}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "wish_stone_1",
+      "name": "WishStone1",
+      "tags": [
+        "minigame",
+        "stone"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -238.4432,
+            33.5305,
+            129.1107
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/basalt_stone.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_stone_stack.ts",
+          "props_json": "{\"index\":0,\"levels\":7,\"altarX\":-236.0,\"altarZ\":130.0,\"altarTop\":34.75743997703407}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "wish_stone_2",
+      "name": "WishStone2",
+      "tags": [
+        "minigame",
+        "stone"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -237.9322,
+            33.9006,
+            128.2603
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            47.0,
+            0.0
+          ],
+          "scale": [
+            0.915,
+            0.915,
+            0.915
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/basalt_stone.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_stone_stack.ts",
+          "props_json": "{\"index\":1,\"levels\":7,\"altarX\":-236.0,\"altarZ\":130.0,\"altarTop\":34.75743997703407}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "wish_stone_3",
+      "name": "WishStone3",
+      "tags": [
+        "minigame",
+        "stone"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -237.1398,
+            34.2117,
+            127.6631
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            94.0,
+            0.0
+          ],
+          "scale": [
+            0.83,
+            0.83,
+            0.83
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/basalt_stone.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_stone_stack.ts",
+          "props_json": "{\"index\":2,\"levels\":7,\"altarX\":-236.0,\"altarZ\":130.0,\"altarTop\":34.75743997703407}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "wish_stone_4",
+      "name": "WishStone4",
+      "tags": [
+        "minigame",
+        "stone"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -236.1814,
+            34.4174,
+            127.4063
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            141.0,
+            0.0
+          ],
+          "scale": [
+            0.745,
+            0.745,
+            0.745
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/basalt_stone.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_stone_stack.ts",
+          "props_json": "{\"index\":3,\"levels\":7,\"altarX\":-236.0,\"altarZ\":130.0,\"altarTop\":34.75743997703407}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "wish_stone_5",
+      "name": "WishStone5",
+      "tags": [
+        "minigame",
+        "stone"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -235.1966,
+            34.4889,
+            127.5273
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            188.0,
+            0.0
+          ],
+          "scale": [
+            0.6599999999999999,
+            0.6599999999999999,
+            0.6599999999999999
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/basalt_stone.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_stone_stack.ts",
+          "props_json": "{\"index\":4,\"levels\":7,\"altarX\":-236.0,\"altarZ\":130.0,\"altarTop\":34.75743997703407}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "wish_stone_6",
+      "name": "WishStone6",
+      "tags": [
+        "minigame",
+        "stone"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -234.3288,
+            34.4191,
+            128.0083
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            235.0,
+            0.0
+          ],
+          "scale": [
+            0.575,
+            0.575,
+            0.575
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/basalt_stone.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_stone_stack.ts",
+          "props_json": "{\"index\":5,\"levels\":7,\"altarX\":-236.0,\"altarZ\":130.0,\"altarTop\":34.75743997703407}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "wish_stone_7",
+      "name": "WishStone7",
+      "tags": [
+        "minigame",
+        "stone"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -233.7043,
+            34.2214,
+            128.7794
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            282.0,
+            0.0
+          ],
+          "scale": [
+            0.49,
+            0.49,
+            0.49
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/basalt_stone.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_stone_stack.ts",
+          "props_json": "{\"index\":6,\"levels\":7,\"altarX\":-236.0,\"altarZ\":130.0,\"altarTop\":34.75743997703407}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "wish_flame",
+      "name": "WishGoldenFlame",
+      "tags": [
+        "reward"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -236.0,
+            -25.2426,
+            130.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            0.5,
+            0.6,
+            0.5
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/beacon_flame.gltf",
+          "material": "",
+          "cast_shadows": false,
+          "visible": true
+        },
+        "PointLight": {
+          "color": [
+            1.0,
+            0.78,
+            0.35
+          ],
+          "intensity_lumens": 8000.0,
+          "radius": 14.0
+        },
+        "ParticleEmitter": {
+          "rate_per_sec": 30.0,
+          "lifetime_sec": 1.4,
+          "start_speed": 0.8,
+          "start_size": 0.05,
+          "start_color": [
+            1.0,
+            0.75,
+            0.3,
+            1.0
+          ],
+          "gravity": [
+            0.0,
+            1.2,
+            0.0
+          ],
+          "max_particles": 64,
+          "enabled": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/ambient_life.ts",
+          "props_json": "{\"mode\":\"reward\",\"flag\":\"stoneDone\",\"litY\":36.557439977034065,\"hiddenY\":-25.242560022965932}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "tewak_buoy",
+      "name": "HaenyeoTewak",
+      "tags": [
+        "minigame",
+        "haenyeo"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -440.1419,
+            2.4659,
+            149.961
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/tewak_buoy.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        }
+      }
+    },
+    {
+      "id": "pearl_1",
+      "name": "HaenyeoPearl1",
+      "tags": [
+        "minigame",
+        "haenyeo"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -455.0,
+            0.1471,
+            151.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.6,
+            1.6,
+            1.6
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/haenyeo_pearl.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "AudioSource": {
+          "clip": "tone:523.25",
+          "volume": 0.06,
+          "pitch": 1.0,
+          "looping": true,
+          "play_on_start": true,
+          "spatial": true,
+          "min_distance": 1.0,
+          "max_distance": 9.0
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_haenyeo.ts",
+          "props_json": "{\"index\":0,\"total\":8,\"kind\":\"pearl\",\"tewakId\":\"tewak_buoy\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "pearl_2",
+      "name": "HaenyeoPearl2",
+      "tags": [
+        "minigame",
+        "haenyeo"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -472.0,
+            -0.5194,
+            149.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            61.0,
+            0.0
+          ],
+          "scale": [
+            1.6,
+            1.6,
+            1.6
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/haenyeo_pearl.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "AudioSource": {
+          "clip": "tone:587.33",
+          "volume": 0.06,
+          "pitch": 1.0,
+          "looping": true,
+          "play_on_start": true,
+          "spatial": true,
+          "min_distance": 1.0,
+          "max_distance": 9.0
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_haenyeo.ts",
+          "props_json": "{\"index\":1,\"total\":8,\"kind\":\"pearl\",\"tewakId\":\"tewak_buoy\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "pearl_3",
+      "name": "HaenyeoConch3",
+      "tags": [
+        "minigame",
+        "haenyeo"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -503.0,
+            -0.0871,
+            156.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            122.0,
+            0.0
+          ],
+          "scale": [
+            1.6,
+            1.6,
+            1.6
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/haenyeo_conch.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "AudioSource": {
+          "clip": "tone:659.25",
+          "volume": 0.06,
+          "pitch": 1.0,
+          "looping": true,
+          "play_on_start": true,
+          "spatial": true,
+          "min_distance": 1.0,
+          "max_distance": 9.0
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_haenyeo.ts",
+          "props_json": "{\"index\":2,\"total\":8,\"kind\":\"conch\",\"tewakId\":\"tewak_buoy\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "pearl_4",
+      "name": "HaenyeoPearl4",
+      "tags": [
+        "minigame",
+        "haenyeo"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -528.0,
+            0.4135,
+            160.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            183.0,
+            0.0
+          ],
+          "scale": [
+            1.6,
+            1.6,
+            1.6
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/haenyeo_pearl.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "AudioSource": {
+          "clip": "tone:783.99",
+          "volume": 0.06,
+          "pitch": 1.0,
+          "looping": true,
+          "play_on_start": true,
+          "spatial": true,
+          "min_distance": 1.0,
+          "max_distance": 9.0
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_haenyeo.ts",
+          "props_json": "{\"index\":3,\"total\":8,\"kind\":\"pearl\",\"tewakId\":\"tewak_buoy\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "pearl_5",
+      "name": "HaenyeoPearl5",
+      "tags": [
+        "minigame",
+        "haenyeo"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -548.0,
+            2.9919,
+            168.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            244.0,
+            0.0
+          ],
+          "scale": [
+            1.6,
+            1.6,
+            1.6
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/haenyeo_pearl.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "AudioSource": {
+          "clip": "tone:880.0",
+          "volume": 0.06,
+          "pitch": 1.0,
+          "looping": true,
+          "play_on_start": true,
+          "spatial": true,
+          "min_distance": 1.0,
+          "max_distance": 9.0
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_haenyeo.ts",
+          "props_json": "{\"index\":4,\"total\":8,\"kind\":\"pearl\",\"tewakId\":\"tewak_buoy\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "pearl_6",
+      "name": "HaenyeoConch6",
+      "tags": [
+        "minigame",
+        "haenyeo"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -415.0,
+            2.1224,
+            154.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            305.0,
+            0.0
+          ],
+          "scale": [
+            1.6,
+            1.6,
+            1.6
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/haenyeo_conch.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "AudioSource": {
+          "clip": "tone:523.25",
+          "volume": 0.06,
+          "pitch": 1.0,
+          "looping": true,
+          "play_on_start": true,
+          "spatial": true,
+          "min_distance": 1.0,
+          "max_distance": 9.0
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_haenyeo.ts",
+          "props_json": "{\"index\":5,\"total\":8,\"kind\":\"conch\",\"tewakId\":\"tewak_buoy\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "pearl_7",
+      "name": "HaenyeoPearl7",
+      "tags": [
+        "minigame",
+        "haenyeo"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -492.0,
+            2.1787,
+            190.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            366.0,
+            0.0
+          ],
+          "scale": [
+            1.6,
+            1.6,
+            1.6
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/haenyeo_pearl.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "AudioSource": {
+          "clip": "tone:587.33",
+          "volume": 0.06,
+          "pitch": 1.0,
+          "looping": true,
+          "play_on_start": true,
+          "spatial": true,
+          "min_distance": 1.0,
+          "max_distance": 9.0
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_haenyeo.ts",
+          "props_json": "{\"index\":6,\"total\":8,\"kind\":\"pearl\",\"tewakId\":\"tewak_buoy\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "pearl_8",
+      "name": "HaenyeoPearl8",
+      "tags": [
+        "minigame",
+        "haenyeo"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -436.0,
+            -0.5844,
+            140.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            427.0,
+            0.0
+          ],
+          "scale": [
+            1.6,
+            1.6,
+            1.6
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/haenyeo_pearl.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "AudioSource": {
+          "clip": "tone:659.25",
+          "volume": 0.06,
+          "pitch": 1.0,
+          "looping": true,
+          "play_on_start": true,
+          "spatial": true,
+          "min_distance": 1.0,
+          "max_distance": 9.0
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_haenyeo.ts",
+          "props_json": "{\"index\":7,\"total\":8,\"kind\":\"pearl\",\"tewakId\":\"tewak_buoy\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "beacon_flame_1",
+      "name": "BeaconFlame1",
+      "tags": [
+        "minigame",
+        "beacon"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -505.0,
+            -55.866,
+            205.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            0.9,
+            1.0,
+            0.9
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/beacon_flame.gltf",
+          "material": "",
+          "cast_shadows": false,
+          "visible": true
+        },
+        "PointLight": {
+          "color": [
+            1.0,
+            0.55,
+            0.18
+          ],
+          "intensity_lumens": 14000.0,
+          "radius": 22.0
+        },
+        "ParticleEmitter": {
+          "rate_per_sec": 45.0,
+          "lifetime_sec": 1.8,
+          "start_speed": 1.4,
+          "start_size": 0.07,
+          "start_color": [
+            1.0,
+            0.5,
+            0.12,
+            1.0
+          ],
+          "gravity": [
+            0.0,
+            2.2,
+            0.0
+          ],
+          "max_particles": 128,
+          "enabled": true
+        },
+        "AudioSource": {
+          "clip": "tone:329.62",
+          "volume": 0.05,
+          "pitch": 1.0,
+          "looping": true,
+          "play_on_start": true,
+          "spatial": true,
+          "min_distance": 1.0,
+          "max_distance": 10.0
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_photo_beacon.ts",
+          "props_json": "{\"mode\":\"beacon\",\"index\":0,\"litY\":4.134013645008572,\"hiddenY\":-55.86598635499143,\"region\":\"협재 에메랄드 해변 & 돌담 포구\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "beacon_flame_2",
+      "name": "BeaconFlame2",
+      "tags": [
+        "minigame",
+        "beacon"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -88.0,
+            -25.5378,
+            210.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            30.0,
+            0.0
+          ],
+          "scale": [
+            0.9,
+            1.0,
+            0.9
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/beacon_flame.gltf",
+          "material": "",
+          "cast_shadows": false,
+          "visible": true
+        },
+        "PointLight": {
+          "color": [
+            1.0,
+            0.55,
+            0.18
+          ],
+          "intensity_lumens": 14000.0,
+          "radius": 22.0
+        },
+        "ParticleEmitter": {
+          "rate_per_sec": 45.0,
+          "lifetime_sec": 1.8,
+          "start_speed": 1.4,
+          "start_size": 0.07,
+          "start_color": [
+            1.0,
+            0.5,
+            0.12,
+            1.0
+          ],
+          "gravity": [
+            0.0,
+            2.2,
+            0.0
+          ],
+          "max_particles": 128,
+          "enabled": true
+        },
+        "AudioSource": {
+          "clip": "tone:392.00",
+          "volume": 0.05,
+          "pitch": 1.0,
+          "looping": true,
+          "play_on_start": true,
+          "spatial": true,
+          "min_distance": 1.0,
+          "max_distance": 10.0
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_photo_beacon.ts",
+          "props_json": "{\"mode\":\"beacon\",\"index\":1,\"litY\":34.46224507449883,\"hiddenY\":-25.53775492550117,\"region\":\"서귀포 감귤 과수원 마을\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "beacon_flame_3",
+      "name": "BeaconFlame3",
+      "tags": [
+        "minigame",
+        "beacon"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            402.0,
+            -37.2127,
+            214.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            60.0,
+            0.0
+          ],
+          "scale": [
+            0.9,
+            1.0,
+            0.9
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/beacon_flame.gltf",
+          "material": "",
+          "cast_shadows": false,
+          "visible": true
+        },
+        "PointLight": {
+          "color": [
+            1.0,
+            0.55,
+            0.18
+          ],
+          "intensity_lumens": 14000.0,
+          "radius": 22.0
+        },
+        "ParticleEmitter": {
+          "rate_per_sec": 45.0,
+          "lifetime_sec": 1.8,
+          "start_speed": 1.4,
+          "start_size": 0.07,
+          "start_color": [
+            1.0,
+            0.5,
+            0.12,
+            1.0
+          ],
+          "gravity": [
+            0.0,
+            2.2,
+            0.0
+          ],
+          "max_particles": 128,
+          "enabled": true
+        },
+        "AudioSource": {
+          "clip": "tone:440.00",
+          "volume": 0.05,
+          "pitch": 1.0,
+          "looping": true,
+          "play_on_start": true,
+          "spatial": true,
+          "min_distance": 1.0,
+          "max_distance": 10.0
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_photo_beacon.ts",
+          "props_json": "{\"mode\":\"beacon\",\"index\":2,\"litY\":22.787297794166616,\"hiddenY\":-37.21270220583338,\"region\":\"섭지코지 등대 & 주상절리 절벽\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "beacon_flame_4",
+      "name": "BeaconFlame4",
+      "tags": [
+        "minigame",
+        "beacon"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            565.0,
+            -7.299,
+            -58.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            90.0,
+            0.0
+          ],
+          "scale": [
+            0.9,
+            1.0,
+            0.9
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/beacon_flame.gltf",
+          "material": "",
+          "cast_shadows": false,
+          "visible": true
+        },
+        "PointLight": {
+          "color": [
+            1.0,
+            0.55,
+            0.18
+          ],
+          "intensity_lumens": 14000.0,
+          "radius": 22.0
+        },
+        "ParticleEmitter": {
+          "rate_per_sec": 45.0,
+          "lifetime_sec": 1.8,
+          "start_speed": 1.4,
+          "start_size": 0.07,
+          "start_color": [
+            1.0,
+            0.5,
+            0.12,
+            1.0
+          ],
+          "gravity": [
+            0.0,
+            2.2,
+            0.0
+          ],
+          "max_particles": 128,
+          "enabled": true
+        },
+        "AudioSource": {
+          "clip": "tone:523.25",
+          "volume": 0.05,
+          "pitch": 1.0,
+          "looping": true,
+          "play_on_start": true,
+          "spatial": true,
+          "min_distance": 1.0,
+          "max_distance": 10.0
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_photo_beacon.ts",
+          "props_json": "{\"mode\":\"beacon\",\"index\":3,\"litY\":52.70096081671616,\"hiddenY\":-7.299039183283838,\"region\":\"성산일출봉 분화구 전망대\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "beacon_flame_5",
+      "name": "BeaconFlame5",
+      "tags": [
+        "minigame",
+        "beacon"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -255.0,
+            -13.9077,
+            75.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            120.0,
+            0.0
+          ],
+          "scale": [
+            0.9,
+            1.0,
+            0.9
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/beacon_flame.gltf",
+          "material": "",
+          "cast_shadows": false,
+          "visible": true
+        },
+        "PointLight": {
+          "color": [
+            1.0,
+            0.55,
+            0.18
+          ],
+          "intensity_lumens": 14000.0,
+          "radius": 22.0
+        },
+        "ParticleEmitter": {
+          "rate_per_sec": 45.0,
+          "lifetime_sec": 1.8,
+          "start_speed": 1.4,
+          "start_size": 0.07,
+          "start_color": [
+            1.0,
+            0.5,
+            0.12,
+            1.0
+          ],
+          "gravity": [
+            0.0,
+            2.2,
+            0.0
+          ],
+          "max_particles": 128,
+          "enabled": true
+        },
+        "AudioSource": {
+          "clip": "tone:261.62",
+          "volume": 0.05,
+          "pitch": 1.0,
+          "looping": true,
+          "play_on_start": true,
+          "spatial": true,
+          "min_distance": 1.0,
+          "max_distance": 10.0
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_photo_beacon.ts",
+          "props_json": "{\"mode\":\"beacon\",\"index\":4,\"litY\":46.09231883363755,\"hiddenY\":-13.907681166362451,\"region\":\"새별오름 억새 언덕 & 소원 돌탑\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "beacon_flame_6",
+      "name": "BeaconFlame6",
+      "tags": [
+        "minigame",
+        "beacon"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            0.0,
+            90.0769,
+            -33.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            150.0,
+            0.0
+          ],
+          "scale": [
+            0.9,
+            1.0,
+            0.9
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/beacon_flame.gltf",
+          "material": "",
+          "cast_shadows": false,
+          "visible": true
+        },
+        "PointLight": {
+          "color": [
+            1.0,
+            0.55,
+            0.18
+          ],
+          "intensity_lumens": 14000.0,
+          "radius": 22.0
+        },
+        "ParticleEmitter": {
+          "rate_per_sec": 45.0,
+          "lifetime_sec": 1.8,
+          "start_speed": 1.4,
+          "start_size": 0.07,
+          "start_color": [
+            1.0,
+            0.5,
+            0.12,
+            1.0
+          ],
+          "gravity": [
+            0.0,
+            2.2,
+            0.0
+          ],
+          "max_particles": 128,
+          "enabled": true
+        },
+        "AudioSource": {
+          "clip": "tone:293.67",
+          "volume": 0.05,
+          "pitch": 1.0,
+          "looping": true,
+          "play_on_start": true,
+          "spatial": true,
+          "min_distance": 1.0,
+          "max_distance": 10.0
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_photo_beacon.ts",
+          "props_json": "{\"mode\":\"beacon\",\"index\":5,\"litY\":150.07693677712143,\"hiddenY\":90.07693677712143,\"region\":\"한라산 백록담 & 곶자왈 숲길\"}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "lighthouse_beam",
+      "name": "LighthouseBeam",
+      "tags": [
+        "ambient"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            482.0,
+            31.3768,
+            300.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/lighthouse_beam.gltf",
+          "material": "",
+          "cast_shadows": false,
+          "visible": true
+        },
+        "PointLight": {
+          "color": [
+            1.0,
+            0.92,
+            0.75
+          ],
+          "intensity_lumens": 6000.0,
+          "radius": 18.0
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/ambient_life.ts",
+          "props_json": "{\"mode\":\"beam\",\"speed\":24.0}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "gull_1",
+      "name": "Seagull1",
+      "tags": [
+        "ambient"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -458.0,
+            14.0,
+            130.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/seagull.gltf",
+          "material": "",
+          "cast_shadows": false,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/ambient_life.ts",
+          "props_json": "{\"mode\":\"gull\",\"cx\":-470,\"cz\":130,\"cy\":14,\"radius\":10.0,\"speed\":0.35,\"phase\":0.0}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "gull_2",
+      "name": "Seagull2",
+      "tags": [
+        "ambient"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -428.0,
+            18.0,
+            120.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/seagull.gltf",
+          "material": "",
+          "cast_shadows": false,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/ambient_life.ts",
+          "props_json": "{\"mode\":\"gull\",\"cx\":-440,\"cz\":120,\"cy\":18,\"radius\":12.5,\"speed\":0.39999999999999997,\"phase\":1.3}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "gull_3",
+      "name": "Seagull3",
+      "tags": [
+        "ambient"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -508.0,
+            12.0,
+            150.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/seagull.gltf",
+          "material": "",
+          "cast_shadows": false,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/ambient_life.ts",
+          "props_json": "{\"mode\":\"gull\",\"cx\":-520,\"cz\":150,\"cy\":12,\"radius\":15.0,\"speed\":0.44999999999999996,\"phase\":2.6}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "gull_4",
+      "name": "Seagull4",
+      "tags": [
+        "ambient"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            482.0,
+            30.0,
+            300.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/seagull.gltf",
+          "material": "",
+          "cast_shadows": false,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/ambient_life.ts",
+          "props_json": "{\"mode\":\"gull\",\"cx\":470,\"cz\":300,\"cy\":30,\"radius\":17.5,\"speed\":0.5,\"phase\":3.9000000000000004}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "gull_5",
+      "name": "Seagull5",
+      "tags": [
+        "ambient"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            612.0,
+            75.0,
+            -40.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/seagull.gltf",
+          "material": "",
+          "cast_shadows": false,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/ambient_life.ts",
+          "props_json": "{\"mode\":\"gull\",\"cx\":600,\"cz\":-40,\"cy\":75,\"radius\":20.0,\"speed\":0.55,\"phase\":5.2}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "gull_6",
+      "name": "Seagull6",
+      "tags": [
+        "ambient"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -628.0,
+            28.0,
+            -110.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/seagull.gltf",
+          "material": "",
+          "cast_shadows": false,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/ambient_life.ts",
+          "props_json": "{\"mode\":\"gull\",\"cx\":-640,\"cz\":-110,\"cy\":28,\"radius\":22.5,\"speed\":0.6,\"phase\":6.5}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "boat_1",
+      "name": "TewooBoat1",
+      "tags": [
+        "ambient"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -428.0,
+            0.0,
+            128.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            25.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/tewoo_boat.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/ambient_life.ts",
+          "props_json": "{\"mode\":\"boat\",\"phase\":0.0}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "boat_2",
+      "name": "TewooBoat2",
+      "tags": [
+        "ambient"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -478.0,
+            0.0,
+            122.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            -60.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/tewoo_boat.gltf",
+          "material": "",
+          "cast_shadows": true,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/ambient_life.ts",
+          "props_json": "{\"mode\":\"boat\",\"phase\":2.1}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "viewfinder",
+      "name": "DslrViewfinder",
+      "tags": [
+        "hud"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -478.0,
+            -76.1783,
+            178.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            0.001,
+            0.001,
+            0.001
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "../assets/meshes/viewfinder_frame.gltf",
+          "material": "",
+          "cast_shadows": false,
+          "visible": true
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/minigame_photo_beacon.ts",
+          "props_json": "{\"mode\":\"viewfinder\",\"distance\":0.6}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "jeju_director",
+      "name": "JejuDirector",
+      "tags": [
+        "director"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            0.0,
+            -100.0,
+            0.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "ScriptComponent": {
+          "module_path": "scripts/jeju_director.ts",
+          "props_json": "{\"regions\":[{\"name\":\"협재 에메랄드 해변 & 돌담 포구\",\"x\":-478.0,\"z\":178.0,\"lookX\":-432.0,\"lookZ\":146.0,\"beaconX\":-505.0,\"beaconZ\":205.0},{\"name\":\"서귀포 감귤 과수원 마을\",\"x\":-108.0,\"z\":222.0,\"lookX\":-130.0,\"lookZ\":252.0,\"beaconX\":-88.0,\"beaconZ\":210.0},{\"name\":\"섭지코지 등대 & 주상절리 절벽\",\"x\":418.0,\"z\":240.0,\"lookX\":482.0,\"lookZ\":300.0,\"beaconX\":402.0,\"beaconZ\":214.0},{\"name\":\"성산일출봉 분화구 전망대\",\"x\":566.0,\"z\":-34.0,\"lookX\":612.0,\"lookZ\":-36.0,\"beaconX\":565.0,\"beaconZ\":-58.0},{\"name\":\"새별오름 억새 언덕 & 소원 돌탑\",\"x\":-226.0,\"z\":128.0,\"lookX\":-255.0,\"lookZ\":78.0,\"beaconX\":-255.0,\"beaconZ\":75.0},{\"name\":\"한라산 백록담 & 곶자왈 숲길\",\"x\":2.0,\"z\":31.0,\"lookX\":0.0,\"lookZ\":0.0,\"beaconX\":0.0,\"beaconZ\":-33.0}],\"reportEverySec\":30.0}",
+          "enabled": true
+        }
+      }
+    }
+  ]
+}

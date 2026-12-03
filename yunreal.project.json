@@ -1,0 +1,10 @@
+{
+  "version": "1.0",
+  "name": "Walking_Simulator_TestGame",
+  "engine_root": "C:/Project/YunReal",
+  "default_scene": "scenes/main.yun.scene.json",
+  "width": 1600,
+  "height": 900,
+  "rt_gi": false,
+  "rt_gi_half_res": false
+}

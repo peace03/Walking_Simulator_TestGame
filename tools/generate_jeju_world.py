@@ -1,0 +1,1232 @@
+"""JEJU OLLE: 섬의 숨결 — 월드 전체(HDRI·텍스처·glTF·씬) 결정론적 생성기.
+
+사용법 (프로젝트 루트에서):
+    python tools/generate_jeju_world.py            # 전체 생성
+    python tools/generate_jeju_world.py --fast     # 텍스처/HDRI 재생성 생략 (메시·씬만)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import jeju_props as P  # noqa: E402
+import jeju_textures as T  # noqa: E402
+from jeju_gltf import GltfBuilder, Mesh, normalize, quat_from_euler_yxz  # noqa: E402
+from jeju_terrain import (BIYANG, HALLA, HYEOPJAE, LAKE_LEVEL, ORCHARD, SAEBYEOL, SEONGSAN,  # noqa: E402
+                          SEOPJI, jeju_height, jeju_normal, verify_against_ts)
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / "assets"
+TEX = ASSETS / "textures"
+MESHES = ASSETS / "meshes"
+ENV = ASSETS / "env"
+TEXURI = "../textures/"
+
+# 지형 메시/텍스처가 덮는 코어 영역 (바깥은 해저 스커트)
+TX0, TX1, TZ0, TZ1 = -900.0, 800.0, -520.0, 520.0
+TERRAIN_TEX = 4096
+GRID_X, GRID_Z = 257, 161          # 타일당 정점 수 (2 x 2 타일)
+# 협재 시작 구역 고해상도 히어로 패치: 타일 2 의 셀 [102,175) x [34,72) 를 4배 세분 + 6cm/텍셀 전용 텍스처
+HERO_CELLS = (102, 175, 34, 72)
+HERO_SUB = 4
+_DX, _DZ = (round((TX0 + TX1) / 2) - TX0) / (GRID_X - 1), (TZ1 - 0.0) / (GRID_Z - 1)
+HERO_BOUNDS = (TX0 + HERO_CELLS[0] * _DX, TX0 + HERO_CELLS[1] * _DX, HERO_CELLS[2] * _DZ, HERO_CELLS[3] * _DZ)
+HERO_TEX = (4096, 2048)
+
+# 황금빛 오후 태양: 방위 205°(남남서), 고도 24°
+SUN_BEARING, SUN_ELEV = 205.0, 24.0
+
+
+def sun_dir():
+    b, e = math.radians(SUN_BEARING), math.radians(SUN_ELEV)
+    return np.array([math.cos(e) * math.sin(b), math.sin(e), -math.cos(e) * math.cos(b)])
+
+
+def H(x, z):
+    return float(jeju_height(x, z))
+
+
+def yaw_to(dx, dz):
+    """+Z 정면 소품이 (dx,dz) 를 향하게 하는 Ry 각도(도)."""
+    return math.degrees(math.atan2(dx, dz))
+
+
+# ======================================================================================
+# 올레길 / 지역 데이터 (TS 쪽은 씬 props 로 전달받는다)
+# ======================================================================================
+TRAILS = [
+    # 협재 해변 → 새별오름 소원 제단
+    [(-560, 184), (-520, 186), (-478, 178), (-450, 168), (-420, 162), (-388, 156), (-352, 146),
+     (-318, 128), (-288, 116), (-258, 116), (-236, 120)],
+    # 새별오름 → 서귀포 감귤 과수원
+    [(-236, 120), (-212, 146), (-186, 176), (-160, 204), (-138, 220), (-120, 228)],
+    # 과수원 → 한라산 백록담 남쪽 능선
+    [(-120, 228), (-88, 206), (-56, 178), (-28, 146), (-4, 112), (8, 82), (6, 48)],
+    # 과수원 → 섭지코지
+    [(-120, 228), (-62, 246), (8, 260), (90, 266), (170, 260), (250, 248), (320, 236), (372, 230),
+     (415, 232), (448, 258), (468, 286)],
+    # 섭지코지 → 성산일출봉
+    [(415, 232), (446, 180), (480, 122), (514, 62), (540, 14), (556, -16), (566, -34)],
+]
+
+# 1~6 빠른 이동 지점: (이름, 순간이동 x,z, 바라볼 x,z, 봉수대 x,z)
+REGIONS = [
+    ("협재 에메랄드 해변 & 돌담 포구", (-478.0, 178.0), (-432.0, 146.0), (-505.0, 205.0)),
+    ("서귀포 감귤 과수원 마을", (-108.0, 222.0), (-130.0, 252.0), (-88.0, 210.0)),
+    ("섭지코지 등대 & 주상절리 절벽", (418.0, 240.0), (482.0, 300.0), (402.0, 214.0)),
+    ("성산일출봉 분화구 전망대", (566.0, -34.0), (612.0, -36.0), (565.0, -58.0)),
+    ("새별오름 억새 언덕 & 소원 돌탑", (-226.0, 128.0), (-255.0, 78.0), (-255.0, 75.0)),
+    ("한라산 백록담 & 곶자왈 숲길", (2.0, 31.0), (0.0, 0.0), (0.0, -33.0)),
+]
+START = dict(pos=(-478.0, 178.0), bearing=50.0, pitch=-1.5)
+
+# 가이드 드론 투어 순환 경로 (중복 웨이포인트·180° 급선회 없이 섬을 한 바퀴):
+# 협재 -> 새별오름 -> 과수원 -> 남해안 -> 섭지코지 -> 성산일출봉 -> 북동 해안 -> 한라산 백록담 -> 서부 곶자왈 -> 협재
+TOUR = [(-560, 184), (-478, 178), (-420, 162), (-352, 146), (-288, 116), (-236, 120), (-186, 176), (-138, 220),
+        (-62, 246), (8, 260), (90, 266), (170, 260), (250, 248), (330, 236), (400, 240), (452, 268),
+        (505, 236), (535, 160), (552, 80), (575, 10), (590, -70), (520, -160), (400, -215), (260, -230),
+        (130, -170), (50, -80), (-10, -10), (-90, 40), (-190, -20), (-320, -40), (-440, 0), (-530, 80),
+        (-585, 140)]
+
+PIER_YAW = 8.0  # 협재 목재 부두 회전 (도)
+
+
+def rot_offset(origin, local, yaw_deg):
+    """origin + Ry(yaw) * local. YunReal/glTF Ry: x' = x cos + z sin, z' = -x sin + z cos."""
+    c, s = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
+    lx, ly, lz = local
+    return (origin[0] + lx * c + lz * s, origin[1] + ly, origin[2] - lx * s + lz * c)
+
+
+BEACHES = [(-470.0, 170.0, 175.0), (150.0, -452.0, 90.0), (-250.0, 452.0, 85.0), (520.0, 90.0, 55.0)]
+
+
+def seg_dist(px, pz, a, b):
+    ax, az = a
+    bx, bz = b
+    vx, vz = bx - ax, bz - az
+    t = np.clip(((px - ax) * vx + (pz - az) * vz) / max(vx * vx + vz * vz, 1e-9), 0, 1)
+    return np.hypot(px - (ax + t * vx), pz - (az + t * vz))
+
+
+def trail_dist(px, pz):
+    d = np.full(np.shape(px), 1e9)
+    for tr in TRAILS:
+        for a, b in zip(tr[:-1], tr[1:]):
+            d = np.minimum(d, seg_dist(px, pz, a, b))
+    return d
+
+
+def beach_weight(x, z):
+    w = np.zeros(np.shape(x))
+    for bx, bz, r in BEACHES:
+        w = np.maximum(w, np.exp(-(((x - bx) / r) ** 2 + ((z - bz) / (r * 0.75)) ** 2)))
+    return w
+
+
+# ======================================================================================
+# 월드 좌표 해시 노이즈 (지형 매크로 텍스처용)
+# ======================================================================================
+def _hash(ix, iz, seed):
+    return np.modf(np.sin(ix * 127.1 + iz * 311.7 + seed * 74.7) * 43758.5453)[0] % 1.0
+
+
+def wnoise(x, z, scale, seed=0):
+    x = x / scale
+    z = z / scale
+    ix, iz = np.floor(x), np.floor(z)
+    fx, fz = x - ix, z - iz
+    fx = fx * fx * (3 - 2 * fx)
+    fz = fz * fz * (3 - 2 * fz)
+    a = _hash(ix, iz, seed)
+    b = _hash(ix + 1, iz, seed)
+    c = _hash(ix, iz + 1, seed)
+    d = _hash(ix + 1, iz + 1, seed)
+    return (a + (b - a) * fx) * (1 - fz) + (c + (d - c) * fx) * fz
+
+
+def wfbm(x, z, scale, octaves, seed=0):
+    out = 0.0
+    amp, tot = 1.0, 0.0
+    for o in range(octaves):
+        out = out + amp * wnoise(x, z, scale / (2 ** o), seed + o * 13)
+        tot += amp
+        amp *= 0.5
+    return out / tot
+
+
+# ======================================================================================
+# 지형 매크로 텍스처 (바이옴: 백사장·젖은 모래·현무암 해안·초원·곶자왈·억새·화산송이 올레길·해저)
+# ======================================================================================
+def bake_region(name, x0, x1, z0, z1, NX, NZ, hero=False):
+    """지형 바이옴 텍스처 베이크. hero=True 면 cm 단위 디테일(물결 자국·자갈·조개 조각)을 추가."""
+    alb_img = np.zeros((NZ, NX, 3), np.uint8)
+    nrm_img = np.zeros((NZ, NX, 3), np.uint8)
+    mr_img = np.zeros((NZ, NX, 3), np.uint8)
+    texel_x = (x1 - x0) / NX
+    texel_z = (z1 - z0) / NZ
+    xs = x0 + (np.arange(NX) + 0.5) * texel_x
+    CH = 256
+    C = T.col
+    for r0 in range(0, NZ, CH):
+        rows = np.arange(r0 - 1, min(r0 + CH, NZ) + 1)
+        zs = z0 + (rows + 0.5) * texel_z
+        X, Z = np.meshgrid(xs, zs)
+        h = jeju_height(X, Z)
+        hz, hx = np.gradient(h, texel_z, texel_x)
+        sl = slice(1, -1)
+        X, Z, h, hx, hz = X[sl], Z[sl], h[sl], hx[sl], hz[sl]
+        slope = np.hypot(hx, hz)
+        r0d = np.hypot(X - HALLA[0], Z - HALLA[1])
+
+        n1 = wfbm(X, Z, 9.0, 4, 1)
+        n2 = wfbm(X, Z, 60.0, 4, 2)
+        n3 = wfbm(X, Z, 1.6, 3, 3)
+        beach = beach_weight(X, Z)
+        # 올레길 경계: 노이즈로 흔들리되 전이 폭은 좁게(또렷하게)
+        trail = T.ss(1.08, 0.82, trail_dist(X, Z) + (n3 - 0.5) * 0.35)
+        # 고주파 마이크로 노이즈 (잔디·자갈·현무암 알갱이)
+        nh = wfbm(X, Z, 0.7, 2, 7)
+
+        # --- 육지 기본: 초원 ---
+        grass = T.lerp(C(0.075, 0.15, 0.035), C(0.19, 0.27, 0.07), n1 * 0.7 + n2 * 0.3)
+        alb = grass.copy()
+        rough = 0.9 + 0.06 * n3
+        detail = n3 * 0.05 + n1 * 0.04
+
+        # 곶자왈 이끼숲 (한라산 산록 + 서부 숲)
+        forest = np.clip(T.ss(240, 200, r0d) * T.ss(70, 95, r0d) * (0.55 + 0.6 * n2), 0, 1)
+        forest = np.maximum(forest, np.exp(-(((X + 380) / 95) ** 2 + ((Z - 20) / 70) ** 2)) * 0.9)
+        alb = T.lerp(alb, T.lerp(C(0.035, 0.07, 0.022), C(0.07, 0.12, 0.035), n1), forest)
+        rough = rough + 0.04 * forest
+
+        # 억새 언덕 (새별오름 일대): 사막 모래색이 아닌 올리브-황금 초원
+        eul = T.ss(150, 90, np.hypot(X - SAEBYEOL[0], Z - SAEBYEOL[1])) * (0.7 + 0.5 * n2)
+        eul = np.clip(eul, 0, 1)
+        meadow = T.lerp(C(0.15, 0.17, 0.055), C(0.30, 0.27, 0.10), n1 * 0.75 + nh * 0.25)
+        meadow = T.lerp(meadow, C(0.36, 0.31, 0.16), T.ss(0.62, 0.85, n2) * 0.6)  # 마른 억새 군락 얼룩
+        alb = T.lerp(alb, meadow, eul)
+
+        # 감귤 과수원 (흙 이랑)
+        orch = (T.ss(-180, -170, X) * T.ss(-62, -72, X) * T.ss(230, 238, Z) * T.ss(318, 308, Z))
+        rows_m = 0.5 + 0.5 * np.sin(Z * 2 * np.pi / 6.5)
+        alb = T.lerp(alb, T.lerp(C(0.10, 0.17, 0.05), C(0.20, 0.14, 0.08), rows_m * 0.6), orch * 0.8)
+
+        # 한라산 고지대: 관목·암석
+        alp = T.ss(95, 60, r0d)
+        alb = T.lerp(alb, T.lerp(C(0.10, 0.12, 0.07), C(0.20, 0.19, 0.15), n1), alp)
+        crater = T.ss(30, 22, r0d)
+        alb = T.lerp(alb, C(0.13, 0.12, 0.09), crater)
+
+        # 성산일출봉 응회암 (경사면) / 일반 절벽 현무암: 30° 이상 경사면은 암반 노출
+        r1d = np.hypot(X - SEONGSAN[0], Z - SEONGSAN[1])
+        seong = T.ss(95, 70, r1d)
+        cliff = T.ss(0.50, 0.78, slope)
+        # 성산 분화구 테두리 능선: 경사와 무관하게 응회암 암반 노출 (톱니 능선 실루엣 강조)
+        rim = T.ss(18, 30, r1d) * T.ss(60, 44, r1d)
+        cliff = np.maximum(cliff, rim * T.ss(0.25, 0.55, slope + 0.35 * nh))
+        rockc = T.lerp(C(0.07, 0.07, 0.068), C(0.16, 0.15, 0.135), n3 * 0.6 + nh * 0.4)
+        tuff = T.lerp(C(0.24, 0.17, 0.10), C(0.38, 0.28, 0.17), n1 * 0.7 + nh * 0.3)
+        tuff = T.lerp(tuff, tuff * 0.62, T.ss(0.45, 0.6, 0.5 + 0.5 * np.sin(h * 1.9 + n1 * 3.0)) * 0.6)  # 층리
+        alb = T.lerp(alb, T.lerp(rockc, tuff, seong), cliff)
+        rough = rough * (1 - cliff) + 0.85 * cliff
+        detail = detail + cliff * (n3 * 0.25 + n1 * 0.12 + nh * 0.18)
+        # 초지·숲 전역 마이크로 디테일 (잔디 결 / 자갈)
+        alb = alb * (0.92 + 0.16 * nh)[..., None]
+        detail = detail + nh * 0.035
+
+        # --- 해안 띠: 백사장 or 검은 현무암 ---
+        coast = T.ss(1.9, 1.0, h) * T.ss(-1.2, -0.2, h)
+        sand = T.lerp(C(0.50, 0.41, 0.28), C(0.62, 0.52, 0.36), n1 * 0.6 + n3 * 0.4)
+        sand_zone = np.clip(beach * 1.6 - 0.25, 0, 1)
+        basalt_shore = T.lerp(C(0.035, 0.035, 0.038), C(0.10, 0.095, 0.09), n3 * 0.7 + n1 * 0.3)
+        shore = T.lerp(basalt_shore, sand, sand_zone)
+        # 백사장은 내륙 쪽으로 더 넓게
+        wide_sand = sand_zone * T.ss(2.9, 2.2, h) * T.ss(-0.8, 0.0, h)
+        cov = np.maximum(coast, wide_sand)
+        alb = T.lerp(alb, shore, cov)
+        rough = rough * (1 - cov) + cov * (0.93 * sand_zone + 0.8 * (1 - sand_zone))
+        ripple = 0.5 + 0.5 * np.sin(X * 2.6 + Z * 1.1 + n1 * 6)
+        detail = detail + cov * (sand_zone * ripple * 0.03 + (1 - sand_zone) * (n3 * 0.3 + n1 * 0.15))
+
+        # 젖은 모래 밴드 (파도선): albedo x0.65, roughness 0.25
+        wet = T.ss(0.75, 0.15, h) * T.ss(-0.6, -0.1, h)
+        alb = T.lerp(alb, alb * 0.65, wet)
+        rough = rough * (1 - wet) + 0.25 * wet
+
+        # 화산송이 올레길 (붉은 스코리아)
+        trail = trail * T.ss(0.2, 0.6, h) * (1 - 0.35 * sand_zone)
+        alb = T.lerp(alb, T.lerp(C(0.13, 0.06, 0.035), C(0.22, 0.10, 0.06), n3), trail)
+        rough = rough * (1 - trail) + 0.95 * trail
+        detail = detail + trail * n3 * 0.06
+
+        # --- 해저: 깊이별 에메랄드 -> 청록 -> 코발트 (굴절 수면 아래 색 변화) ---
+        depth = np.clip(-h, 0, 20)
+        sea_m = T.ss(-0.15, -0.6, h)
+        # 수심별 에메랄드(0~1.5m) -> 청록(3~6m) -> 깊은 남색(9m~)
+        emer = T.lerp(C(0.40, 0.74, 0.62), C(0.22, 0.64, 0.58), n2)
+        teal = T.lerp(C(0.05, 0.36, 0.44), C(0.04, 0.30, 0.40), n1)
+        navy = C(0.012, 0.055, 0.15)
+        bed = T.lerp(emer, teal, T.ss(1.0, 4.5, depth))
+        bed = T.lerp(bed, navy, T.ss(5.0, 12.0, depth))
+        weed = T.ss(0.55, 0.75, wfbm(X, Z, 25.0, 4, 9)) * T.ss(2.0, 4.0, depth)
+        bed = T.lerp(bed, bed * 0.72, weed)
+        # 백록담 호수 바닥
+        lake = (r0d < 30) & (h < LAKE_LEVEL)
+        bed = np.where(lake[..., None], T.lerp(C(0.14, 0.32, 0.26), C(0.05, 0.16, 0.14),
+                                               T.ss(0, 2.5, LAKE_LEVEL - h))[...], bed)
+        sea_m = np.where(lake, T.ss(LAKE_LEVEL - 0.1, LAKE_LEVEL - 0.6, h), sea_m)
+        alb = T.lerp(alb, bed, sea_m)
+        rough = rough * (1 - sea_m) + 0.55 * sea_m
+
+        # 해안선 흰 파도 포말 띠: 물가 수심 0~0.3m + 파도가 밀려 올라오는 스워시 0~0.15m.
+        # 수면 아래 깊은 곳은 굴절·반사에 묻히므로 물가 경계에 걸쳐 그린다. 해안선과 평행한 줄무늬 + 끊김 노이즈.
+        streak = 0.5 + 0.5 * np.sin(h * 30.0 + n1 * 5.0)
+        foam = T.ss(-0.32, -0.12, h) * T.ss(0.17, 0.05, h) * (0.5 + 0.5 * streak) * T.ss(0.2, 0.55, n3 + 0.3 * nh)
+        foam = foam * (1.0 - lake)
+        alb = T.lerp(alb, C(0.80, 0.84, 0.82), np.clip(foam, 0, 1) * 0.85)
+        rough = rough * (1 - foam) + 0.6 * foam
+
+        # 큰 스케일 명암 얼룩 (단조로움 방지)
+        alb = alb * (0.88 + 0.24 * n2)[..., None]
+
+        if hero:
+            # 경계에서는 매크로 텍스처와 이어지도록 디테일을 서서히 줄인다
+            e = np.clip(np.minimum.reduce([X - x0, x1 - X, Z - z0, z1 - Z]) / 10.0, 0, 1)
+            n4 = wfbm(X, Z, 0.45, 3, 21)
+            n5 = wnoise(X, Z, 0.06, 33)
+            n6 = wnoise(X, Z, 0.045, 44)
+            land = 1 - sea_m
+            sandy = cov * sand_zone * land
+            grassy = (1 - cov) * land * (1 - trail)
+            mod = 1 + e * (sandy * (0.16 * (n4 - 0.5)) + grassy * (0.35 * (n4 - 0.5)) + trail * 0.3 * (n5 - 0.5))
+            alb = alb * mod[..., None]
+            peb = T.ss(0.90, 0.95, n5) * e * (sandy * 0.7 + trail * 0.6)
+            alb = T.lerp(alb, C(0.05, 0.05, 0.05), peb * 0.75)
+            shell = T.ss(0.95, 0.985, n6) * e * sandy
+            alb = T.lerp(alb, C(0.75, 0.72, 0.66), shell * 0.8)
+            ripple = np.sin(X * 9.0 + Z * 3.4 + n4 * 5.0)
+            detail = detail + e * (sandy * (0.012 * ripple + 0.004 * n5) + peb * 0.02 + trail * 0.012 * n5
+                                   + grassy * 0.015 * n5 + wet * 0.003 * ripple)
+            rough = rough - e * wet * 0.15
+
+        nrm = T.height_to_normal(detail.astype(np.float32), 1.0 / ((texel_x + texel_z) * 0.5), wrap=False)
+        sl2 = slice(r0, r0 + len(rows) - 2)
+        alb_img[sl2] = T._to8(T.linear_to_srgb(alb))
+        nrm_img[sl2] = T._to8(nrm * 0.5 + 0.5)
+        mr_img[sl2] = T._to8(np.dstack([np.ones_like(rough), np.clip(rough, 0.04, 1), np.zeros_like(rough)]))
+    from PIL import Image
+    Image.fromarray(alb_img, "RGB").save(TEX / f"{name}_albedo.png", compress_level=6)
+    Image.fromarray(nrm_img, "RGB").save(TEX / f"{name}_normal.png", compress_level=6)
+    Image.fromarray(mr_img, "RGB").save(TEX / f"{name}_mr.png", compress_level=6)
+    return [f"{name}_albedo.png", f"{name}_normal.png", f"{name}_mr.png"]
+
+
+def bake_terrain_textures():
+    files = bake_region("terrain", TX0, TX1, TZ0, TZ1, TERRAIN_TEX, TERRAIN_TEX)
+    files += bake_region("hero_beach", *HERO_BOUNDS, HERO_TEX[0], HERO_TEX[1], hero=True)
+    return files
+
+
+# ======================================================================================
+# HDRI: 제주 황금빛 오후 해안 하늘 (2048x1024 Radiance RGBE)
+# ======================================================================================
+def write_hdr(path: Path, rgb: np.ndarray):
+    h, w, _ = rgb.shape
+    rgb = np.maximum(rgb.astype(np.float64), 0.0)
+    m = rgb.max(axis=2)
+    mant, ex = np.frexp(m)
+    scale = np.where(m > 1e-32, mant * 256.0 / np.maximum(m, 1e-32), 0.0)
+    rgbe = np.zeros((h, w, 4), np.uint8)
+    rgbe[..., :3] = np.clip(rgb * scale[..., None], 0, 255).astype(np.uint8)
+    rgbe[..., 3] = np.where(m > 1e-32, ex + 128, 0).astype(np.uint8)
+    if rgbe[0, 0, 0] == 2 and rgbe[0, 0, 1] == 2:  # RLE 헤더로 오인 방지
+        rgbe[0, 0, 0] = 3
+    header = f"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\nEXPOSURE=1.0\n\n-Y {h} +X {w}\n".encode("ascii")
+    path.write_bytes(header + rgbe.tobytes())
+
+
+SKY_SCALE = 0.91  # 하늘 반구 앰비언트 (이전 0.65 대비 1.4배: 분화구 내벽·돌담 그림자가 남색으로 뭉개지지 않게)
+SUN_LUX = 220000.0  # 노출 +0.35 EV 에서 맑은 오후 하이라이트·그늘 대비 확보
+
+
+def make_hdri(W=2048, Hh=1024):
+    u = (np.arange(W) + 0.5) / W
+    v = (np.arange(Hh) + 0.5) / Hh
+    U, V = np.meshgrid(u, v)
+    phi = (U - 0.5) * 2 * np.pi
+    th = V * np.pi
+    d = np.stack([np.cos(phi) * np.sin(th), np.cos(th), np.sin(phi) * np.sin(th)], -1)
+    s = sun_dir()
+    y = d[..., 1]
+    cosg = np.clip(np.sum(d * s, -1), -1, 1)
+    g = np.arccos(cosg)
+
+    up = np.clip(y, 0, 1)
+    # 하늘 그라데이션: 천정 코발트 -> 수평선 따뜻한 연무
+    zen = np.array([0.045, 0.12, 0.42])
+    mid = np.array([0.13, 0.28, 0.62])
+    hor = np.array([0.46, 0.55, 0.66])
+    t1 = np.power(1 - up, 5.0)[..., None]
+    sky = zen + (mid - zen) * np.power(1 - up, 1.4)[..., None]
+    sky = sky + (hor - sky) * t1 * 0.85
+    # 태양 쪽 수평선이 더 따뜻하게
+    az_warm = np.clip(0.5 + 0.5 * cosg, 0, 1) ** 2
+    sky = sky + np.array([0.75, 0.45, 0.18]) * (t1[..., 0] * az_warm * az_warm)[..., None]
+    # 미 산란 광휘 + 태양 원반
+    glow = 0.9 * np.exp(-g / 0.06) + 0.35 * np.exp(-g / 0.35)
+    sky = sky + np.array([1.0, 0.78, 0.48]) * glow[..., None]
+    disk = T.ss(0.0115, 0.0085, g)
+    sky = sky + np.array([1.0, 0.86, 0.66])[None, None, :] * (disk * 42.0)[..., None]
+
+    # 적운: 구름 평면 투영 fBm
+    yy = np.maximum(y, 0.035)
+    px = d[..., 0] / yy * 1.6
+    pz = d[..., 2] / yy * 1.6
+    n = wfbm(px * 100, pz * 100, 160.0, 6, 77)
+    n2 = wfbm(px * 100 + 37, pz * 100 - 11, 55.0, 4, 91)
+    cover = T.ss(0.50, 0.70, n * 0.8 + n2 * 0.2)
+    fade = T.ss(0.02, 0.12, y) * T.ss(0.95, 0.55, y)
+    cloud = cover * fade
+    thick = T.ss(0.55, 0.85, n)
+    lit = 0.55 + 0.45 * np.clip(cosg, 0, 1)
+    ccol = np.array([1.05, 0.95, 0.82]) * lit[..., None] * (1.25 - 0.55 * thick)[..., None]
+    ccol = ccol + np.array([0.9, 0.6, 0.3]) * (np.exp(-g / 0.25) * (1 - thick))[..., None] * 1.5  # 은빛 테두리
+    shadow = np.array([0.38, 0.40, 0.46])
+    ccol = ccol * (1 - thick)[..., None] * 1.0 + shadow * thick[..., None] * (0.7 + 0.3 * lit)[..., None]
+    sky = sky * (1 - cloud[..., None]) + ccol * cloud[..., None]
+
+    # 아래 반구: 바다 (수평선 반사 + 태양 반짝임)
+    down = np.clip(-y, 0, 1)
+    sea = np.array([0.015, 0.06, 0.08]) + np.array([0.10, 0.20, 0.28]) * np.exp(-down * 9)[..., None]
+    rs = s * np.array([1, -1, 1])
+    glint = np.exp(-np.arccos(np.clip(np.sum(d * rs, -1), -1, 1)) / 0.08) * 1.8
+    sea = sea + np.array([1.0, 0.8, 0.5]) * glint[..., None]
+    out = np.where((y >= 0)[..., None], sky, sea)
+    # 수평선 연무 블렌드
+    band = np.exp(-np.abs(y) * 40)[..., None]
+    out = out * (1 - band * 0.35) + hor * band * 0.35
+    # 하늘 앰비언트가 저고도 태양 직사광을 압도하지 않도록 전체 휘도를 낮춘다 (태양:하늘 조도비 ≈ 실제 맑은 날)
+    out = out * SKY_SCALE
+    write_hdr(ENV / "jeju_golden_sky.hdr", out.astype(np.float32))
+    return "jeju_golden_sky.hdr"
+
+
+# ======================================================================================
+# 지형 / 바다 glTF
+# ======================================================================================
+def terrain_tile(x0, x1, z0, z1, hole=None):
+    xs = np.linspace(x0, x1, GRID_X)
+    zs = np.linspace(z0, z1, GRID_Z)
+    X, Z = np.meshgrid(xs, zs)
+    Y = jeju_height(X, Z)
+    N = jeju_normal(X, Z)
+    p = np.stack([X, Y, Z], -1).reshape(-1, 3)
+    uv = np.stack([(X - TX0) / (TX1 - TX0), (Z - TZ0) / (TZ1 - TZ0)], -1).reshape(-1, 2)
+    i = np.arange(GRID_X - 1)
+    j = np.arange(GRID_Z - 1)
+    I, J = np.meshgrid(i, j)
+    keep = np.ones_like(I, bool)
+    if hole is not None:
+        i0, i1, j0, j1 = hole
+        keep = ~((I >= i0) & (I < i1) & (J >= j0) & (J < j1))
+    a = (J * GRID_X + I)[keep].reshape(-1)
+    idx = np.stack([a, a + GRID_X, a + 1, a + 1, a + GRID_X, a + GRID_X + 1], -1).reshape(-1)
+    return Mesh().add(p, N.reshape(-1, 3), uv, idx)
+
+
+def hero_patch():
+    """히어로 패치: 경계 정점은 거친 격자 모서리의 선형 보간 높이 -> T-정션 크랙 없음."""
+    x0, x1, z0, z1 = HERO_BOUNDS
+    ci, cj = HERO_CELLS[1] - HERO_CELLS[0], HERO_CELLS[3] - HERO_CELLS[2]
+    nx, nz = ci * HERO_SUB + 1, cj * HERO_SUB + 1
+    xs = np.linspace(x0, x1, nx)
+    zs = np.linspace(z0, z1, nz)
+    X, Z = np.meshgrid(xs, zs)
+    Y = jeju_height(X, Z)
+    # 경계: 거친 정점 사이 선형 보간
+    for axis_vals, fixed, along_x in ((zs[0], None, True), (zs[-1], None, True), (xs[0], None, False),
+                                      (xs[-1], None, False)):
+        if along_x:
+            cx = xs[::HERO_SUB]
+            ch = jeju_height(cx, np.full_like(cx, axis_vals))
+            row = 0 if axis_vals == zs[0] else nz - 1
+            Y[row, :] = np.interp(xs, cx, ch)
+        else:
+            cz = zs[::HERO_SUB]
+            ch = jeju_height(np.full_like(cz, axis_vals), cz)
+            col = 0 if axis_vals == xs[0] else nx - 1
+            Y[:, col] = np.interp(zs, cz, ch)
+    N = jeju_normal(X, Z)
+    p = np.stack([X, Y, Z], -1).reshape(-1, 3)
+    uv = np.stack([(X - x0) / (x1 - x0), (Z - z0) / (z1 - z0)], -1).reshape(-1, 2)
+    I, J = np.meshgrid(np.arange(nx - 1), np.arange(nz - 1))
+    a = (J * nx + I).reshape(-1)
+    idx = np.stack([a, a + nx, a + 1, a + 1, a + nx, a + nx + 1], -1).reshape(-1)
+    return Mesh().add(p, N.reshape(-1, 3), uv, idx)
+
+
+def seabed_skirt(outer=((-3700.0, 3600.0), (-3650.0, 3650.0)), n_edge=96):
+    """코어 지형 경계 -> 바깥 -16m 해저로 이어지는 스커트."""
+    def ring(x0, x1, z0, z1, n):
+        pts = []
+        for k in range(n):
+            pts.append((x0 + (x1 - x0) * k / n, z0))
+        for k in range(n):
+            pts.append((x1, z0 + (z1 - z0) * k / n))
+        for k in range(n):
+            pts.append((x1 - (x1 - x0) * k / n, z1))
+        for k in range(n):
+            pts.append((x0, z1 - (z1 - z0) * k / n))
+        return np.array(pts)
+    inner = ring(TX0, TX1, TZ0, TZ1, n_edge)
+    outr = ring(outer[0][0], outer[0][1], outer[1][0], outer[1][1], n_edge)
+    m = len(inner)
+    hi = jeju_height(inner[:, 0], inner[:, 1])
+    mid = inner + (outr - inner) * 0.18
+    hm = np.minimum(jeju_height(mid[:, 0], mid[:, 1]), -11.0)
+    rings = [np.c_[inner[:, 0], hi, inner[:, 1]], np.c_[mid[:, 0], hm, mid[:, 1]],
+             np.c_[outr[:, 0], np.full(m, -16.5), outr[:, 1]]]
+    uvi = np.c_[np.clip((inner[:, 0] - TX0) / (TX1 - TX0), 0.0005, 0.9995),
+                np.clip((inner[:, 1] - TZ0) / (TZ1 - TZ0), 0.0005, 0.9995)]
+    p = np.concatenate(rings)
+    uv = np.concatenate([uvi, uvi, uvi])
+    nrm = np.tile([0.0, 1.0, 0.0], (len(p), 1))
+    idx = []
+    for r in range(2):
+        for k in range(m):
+            a, b = r * m + k, r * m + (k + 1) % m
+            c, d = a + m, b + m
+            idx += [a, c, b, b, c, d]
+    return Mesh().add(p, nrm, uv, idx)
+
+
+def build_terrain():
+    g = GltfBuilder("jeju_terrain")
+    mat = g.material("jeju_terrain", base=TEXURI + "terrain_albedo.png", normal=TEXURI + "terrain_normal.png",
+                     mr=TEXURI + "terrain_mr.png", roughness=1.0, metallic=0.0)
+    xm, zm = (TX0 + TX1) / 2, (TZ0 + TZ1) / 2
+    xm = round(xm)
+    for k, (x0, x1, z0, z1) in enumerate([(TX0, xm, TZ0, zm), (xm, TX1, TZ0, zm), (TX0, xm, zm, TZ1),
+                                          (xm, TX1, zm, TZ1)]):
+        mi = g.mesh(f"terrain_tile_{k}", [(terrain_tile(x0, x1, z0, z1, HERO_CELLS if k == 2 else None), mat)])
+        g.node(mi, name=f"terrain_tile_{k}")
+    hero = g.material("hyeopjae_hero_beach", base=TEXURI + "hero_beach_albedo.png",
+                      normal=TEXURI + "hero_beach_normal.png", mr=TEXURI + "hero_beach_mr.png", roughness=1.0)
+    g.node(g.mesh("hyeopjae_hero_patch", [(hero_patch(), hero)]), name="hyeopjae_hero_patch")
+    mi = g.mesh("seabed_skirt", [(seabed_skirt(), mat)])
+    g.node(mi, name="seabed_skirt")
+    return g.save(MESHES / "jeju_terrain.gltf")
+
+
+def build_ocean():
+    g = GltfBuilder("jeju_ocean")
+    sea = g.material("jeju_sea", normal=TEXURI + "ocean_normal.png", color=(0.10, 0.80, 0.68, 1.0),
+                     roughness=0.06, metallic=0.0, alpha="BLEND", transmission=0.90, ior=1.333,
+                     attenuation=5.5, attenuation_color=(0.10, 0.80, 0.68))
+    lake = g.material("baengnokdam_lake", normal=TEXURI + "ocean_normal.png", color=(0.14, 0.74, 0.52, 1.0),
+                      roughness=0.04, metallic=0.0, alpha="BLEND", transmission=0.90, ior=1.333,
+                      attenuation=5.5, attenuation_color=(0.14, 0.74, 0.52))
+    # far_plane(2400m) 너머까지 덮어 수평선의 어두운 메시 경계 띠를 없앤다
+    n = 36
+    x0, x1, z0, z1 = -3650.0, 3550.0, -3600.0, 3600.0
+    xs = np.linspace(x0, x1, n + 1)
+    zs = np.linspace(z0, z1, n + 1)
+    X, Z = np.meshgrid(xs, zs)
+    p = np.stack([X, np.zeros_like(X), Z], -1).reshape(-1, 3)
+    uv = np.stack([X / 9.0, Z / 9.0], -1).reshape(-1, 2)
+    I, J = np.meshgrid(np.arange(n), np.arange(n))
+    a = (J * (n + 1) + I).reshape(-1)
+    idx = np.stack([a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2], -1).reshape(-1)
+    sea_mesh = Mesh().add(p, np.tile([0, 1.0, 0], (len(p), 1)), uv, idx)
+    seg = 96  # 백록담 원반: 다각형 모서리가 보이지 않게
+    R = 27.0
+    pts = [[0, LAKE_LEVEL, 0]] + [[R * math.cos(2 * math.pi * k / seg), LAKE_LEVEL, R * math.sin(2 * math.pi * k / seg)]
+                                  for k in range(seg)]
+    luv = [[p_[0] / 9.0, p_[2] / 9.0] for p_ in pts]
+    lidx = []
+    for k in range(seg):
+        lidx += [0, 1 + (k + 1) % seg, 1 + k]
+    lake_mesh = Mesh().add(pts, [[0, 1.0, 0]] * len(pts), luv, lidx)
+    g.node(g.mesh("emerald_sea", [(sea_mesh, sea)]), name="emerald_sea")
+    g.node(g.mesh("baengnokdam", [(lake_mesh, lake)]), name="baengnokdam_lake")
+    return g.save(MESHES / "jeju_ocean.gltf")
+
+
+# ======================================================================================
+# 환경 머티리얼 (glTF 공용)
+# ======================================================================================
+def std_materials(g: GltfBuilder):
+    def tset(name):
+        return dict(base=TEXURI + f"{name}_albedo.png", normal=TEXURI + f"{name}_normal.png",
+                    mr=TEXURI + f"{name}_mr.png")
+    M = {}
+    M["basalt"] = g.material("basalt", **tset("basalt"), roughness=1.0)
+    M["thatch"] = g.material("thatch", **tset("thatch"), roughness=1.0)
+    M["plaster"] = g.material("plaster_white", **tset("plaster"), roughness=1.0)
+    M["wood"] = g.material("weathered_wood", **tset("wood"), roughness=1.0)
+    M["bark"] = g.material("bark", **tset("bark"), roughness=1.0)
+    for leaf in ("leaf_tangerine", "leaf_camellia", "leaf_forest"):
+        M[leaf] = g.material(leaf, **tset(leaf), roughness=1.0, alpha="MASK", cutoff=0.5, double_sided=True)
+    M["palm"] = g.material("palm_frond", **tset("palm_frond"), roughness=1.0, alpha="MASK", cutoff=0.5,
+                           double_sided=True)
+    M["eulalia"] = g.material("eulalia", **tset("eulalia"), roughness=1.0, alpha="MASK", cutoff=0.45,
+                              double_sided=True)
+    M["grass"] = g.material("grass", **tset("grass"), roughness=1.0, alpha="MASK", cutoff=0.5, double_sided=True)
+    M["ribbon"] = g.material("olle_ribbon", **tset("olle_ribbon"), roughness=1.0, double_sided=True)
+    M["weave"] = g.material("weave", **tset("weave"), roughness=1.0)
+    M["window"] = g.material("window_glow", color=(0.25, 0.14, 0.06, 1), roughness=0.4, emissive=(1.0, 0.55, 0.20),
+                             emissive_strength=1.6)
+    M["lamp"] = g.material("lighthouse_lamp", color=(1, 0.95, 0.8, 1), roughness=0.1,
+                           emissive=(1.0, 0.92, 0.7), emissive_strength=30.0)
+    M["redcap"] = g.material("red_metal", color=(0.55, 0.06, 0.04, 1), metallic=0.6, roughness=0.4)
+    M["ember"] = g.material("ember_ash", color=(0.05, 0.03, 0.02, 1), roughness=0.9,
+                            emissive=(1.0, 0.25, 0.05), emissive_strength=0.6)
+    return M
+
+
+def add_prop(g, M, name, parts):
+    return g.mesh(name, [(m, M[k]) for k, m in parts.items()])
+
+
+# ======================================================================================
+# 월드 배치
+# ======================================================================================
+class Layout:
+    def __init__(self, seed=2024):
+        self.rng = np.random.default_rng(seed)
+        self.inst: dict[str, list] = {}
+        self.blocked: list[tuple[float, float, float]] = []  # (x, z, r) 건물·구조물 점유
+
+    def free(self, x, z, r):
+        for bx, bz, br in self.blocked:
+            if (x - bx) ** 2 + (z - bz) ** 2 < (r + br) ** 2:
+                return False
+        return True
+
+    def ground_span(self, x, z, foot, n=3):
+        """footprint(±foot) 격자 지형고 (min, median, max)."""
+        hs = [H(x + dx, z + dz) for dx in np.linspace(-foot, foot, n) for dz in np.linspace(-foot, foot, n)]
+        return min(hs), float(np.median(hs)), max(hs)
+
+    def add(self, kind, x, z, yaw=0.0, scale=1.0, sink=0.05, y=None, foot=0.6, block=0.0, pitch=0.0, roll=0.0):
+        if y is None:
+            hs = [H(x + dx, z + dz) for dx, dz in ((0, 0), (foot, 0), (-foot, 0), (0, foot), (0, -foot))]
+            y = min(hs) - sink
+        s = scale if hasattr(scale, "__len__") else (scale, scale, scale)
+        self.inst.setdefault(kind, []).append(((x, y, z), quat_from_euler_yxz(pitch, yaw, roll), s))
+        if block > 0:
+            self.blocked.append((x, z, block))
+        return y
+
+
+def scatter(L: Layout, kind, n, region_fn, min_h, max_h=999.0, max_slope=0.7, trail_clear=3.0,
+            scale=(0.8, 1.2), sink=0.08, tries=40, block=0.0, foot=0.5, rotate=True):
+    rng = L.rng
+    placed = 0
+    for _ in range(n * tries):
+        if placed >= n:
+            break
+        x, z = region_fn(rng)
+        h = H(x, z)
+        if not (min_h <= h <= max_h):
+            continue
+        nrm = jeju_normal(x, z)
+        if math.sqrt(1 - nrm[1] ** 2) / max(nrm[1], 1e-3) > max_slope:
+            continue
+        if trail_clear > 0 and float(trail_dist(x, z)) < trail_clear:
+            continue
+        if not L.free(x, z, 1.5):
+            continue
+        # 백록담 호수(수면 아래·호수 반경 내)는 식생 배치에서 제외
+        if math.hypot(x - HALLA[0], z - HALLA[1]) < 34.0 and h < LAKE_LEVEL + 0.4:
+            continue
+        L.add(kind, x, z, yaw=rng.uniform(0, 360) if rotate else 0.0, scale=rng.uniform(*scale), sink=sink,
+              foot=foot, block=block)
+        placed += 1
+    return placed
+
+
+def disc(cx, cz, r):
+    def f(rng):
+        a = rng.uniform(0, 2 * math.pi)
+        rr = r * math.sqrt(rng.random())
+        return cx + rr * math.cos(a), cz + rr * math.sin(a)
+    return f
+
+
+def annulus(cx, cz, r0, r1):
+    def f(rng):
+        a = rng.uniform(0, 2 * math.pi)
+        rr = math.sqrt(rng.uniform(r0 * r0, r1 * r1))
+        return cx + rr * math.cos(a), cz + rr * math.sin(a)
+    return f
+
+
+def rect(x0, x1, z0, z1):
+    return lambda rng: (rng.uniform(x0, x1), rng.uniform(z0, z1))
+
+
+def wall_line(L: Layout, a, b, gap_at=None, gap=3.0):
+    ax, az = a
+    bx, bz = b
+    length = math.hypot(bx - ax, bz - az)
+    n = max(1, int(round(length / 4.0)))
+    yaw = math.degrees(math.atan2(-(bz - az), bx - ax))  # 로컬 +X 를 선 방향으로
+    for k in range(n):
+        t = (k + 0.5) / n
+        x, z = ax + (bx - ax) * t, az + (bz - az) * t
+        if gap_at is not None and abs(t - gap_at) * length < gap:
+            continue
+        if float(trail_dist(x, z)) < 2.2 or H(x, z) < 0.3:
+            continue
+        L.add("wall", x, z, yaw=yaw, scale=(length / n / 4.0, 1.0, 1.0), sink=0.12, foot=1.6)
+
+
+def wall_rect(L, cx, cz, w, d, yaw_deg, gap_side="front"):
+    c, s = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
+
+    def tr(px, pz):  # Ry(yaw) 적용
+        return cx + px * c + pz * s, cz - px * s + pz * c
+    corners = [tr(-w / 2, -d / 2), tr(w / 2, -d / 2), tr(w / 2, d / 2), tr(-w / 2, d / 2)]
+    for k in range(4):
+        wall_line(L, corners[k], corners[(k + 1) % 4], gap_at=0.5 if (k == 2 and gap_side == "front") else None)
+
+
+def house(L, x, z, face_x, face_z):
+    yaw = yaw_to(face_x - x, face_z - z)
+    L.add("house", x, z, yaw=yaw, sink=0.25, foot=3.0, block=6.0)
+    wall_rect(L, x, z, 12.5, 9.5, yaw)
+    return yaw
+
+
+def add_deck(L: Layout, x, z, yaw):
+    """전망 데크: 경사면 최고점 기준으로 올려 데크가 사면에 묻히지 않게 하고,
+    view_deck 의 목재 기둥(아래로 9m 연장)이 낮은 쪽 지면까지 받친다."""
+    _, med, mx = L.ground_span(x, z, 2.9, n=5)
+    y = max(med, mx - 0.75)  # 데크 상면(로컬 0.975)이 가장 높은 지면보다 ~0.2m 위
+    return L.add("deck", x, z, yaw=yaw, y=y, block=4)
+
+
+def build_layout():
+    L = Layout()
+    rng = L.rng
+
+    # ---------------- 협재 해변 & 돌담 포구 ----------------
+    cam = START["pos"]
+    b = math.radians(START["bearing"])
+    fwd = np.array([math.sin(b), -math.cos(b)])
+    right = np.array([math.cos(b), math.sin(b)])
+    c = np.array(cam)
+    # 돌하르방 문주 (올레길 양옆, 카메라 쪽을 바라봄)
+    t0 = np.array(TRAILS[0][3]) - np.array(TRAILS[0][2])
+    t0 = t0 / np.linalg.norm(t0)
+    tn = np.array([-t0[1], t0[0]])
+    gate = c + t0 * 11.0
+    for side in (-1, 1):
+        p = gate + tn * side * 2.4
+        L.add("hareubang", p[0], p[1], yaw=yaw_to(*(-t0)), scale=1.15, sink=0.1, foot=0.4, block=0.8)
+    # 초가집 마을 (트레일 오른쪽/남쪽, 트레일에서 9m 이상)
+    for f_, r_ in ((22, 22), (40, 25), (12, 34), (56, 33), (32, 42)):
+        p = c + fwd * f_ + right * r_
+        if float(trail_dist(p[0], p[1])) < 9.0 or H(p[0], p[1]) < 0.8:
+            print("      [skip] 초가집 위치 부적합", p)
+            continue
+        tp = c + fwd * (f_ + 2) + right * (r_ - 10)
+        house(L, p[0], p[1], tp[0], tp[1])
+    # 목재 부두 (해변 -> 북쪽 라군)
+    pier_root = (-440.0, 156.0)
+    deck_y = max(1.35, H(*pier_root) + 0.35)
+    L.inst["pier"] = [((pier_root[0], deck_y, pier_root[1]), quat_from_euler_yxz(0, PIER_YAW, 0), (1, 1, 1))]
+    L.blocked.append((pier_root[0], pier_root[1] - 20, 4))
+    # 야자수 해변
+    for k in range(16):
+        x = -560 + k * 10 + rng.uniform(-3, 3)
+        z = 162 + rng.uniform(-6, 6) + (0 if k % 2 else 10)
+        if H(x, z) < 0.6 or float(trail_dist(x, z)) < 3.0 or not L.free(x, z, 2.0):
+            continue
+        L.add("palm", x, z, yaw=rng.uniform(0, 360), scale=rng.uniform(0.9, 1.15), sink=0.2)
+    # 갯바위 / 조수 웅덩이
+    for k in range(22):
+        x, z = -585 + rng.uniform(0, 70), 150 + rng.uniform(-4, 22)
+        if -0.6 < H(x, z) < 1.2:
+            L.add("rock", x, z, yaw=rng.uniform(0, 360), scale=(rng.uniform(0.6, 1.8),) * 3, sink=0.25)
+    # 동백 (마을 돌담 주변)
+    scatter(L, "camellia", 14, disc(c[0] + fwd[0] * 35 + right[0] * 22, c[1] + fwd[1] * 35 + right[1] * 22, 40),
+            0.8, trail_clear=4.0)
+    scatter(L, "grass", 60, disc(c[0] + fwd[0] * 20, c[1] + fwd[1] * 20 + 12, 45), 1.6, trail_clear=1.5,
+            scale=(0.8, 1.4), sink=0.02)
+    lp = gate - tn * 3.8
+    L.add("lantern", lp[0], lp[1], yaw=yaw_to(*(-t0)), sink=0.1, block=0.6)
+    # 올레길 오른쪽(마을 쪽) 현무암 돌담
+    tr0 = TRAILS[0]
+    for a, b2 in zip(tr0[2:6], tr0[3:7]):
+        dv = np.array(b2, float) - np.array(a, float)
+        dv /= np.linalg.norm(dv)
+        rv = np.array([-dv[1], dv[0]]) * 3.4
+        wall_line(L, tuple(np.array(a) + rv + dv * 4.5), tuple(np.array(b2) + rv - dv * 1.0))
+    # 카메라 근처 갯바위·몽돌
+    for k, (x, z, sc) in enumerate([(-489.0, 163.0, 0.9), (-470.0, 157.0, 0.6), (-497.0, 158.0, 1.3),
+                                     (-458.0, 152.0, 0.7), (-506.0, 167.0, 0.5), (-481.0, 154.0, 0.45)]):
+        L.add("rock", x, z, yaw=k * 67.0, scale=(sc * 1.2, sc * 0.8, sc), sink=0.2, foot=0.5)
+    L.add("tower", -535.0, 196.0, scale=0.9, block=1.5)
+
+    # ---------------- 서귀포 감귤 과수원 ----------------
+    trees = []
+    for ix, x in enumerate(np.arange(-172, -66, 6.5)):
+        for iz, z in enumerate(np.arange(238, 312, 6.5)):
+            if float(trail_dist(x, z)) < 4.5:
+                continue
+            xj, zj = x + rng.uniform(-0.8, 0.8), z + rng.uniform(-0.8, 0.8)
+            trees.append((xj, zj))
+            L.add("tangerine", xj, zj, yaw=rng.uniform(0, 360), scale=rng.uniform(0.9, 1.15), sink=0.1)
+    for zc in (236, 262, 288, 314):
+        wall_line(L, (-176, zc - 1.5), (-64, zc - 1.5), gap_at=0.55, gap=4)
+    for xc in (-176, -150, -124, -98, -64):
+        wall_line(L, (xc, 233), (xc, 313), gap_at=0.5, gap=3)
+    entrance = (-118.0, 228.0)
+    for k in range(10):
+        L.add("camellia", -176 + k * 12 + rng.uniform(-1, 1), 231.0 + rng.uniform(-1, 1), yaw=rng.uniform(0, 360))
+    house(L, -150, 214, -130, 222)
+    house(L, -176, 222, -150, 228)
+    house(L, -84, 222, -100, 228)
+    L.add("lantern", -112.5, 231.5, yaw=yaw_to(-1, -1), sink=0.08, block=0.6)
+    for side in (-1, 1):
+        L.add("hareubang", -118 + side * 2.4, 236.0, yaw=180.0, scale=1.0, sink=0.1, block=0.8)
+
+    # ---------------- 새별오름 억새 언덕 & 소원 돌탑 ----------------
+    altar = (-236.0, 130.0)
+    # 제단: 경사면 최고점 기준으로 올려 묻히지 않게 하고, 현무암 받침(아래로 2m 연장)이 낮은 쪽 지면까지 닿는다
+    _, a_med, a_max = L.ground_span(altar[0], altar[1], 1.3)
+    L.add("altar", altar[0], altar[1], yaw=yaw_to(SAEBYEOL[0] - altar[0], SAEBYEOL[1] - altar[1]),
+          y=max(a_med, a_max - 0.08), block=2.6)
+    # 새별오름 억새 군락 (밀도 대폭 상향)
+    scatter(L, "eulalia", 1500, disc(SAEBYEOL[0], SAEBYEOL[1], 155), 6.0, max_slope=0.95, trail_clear=1.6,
+            scale=(1.1, 1.7), sink=0.05)
+    for k, a in enumerate((40, 160, 280)):
+        x, z = altar[0] + 6.5 * math.cos(math.radians(a)), altar[1] + 6.5 * math.sin(math.radians(a))
+        L.add("tower", x, z, scale=0.8 + 0.1 * k, sink=0.1, block=1.3)
+
+    # ---------------- 섭지코지 등대 & 주상절리 ----------------
+    L.add("lighthouse", 482.0, 300.0, yaw=yaw_to(-1, -1), sink=0.3, foot=2.4, block=3.5)
+    add_deck(L, 445.0, 318.0, yaw_to(0, 1))
+    # 섭지코지 해안 절벽선의 웅장한 주상절리 (높이 9~14m): 절벽 대지 가장자리에서 바깥으로 훑어
+    # 해수면(H≈0.4m)에 닿는 지점, 즉 실제 해안 절벽 발치에 세운다 (물속에 잠기지 않게)
+    for ang in np.linspace(30, 150, 7):
+        a = math.radians(ang)
+        x = z = None
+        for rr in np.arange(70, 150, 0.5):
+            px, pz = 450 + 1.2 * rr * math.cos(a), 258 + rr * math.sin(a)
+            if H(px, pz) < 0.4:
+                break
+            x, z = px, pz
+        if x is None:
+            continue
+        s = rng.uniform(3.0, 4.5)
+        L.add("columns", x, z, yaw=yaw_to(math.cos(a), math.sin(a)), scale=(s, s * 0.48, s),
+              y=L.ground_span(x, z, 1.0)[0] - 0.2, block=3.0)
+    for x0 in (-30.0, 10.0, 60.0):  # 남쪽 해안 중문 주상절리대
+        zz = None
+        for zp in np.arange(380, 520, 0.5):
+            if H(x0, zp) < 0.4:
+                break
+            zz = zp
+        if zz is None:
+            continue
+        s = rng.uniform(3.0, 3.8)
+        L.add("columns", x0, zz, yaw=0.0, scale=(s, s * 0.45, s), y=L.ground_span(x0, zz, 1.0)[0] - 0.2)
+    L.add("hareubang", 410.0, 236.0, yaw=yaw_to(-1, 0.3), sink=0.1, block=0.8)
+    scatter(L, "grass", 70, disc(445, 262, 70), 12.0, trail_clear=1.2, scale=(0.8, 1.5), sink=0.02)
+
+    # ---------------- 성산일출봉 ----------------
+    add_deck(L, 566.0, -46.0, yaw_to(1, 0))
+    house(L, 518, 24, 540, 10)
+    house(L, 500, 0, 525, -5)
+    house(L, 530, 46, 548, 30)
+    for side in (-1, 1):
+        L.add("hareubang", 545 + side * 2.4, 5.0, yaw=yaw_to(-1, 0.5), sink=0.1, block=0.8)
+    scatter(L, "palm", 8, disc(520, 40, 50), 1.0, trail_clear=3.0)
+
+    # ---------------- 한라산 & 곶자왈 ----------------
+    scatter(L, "forest", 260, annulus(0, 0, 85, 245), 8.0, max_slope=0.75, trail_clear=4.0, scale=(0.85, 1.3),
+            sink=0.15, block=0.0)
+    scatter(L, "forest", 60, disc(-380, 20, 85), 3.0, trail_clear=4.0, scale=(0.85, 1.25), sink=0.15)
+    add_deck(L, 7.0, 38.0, 180.0)
+
+    # ---------------- 섬 전역 ----------------
+    # 해안 현무암 갯바위 (백사장 제외)
+    def coast_pt(rng):
+        return rng.uniform(TX0 + 20, TX1 - 20), rng.uniform(TZ0 + 20, TZ1 - 20)
+    placed = 0
+    for _ in range(40000):
+        if placed >= 170:
+            break
+        x, z = coast_pt(rng)
+        h = H(x, z)
+        if -0.9 < h < 1.6 and float(beach_weight(x, z)) < 0.25 and L.free(x, z, 1):
+            L.add("rock", x, z, yaw=rng.uniform(0, 360), scale=(rng.uniform(0.9, 2.6), rng.uniform(0.7, 1.8),
+                                                              rng.uniform(0.9, 2.4)), sink=0.3, foot=0.8)
+            placed += 1
+    scatter(L, "palm", 10, disc(-250, 430, 60), 0.8, trail_clear=3.0)
+    scatter(L, "palm", 8, disc(150, -430, 60), 0.8, trail_clear=3.0)
+    scatter(L, "camellia", 40, rect(-700, 700, -400, 400), 3.0, trail_clear=4.0)
+    scatter(L, "forest", 60, rect(-700, 700, -420, 420), 4.0, trail_clear=4.0)
+    scatter(L, "eulalia", 120, rect(-700, 700, -420, 420), 4.0, trail_clear=2.0, scale=(0.8, 1.2))
+    scatter(L, "rock", 40, rect(-700, 700, -420, 420), 2.0, trail_clear=3.0, scale=(0.5, 1.2), sink=0.3)
+    # 올레 이정표: 트레일 따라 ~55m 마다
+    for tr in TRAILS:
+        acc = 25.0
+        for a, b2 in zip(tr[:-1], tr[1:]):
+            seg = math.hypot(b2[0] - a[0], b2[1] - a[1])
+            dirx, dirz = (b2[0] - a[0]) / seg, (b2[1] - a[1]) / seg
+            t = acc
+            while t < seg:
+                x, z = a[0] + dirx * t + dirz * 1.9, a[1] + dirz * t - dirx * 1.9
+                if H(x, z) > 0.5:
+                    L.add("sign", x, z, yaw=yaw_to(dirx, dirz) + 90, sink=0.15, block=0.3)
+                t += 55.0
+            acc = t - seg
+    # 봉수대 석단
+    for name, tp, look, bc in REGIONS:
+        L.add("beacon", bc[0], bc[1], yaw=rng.uniform(0, 360), sink=0.35, foot=1.6, block=2.4)
+    return L
+
+
+# ======================================================================================
+# 환경 glTF (GPU 인스턴싱)
+# ======================================================================================
+def build_environment(L: Layout):
+    g = GltfBuilder("jeju_environment")
+    M = std_materials(g)
+    rng = np.random.default_rng(99)
+    variants = {
+        "hareubang": [P.hareubang(rng)],
+        "house": [P.chogajip(rng), P.chogajip(rng, 7.2, 4.0)],
+        "wall": [P.wall_segment(rng) for _ in range(3)],
+        "lighthouse": [P.lighthouse(rng)],
+        "columns": [P.columnar_joints(rng) for _ in range(2)],
+        "tangerine": [P.tangerine_tree(rng) for _ in range(3)],
+        "camellia": [P.camellia_tree(rng) for _ in range(2)],
+        "palm": [P.palm_tree(rng) for _ in range(3)],
+        "forest": [P.forest_tree(rng) for _ in range(3)],
+        "eulalia": [P.eulalia_clump(rng) for _ in range(2)],
+        "grass": [P.grass_tuft(rng)],
+        "rock": [P.coastal_rock(rng) for _ in range(3)],
+        "pier": [P.pier()],
+        "deck": [P.view_deck()],
+        "beacon": [P.beacon_base(rng)],
+        "altar": [P.wish_altar(rng)],
+        "tower": [P.bangsatap(rng)],
+        "sign": [P.olle_sign(rng)],
+        "lantern": [P.stone_lantern(rng)],
+    }
+    stats = {}
+    for kind, insts in L.inst.items():
+        meshes = [add_prop(g, M, f"{kind}_{k}", parts) for k, parts in enumerate(variants[kind])]
+        for n, (t, q, s) in enumerate(insts):
+            g.node(meshes[n % len(meshes)], t=t, r=q, s=s)
+        stats[kind] = len(insts)
+    info = g.save(MESHES / "jeju_environment.gltf")
+    info["instances"] = stats
+    return info
+
+
+def build_single(name, parts_fn, mats):
+    g = GltfBuilder(name)
+    rng = np.random.default_rng(sum(map(ord, name)))
+    parts = parts_fn(rng)
+    mm = {k: g.material(k, **mats[k]) for k in parts}
+    g.node(g.mesh(name, [(m, mm[k]) for k, m in parts.items()]), name=name)
+    return g.save(MESHES / f"{name}.gltf")
+
+
+def build_interactives():
+    def tset(nm):
+        return dict(base=TEXURI + f"{nm}_albedo.png", normal=TEXURI + f"{nm}_normal.png", mr=TEXURI + f"{nm}_mr.png")
+    out = []
+    out.append(build_single("tangerine_fruit", P.tangerine_fruit, {
+        "peel": dict(**tset("tangerine"), roughness=1.0, emissive=(1.0, 0.45, 0.05), emissive_strength=0.08),
+        "leaf": dict(**tset("leaf_camellia"), roughness=1.0, alpha="MASK", cutoff=0.5, double_sided=True)}))
+    out.append(build_single("basalt_stone", P.basalt_stone, {"basalt": dict(**tset("basalt"), roughness=1.0)}))
+    out.append(build_single("haenyeo_pearl", P.haenyeo_pearl, {
+        "shell": dict(**tset("pearl"), roughness=1.0, double_sided=True),
+        "pearl": dict(color=(0.95, 0.93, 0.98, 1), roughness=0.12, emissive=(0.55, 1.0, 0.95),
+                      emissive_strength=2.5)}))
+    out.append(build_single("haenyeo_conch", P.haenyeo_conch, {
+        "conch": dict(**tset("pearl"), color=(1.0, 0.85, 0.55, 1), roughness=1.0, emissive=(1.0, 0.75, 0.3),
+                      emissive_strength=0.8)}))
+    out.append(build_single("beacon_flame", P.beacon_flame, {
+        "flame": dict(color=(1, 0.5, 0.1, 1), roughness=1.0, emissive=(1.0, 0.42, 0.08), emissive_strength=22.0),
+        "flame_core": dict(color=(1, 0.9, 0.6, 1), roughness=1.0, emissive=(1.0, 0.82, 0.45),
+                           emissive_strength=45.0)}))
+    out.append(build_single("harvest_basket", P.harvest_basket, {"weave": dict(**tset("weave"), roughness=1.0)}))
+    out.append(build_single("tewak_buoy", P.tewak_buoy, {
+        "tewak": dict(color=(1.0, 0.35, 0.04, 1), roughness=0.45),
+        "weave": dict(**tset("weave"), color=(0.6, 0.7, 0.6, 1), roughness=1.0)}))
+    out.append(build_single("lighthouse_beam", P.lighthouse_beam, {
+        "beam": dict(color=(1.0, 0.92, 0.7, 0.10), roughness=1.0, alpha="BLEND", emissive=(1.0, 0.9, 0.65),
+                     emissive_strength=1.6)}))
+    out.append(build_single("seagull", P.seagull, {
+        "gull_white": dict(color=(0.92, 0.92, 0.9, 1), roughness=0.8, double_sided=True),
+        "gull_gray": dict(color=(0.18, 0.19, 0.21, 1), roughness=0.8, double_sided=True),
+        "gull_beak": dict(color=(0.95, 0.7, 0.1, 1), roughness=0.5)}))
+    out.append(build_single("tewoo_boat", P.tewoo_boat, {
+        "wood": dict(**tset("wood"), roughness=1.0), "bark": dict(**tset("bark"), roughness=1.0)}))
+    out.append(build_single("viewfinder_frame", P.viewfinder_frame, {
+        "hud": dict(color=(1, 1, 1, 1), roughness=1.0, emissive=(1.0, 0.97, 0.9), emissive_strength=3.0)}))
+    return out
+
+
+# ======================================================================================
+# 씬 JSON
+# ======================================================================================
+def tf(pos, rot=(0.0, 0.0, 0.0), scale=(1.0, 1.0, 1.0)):
+    return {"position": [round(float(v), 4) for v in pos], "rotation_euler_deg": [round(float(v), 3) for v in rot],
+            "scale": [float(v) for v in scale]}
+
+
+def mesh_r(mesh, cast=True):
+    return {"mesh": f"../assets/meshes/{mesh}", "material": "", "cast_shadows": cast, "visible": True}
+
+
+def script(module, props):
+    return {"module_path": f"scripts/{module}", "props_json": json.dumps(props, ensure_ascii=False,
+                                                                        separators=(",", ":")), "enabled": True}
+
+
+PENTA = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]
+
+
+def build_scene(L: Layout):
+    ents = []
+    cx, cz = START["pos"]
+    cy = H(cx, cz) + 1.72
+    regions_json = [{"name": n, "x": tp[0], "z": tp[1], "lookX": lk[0], "lookZ": lk[1], "beaconX": bc[0],
+                     "beaconZ": bc[1]} for n, tp, lk, bc in REGIONS]
+    tour = TOUR
+    ents.append({"id": "main_camera", "name": "MainCamera", "tags": ["camera", "listener", "player"],
+                 "components": {
+                     "Transform": tf((cx, cy, cz), (START["pitch"], -START["bearing"], 0.0)),
+                     "Camera": {"fov_deg": 55.0, "near_plane": 0.3, "far_plane": 2400.0, "primary": True},
+                     "AudioListener": {"active": True, "master_volume": 1.0},
+                     "ScriptComponent": script("walker_camera.ts", {
+                         "eyeHeight": 1.72, "walkSpeed": 4.2, "runSpeed": 11.0, "turnSpeed": 90.0,
+                         "regions": regions_json, "tour": [[float(x), float(z)] for x, z in tour]})}})
+    sd = sun_dir()
+    pitch = -math.degrees(math.asin(sd[1]))
+    yaw = math.degrees(math.atan2(sd[0], sd[2]))
+    ents.append({"id": "sun_main", "name": "SunLight", "tags": ["lighting", "sun"], "components": {
+        "Transform": tf((0.0, 400.0, 0.0), (pitch, yaw, 0.0)),
+        "DirectionalLight": {"color": [1.0, 0.80, 0.58], "intensity_lux": SUN_LUX, "cast_shadows": True},
+        "ScriptComponent": script("time_of_day.ts", {"basePitch": pitch, "baseYaw": yaw})}})
+    ents.append({"id": "sky_env", "name": "SkyEnvironment", "tags": ["environment", "postfx"], "components": {
+        "SkyAtmosphere": {"sun_intensity": 22.0, "rayleigh_scattering": [5.8e-06, 1.35e-05, 3.31e-05],
+                          "mie_scattering": 3.996e-06, "mie_anisotropy": 0.8, "planet_radius_km": 6360.0,
+                          "atmosphere_height_km": 60.0, "ozone_density": 1.0},
+        "PostProcessVolume": {"bloom_enabled": True, "bloom_intensity": 0.10, "bloom_threshold": 1.2,
+                              "taa_enabled": True, "exposure_ev": 0.35, "volumetric_fog_enabled": True,
+                              "fog_density": 0.0032, "fog_anisotropy": 0.6, "gtao_radius": 1.5,
+                              "gtao_intensity": 0.62}}})
+    ents.append({"id": "jeju_terrain", "name": "JejuTerrain", "tags": ["static", "ground"], "components": {
+        "Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_terrain.gltf")}})
+    ents.append({"id": "jeju_ocean", "name": "EmeraldOcean", "tags": ["static", "water"], "components": {
+        "Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_ocean.gltf", cast=False)}})
+    ents.append({"id": "jeju_environment", "name": "JejuEnvironment", "tags": ["static", "instanced"],
+                 "components": {"Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_environment.gltf")}})
+
+    # ---- 감귤 12 + 수확 바구니 ----
+    basket = (-114.5, 0.0, 229.5)
+    basket = (basket[0], H(basket[0], basket[2]) + 0.0, basket[2])
+    ents.append({"id": "harvest_basket", "name": "HarvestBasket", "tags": ["minigame", "tangerine"], "components": {
+        "Transform": tf(basket, (0, 20, 0), (1.3, 1.3, 1.3)), "MeshRenderer": mesh_r("harvest_basket.gltf")}})
+    trees = sorted(L.inst["tangerine"], key=lambda t: (t[0][0] + 118) ** 2 + (t[0][2] - 236) ** 2)[:6]
+    rng = np.random.default_rng(5)
+    k = 0
+    entrance = np.array([-118.0, 228.0])
+    for (tx, ty, tz), q, s in trees:
+        # 과수원 입구(플레이어 쪽)를 향한 수관 표면에 실제 크기 감귤을 단다: 수관 타원체(중심 1.75, 반경 1.15/0.85)의
+        # r = 0.88 배 표면, 아래·옆쪽 위도(-25°~+15°)
+        face = math.atan2(entrance[1] - tz, entrance[0] - tx)
+        for j in range(2):
+            a = face + rng.uniform(-0.9, 0.9)
+            e = math.radians(rng.uniform(-25, 15))
+            rx, ry = 0.88 * 1.15 * s[0], 0.88 * 0.85 * s[1]
+            pos = (tx + rx * math.cos(e) * math.cos(a), ty + 1.75 * s[1] + ry * math.sin(e),
+                   tz + rx * math.cos(e) * math.sin(a))
+            k += 1
+            ents.append({"id": f"tangerine_{k:02d}", "name": f"Tangerine{k:02d}", "tags": ["minigame", "tangerine"],
+                         "components": {"Transform": tf(pos, (0, rng.uniform(0, 360), 0), (1.0, 1.0, 1.0)),
+                                        "MeshRenderer": mesh_r("tangerine_fruit.gltf"),
+                                        "ScriptComponent": script("minigame_tangerine.ts", {
+                                            "index": k - 1, "total": 12, "basketId": "harvest_basket"})}})
+    # 과수원 황금 등불 (완료 보상)
+    lp = (-112.5, H(-112.5, 231.5) + 1.35, 231.5)
+    ents.append({"id": "orchard_lantern_light", "name": "OrchardGoldenLantern", "tags": ["reward"], "components": {
+        "Transform": tf((lp[0], lp[1] - 60, lp[2])),
+        "PointLight": {"color": [1.0, 0.72, 0.3], "intensity_lumens": 9000.0, "radius": 16.0},
+        "ScriptComponent": script("ambient_life.ts", {"mode": "reward", "flag": "tangerineDone",
+                                                      "litY": lp[1], "hiddenY": lp[1] - 60})}})
+
+    # ---- 소원 돌탑 7단 ----
+    altar = L.inst["altar"][0][0]
+    top = altar[1] + 0.82
+    for i in range(7):
+        a = math.radians(200 + i * 22)
+        pos = (altar[0] + 2.6 * math.cos(a), H(altar[0] + 2.6 * math.cos(a), altar[2] + 2.6 * math.sin(a)) + 0.12,
+               altar[2] + 2.6 * math.sin(a))
+        sc = 1.0 - i * 0.085
+        ents.append({"id": f"wish_stone_{i + 1}", "name": f"WishStone{i + 1}", "tags": ["minigame", "stone"],
+                     "components": {"Transform": tf(pos, (0, i * 47.0, 0), (sc, sc, sc)),
+                                    "MeshRenderer": mesh_r("basalt_stone.gltf"),
+                                    "ScriptComponent": script("minigame_stone_stack.ts", {
+                                        "index": i, "levels": 7, "altarX": altar[0], "altarZ": altar[2],
+                                        "altarTop": top})}})
+    ents.append({"id": "wish_flame", "name": "WishGoldenFlame", "tags": ["reward"], "components": {
+        "Transform": tf((altar[0], top - 60, altar[2]), (0, 0, 0), (0.5, 0.6, 0.5)),
+        "MeshRenderer": mesh_r("beacon_flame.gltf", cast=False),
+        "PointLight": {"color": [1.0, 0.78, 0.35], "intensity_lumens": 8000.0, "radius": 14.0},
+        "ParticleEmitter": {"rate_per_sec": 30.0, "lifetime_sec": 1.4, "start_speed": 0.8, "start_size": 0.05,
+                            "start_color": [1.0, 0.75, 0.3, 1.0], "gravity": [0.0, 1.2, 0.0], "max_particles": 64,
+                            "enabled": True},
+        "ScriptComponent": script("ambient_life.ts", {"mode": "reward", "flag": "stoneDone",
+                                                      "litY": top + 0.05 + 7 * 0.25, "hiddenY": top - 60})}})
+
+    # ---- 해녀 진주·소라 8 + 테왁 ----
+    pier = L.inst["pier"][0][0]
+    # 부두는 yaw 8° 회전돼 있으므로 로컬 오프셋(데크 폭 ±1.5m 안쪽 x=0.7, 바다 쪽 z=-6)을 회전해 배치한다.
+    # 수집 진주는 테왁 둘레 0.55m 링(y-0.62)에 놓이므로 데크 안쪽(|x| <= 1.25)에 정확히 얹힌다.
+    tewak = rot_offset(pier, (0.7, 0.76, -6.0), PIER_YAW)
+    ents.append({"id": "tewak_buoy", "name": "HaenyeoTewak", "tags": ["minigame", "haenyeo"], "components": {
+        "Transform": tf(tewak), "MeshRenderer": mesh_r("tewak_buoy.gltf")}})
+    pearls = [(-455.0, 151.0), (-472.0, 149.0), (-503.0, 156.0), (-528.0, 160.0), (-548.0, 168.0),
+              (-415.0, 154.0), (-492.0, 190.0), (-436.0, 140.0)]
+    for i, (x, z) in enumerate(pearls):
+        y = H(x, z) + 0.04  # 해저 진주도 실제 해저면에 접지
+        kind = "conch" if i % 3 == 2 else "pearl"
+        ents.append({"id": f"pearl_{i + 1}", "name": f"Haenyeo{kind.title()}{i + 1}", "tags": ["minigame", "haenyeo"],
+                     "components": {
+                         "Transform": tf((x, y, z), (0, i * 61.0, 0), (1.6, 1.6, 1.6)),
+                         "MeshRenderer": mesh_r(f"haenyeo_{kind}.gltf"),
+                         "AudioSource": {"clip": f"tone:{PENTA[i % 5]}", "volume": 0.06, "pitch": 1.0,
+                                         "looping": True, "play_on_start": True, "spatial": True,
+                                         "min_distance": 1.0, "max_distance": 9.0},
+                         "ScriptComponent": script("minigame_haenyeo.ts", {
+                             "index": i, "total": len(pearls), "kind": kind, "tewakId": "tewak_buoy"})}})
+
+    # ---- 봉수대 불꽃 6 (+PointLight + ParticleEmitter) ----
+    for i, (name, tp, lk, bc) in enumerate(REGIONS):
+        base = [t for t in L.inst["beacon"] if abs(t[0][0] - bc[0]) < 0.01 and abs(t[0][2] - bc[1]) < 0.01][0]
+        lit_y = base[0][1] + 2.15
+        ents.append({"id": f"beacon_flame_{i + 1}", "name": f"BeaconFlame{i + 1}", "tags": ["minigame", "beacon"],
+                     "components": {
+                         "Transform": tf((bc[0], lit_y - 60.0, bc[1]), (0, i * 30.0, 0), (0.9, 1.0, 0.9)),
+                         "MeshRenderer": mesh_r("beacon_flame.gltf", cast=False),
+                         "PointLight": {"color": [1.0, 0.55, 0.18], "intensity_lumens": 14000.0, "radius": 22.0},
+                         "ParticleEmitter": {"rate_per_sec": 45.0, "lifetime_sec": 1.8, "start_speed": 1.4,
+                                             "start_size": 0.07, "start_color": [1.0, 0.5, 0.12, 1.0],
+                                             "gravity": [0.0, 2.2, 0.0], "max_particles": 128, "enabled": True},
+                         "AudioSource": {"clip": f"tone:{PENTA[(i + 2) % 6] / 2:.2f}", "volume": 0.05, "pitch": 1.0,
+                                         "looping": True, "play_on_start": True, "spatial": True,
+                                         "min_distance": 1.0, "max_distance": 10.0},
+                         "ScriptComponent": script("minigame_photo_beacon.ts", {
+                             "mode": "beacon", "index": i, "litY": lit_y, "hiddenY": lit_y - 60.0,
+                             "region": name})}})
+
+    # ---- 등대 회전 등화 ----
+    lh = L.inst["lighthouse"][0][0]
+    ents.append({"id": "lighthouse_beam", "name": "LighthouseBeam", "tags": ["ambient"], "components": {
+        "Transform": tf((lh[0], lh[1] + 13.3, lh[2])), "MeshRenderer": mesh_r("lighthouse_beam.gltf", cast=False),
+        "PointLight": {"color": [1.0, 0.92, 0.75], "intensity_lumens": 6000.0, "radius": 18.0},
+        "ScriptComponent": script("ambient_life.ts", {"mode": "beam", "speed": 24.0})}})
+
+    # ---- 갈매기 6 ----
+    gull_centers = [(-470, 130, 14), (-440, 120, 18), (-520, 150, 12), (470, 300, 30), (600, -40, 75), (-640, -110, 28)]
+    for i, (x, z, y) in enumerate(gull_centers):
+        ents.append({"id": f"gull_{i + 1}", "name": f"Seagull{i + 1}", "tags": ["ambient"], "components": {
+            "Transform": tf((x + 12, y, z), (0, 0, 0), (1.5, 1.5, 1.5)),
+            "MeshRenderer": mesh_r("seagull.gltf", cast=False),
+            "ScriptComponent": script("ambient_life.ts", {"mode": "gull", "cx": x, "cz": z, "cy": y,
+                                                          "radius": 10.0 + i * 2.5, "speed": 0.35 + 0.05 * i,
+                                                          "phase": i * 1.3})}})
+    # ---- 테우 / 어선 2 ----
+    for i, (x, z, yaw) in enumerate([(-428.0, 128.0, 25.0), (-478.0, 122.0, -60.0)]):
+        ents.append({"id": f"boat_{i + 1}", "name": f"TewooBoat{i + 1}", "tags": ["ambient"], "components": {
+            "Transform": tf((x, 0.0, z), (0, yaw, 0)), "MeshRenderer": mesh_r("tewoo_boat.gltf"),
+            "ScriptComponent": script("ambient_life.ts", {"mode": "boat", "phase": i * 2.1})}})
+    # ---- 뷰파인더 ----
+    ents.append({"id": "viewfinder", "name": "DslrViewfinder", "tags": ["hud"], "components": {
+        "Transform": tf((cx, cy - 80, cz), (0, 0, 0), (0.001, 0.001, 0.001)),
+        "MeshRenderer": mesh_r("viewfinder_frame.gltf", cast=False),
+        "ScriptComponent": script("minigame_photo_beacon.ts", {"mode": "viewfinder", "distance": 0.6})}})
+    # ---- 게임 디렉터 ----
+    ents.append({"id": "jeju_director", "name": "JejuDirector", "tags": ["director"], "components": {
+        "Transform": tf((0, -100, 0)),
+        "ScriptComponent": script("jeju_director.ts", {"regions": regions_json, "reportEverySec": 30.0})}})
+
+    scene = {"$schema": "../../YunReal/schemas/yun.scene.schema.json", "version": "1.0", "settings": {
+        "fixed_dt": 0.016666667, "seed": 42, "render_graph": "shaders/rdg/default_pbr.yun.rdg.json",
+        "environment_hdri": "../assets/env/jeju_golden_sky.hdr", "gravity": [0.0, -9.81, 0.0]},
+        "entities": ents}
+    (ROOT / "scenes").mkdir(exist_ok=True)
+    (ROOT / "scenes" / "main.yun.scene.json").write_text(json.dumps(scene, ensure_ascii=False, indent=2) + "\n",
+                                                          encoding="utf-8")
+    return len(ents)
+
+
+# ======================================================================================
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--fast", action="store_true", help="텍스처·HDRI 생략")
+    args = ap.parse_args()
+    for d in (TEX, MESHES, ENV):
+        d.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    report = {}
+    report["ts_height_max_err"] = verify_against_ts(ROOT)
+    print(f"[1/6] Python<->TS 지형 높이 일치: max err = {report['ts_height_max_err']:.3e} m")
+    for name, p in [("한라산 백록담", HALLA), ("성산일출봉", SEONGSAN), ("새별오름", SAEBYEOL), ("섭지코지", SEOPJI),
+                    ("협재", HYEOPJAE), ("비양도", BIYANG), ("과수원", ORCHARD)]:
+        print(f"      {name:8s} {p} -> {H(*p):7.2f} m")
+    if not args.fast:
+        files = []
+        files += T.tex_basalt(TEX)
+        files += T.tex_thatch(TEX)
+        files += T.tex_plaster(TEX)
+        files += T.tex_wood(TEX)
+        files += T.tex_bark(TEX)
+        files += T.tex_tangerine_peel(TEX)
+        files += T.tex_pearl(TEX)
+        files += T.tex_olle_ribbon(TEX)
+        files += T.tex_foliage(TEX)
+        files += T.tex_ocean_normal(TEX)
+        files += T.tex_misc(TEX)
+        print(f"[2/6] 재질 텍스처 {len(files)}장 ({time.time() - t0:.1f}s)")
+        files += bake_terrain_textures()
+        print(f"[3/6] 지형 매크로 텍스처 {TERRAIN_TEX}^2 x3 ({time.time() - t0:.1f}s)")
+        make_hdri()
+        print(f"[4/6] HDRI jeju_golden_sky.hdr ({time.time() - t0:.1f}s)")
+    L = build_layout()
+    infos = [build_terrain(), build_ocean(), build_environment(L)] + build_interactives()
+    for i in infos:
+        print(f"[5/6] {i['file']:28s} nodes={i['nodes']:5d} meshes={i['meshes']:3d} tris={i['triangles']:7d} "
+              f"bin={i['bytes'] / 1e6:6.2f}MB")
+    print("      인스턴스:", infos[2]["instances"])
+    n = build_scene(L)
+    print(f"[6/6] scenes/main.yun.scene.json 엔티티 {n}개 ({time.time() - t0:.1f}s)")
+    (ROOT / "out").mkdir(exist_ok=True)
+    (ROOT / "out" / "world_stats.json").write_text(json.dumps({
+        "terrain_grid": f"2x2 tiles of {GRID_X}x{GRID_Z}", "terrain_tex": TERRAIN_TEX,
+        "gltf": infos, "entities": n, "ts_height_max_err": report["ts_height_max_err"]}, ensure_ascii=False,
+        indent=2), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

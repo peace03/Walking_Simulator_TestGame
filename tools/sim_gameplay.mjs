@@ -1,0 +1,372 @@
+// 미니게임 4종 + 워커/디렉터 헤드리스 로직 시뮬레이션 (+ 교차 리뷰 P1 결함 회귀 테스트).
+// 씬의 ScriptComponent 들을 엔진과 같은 방식(스크립트별 esbuild 번들, 단일 전역 컨텍스트)으로 불러와
+// 모의 ScriptContext 로 프레임을 돌리고, 입력 타임라인으로 감귤 12·진주 8·돌탑 7단·절경 6곳을 끝까지 진행한다.
+// 사용법: node tools/sim_gameplay.mjs  (실패 시 exit 1)
+import { createRequire } from "module";
+import { mkdirSync, readFileSync } from "fs";
+import { tmpdir } from "os";
+import { join, resolve, dirname } from "path";
+import { fileURLToPath, pathToFileURL } from "url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const esbuild = createRequire("C:/Project/YunReal/sdk/ts/package.json")("esbuild");
+const scene = JSON.parse(readFileSync(join(ROOT, "scenes/main.yun.scene.json"), "utf8"));
+const OUT = join(tmpdir(), "jeju_sim_bundles");
+mkdirSync(OUT, { recursive: true });
+
+let bundleSeq = 0;
+/** 엔진처럼 스크립트마다 따로 번들해 새 모듈 인스턴스로 불러온다 (핫 리로드 = 다시 호출). */
+async function loadModule(rel) {
+    const outfile = join(OUT, `${rel.replace(/[\\/]/g, "_")}.${bundleSeq++}.mjs`);
+    esbuild.buildSync({
+        entryPoints: [join(ROOT, rel)], bundle: true, format: "esm", platform: "neutral",
+        target: "es2020", outfile, external: ["@yunreal/sdk"], logLevel: "error",
+    });
+    return import(pathToFileURL(outfile).href);
+}
+
+const terrain = await loadModule("scripts/jeju_terrain.ts");
+const gameState = await loadModule("scripts/game_state.ts");
+const modules = {};
+for (const e of scene.entities) {
+    const sc = e.components.ScriptComponent;
+    if (sc && !modules[sc.module_path]) modules[sc.module_path] = await loadModule(sc.module_path);
+}
+
+// ---- 모의 월드 ----
+const keys = new Set();
+const logs = [];
+const transforms = new Map(); // scene id -> Transform
+scene.entities.forEach((e) => {
+    const t = e.components.Transform ?? { position: [0, 0, 0], rotation_euler_deg: [0, 0, 0], scale: [1, 1, 1] };
+    transforms.set(e.id, structuredClone(t));
+});
+const initial = new Map([...transforms].map(([k, v]) => [k, structuredClone(v)]));
+const clone = (t) => structuredClone(t);
+const finiteT = (t) => [...t.position, ...t.rotation_euler_deg, ...t.scale].every(Number.isFinite);
+
+const scripted = scene.entities
+    .filter((e) => e.components.ScriptComponent)
+    .map((e, i) => {
+        const sc = e.components.ScriptComponent;
+        const props = JSON.parse(sc.props_json);
+        const ctx = {
+            entityId: 1000 + i,
+            props,
+            getTransform: () => clone(transforms.get(e.id)),
+            isKeyDown: (k) => keys.has(k),
+            getMouse: () => ({ x: 0, y: 0, buttons: 0, wheelX: 0, wheelY: 0 }),
+            isMouseDown: () => false,
+            getWheel: () => ({ x: 0, y: 0 }),
+            findTransform: (id) => (transforms.has(id) ? clone(transforms.get(id)) : undefined),
+            setTransform: (t) => {
+                if (!finiteT(t)) throw new Error(`${e.id}: NaN/Inf transform`);
+                transforms.set(e.id, clone(t));
+            },
+            getName: () => e.name ?? e.id,
+            log: (m) => logs.push(`[${e.id}] ${m}`),
+        };
+        return { id: e.id, path: sc.module_path, mod: modules[sc.module_path], ctx, props };
+    });
+
+// 엔진은 unordered_map 순서로 호출하므로 순서에 의존하지 않는지 보려고 섞는다 (결정론적)
+let seed = 7;
+const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+scripted.sort(() => rand() - 0.5);
+
+const DT = 1 / 60;
+let frame = 0;
+for (const s of scripted) s.mod.onInit?.(s.ctx, s.props);
+const camY = () => transforms.get("main_camera").position[1];
+let maxCamStep = 0; // 프레임당 카메라 이동 최대값 (순간이동 감지)
+function step(n = 1) {
+    for (let k = 0; k < n; k++) {
+        const before = transforms.get("main_camera").position.slice();
+        for (const s of scripted) s.mod.onUpdate?.(s.ctx, DT, s.props);
+        const after = transforms.get("main_camera").position;
+        maxCamStep = Math.max(maxCamStep, Math.abs(after[1] - before[1]));
+        frame++;
+    }
+}
+function tap(key, hold = 2) {
+    keys.add(key);
+    step(hold);
+    keys.delete(key);
+    step(1);
+}
+const G = () => globalThis.__jejuGame;
+const walker = () => [...globalThis.__jejuWalkerStates.values()][0];
+function claimNearest(prefix) {
+    const g = G();
+    const ids = Object.keys(g.interactables).filter((id) => id.startsWith(prefix) && g.frame - g.interactables[id].frame <= 2);
+    if (!ids.length) return null;
+    g.claims[ids[0]] = ++g.interactSeq;
+    return ids[0];
+}
+let checks = 0;
+function assert(cond, msg) {
+    if (!cond) {
+        console.error("FAIL:", msg);
+        console.error(logs.slice(-15).join("\n"));
+        process.exit(1);
+    }
+    checks++;
+    console.log("  ok -", msg);
+}
+const logCount = (re) => logs.filter((l) => re.test(l)).length;
+
+console.log(`스크립트 엔티티 ${scripted.length}개, 모듈 ${Object.keys(modules).length}개 로드`);
+step(30);
+
+// 0) 배치 검증: 해저 진주 접지 / 등대 빔 낮 시간 숨김
+console.log("[배치]");
+for (let i = 1; i <= 8; i++) {
+    const p = initial.get(`pearl_${i}`).position;
+    assert(Math.abs(p[1] - (terrain.jejuHeight(p[0], p[2]) + 0.04)) < 0.01, `pearl_${i} 지면/해저면 접지 (y=${p[1].toFixed(2)})`);
+}
+assert(transforms.get("lighthouse_beam").scale[0] < 0.01, "등대 빔: 낮(황금빛 오후)에는 숨김");
+
+// 1) 감귤 수확
+console.log("[감귤]");
+for (let i = 0; i < 12; i++) {
+    assert(claimNearest("tangerine_") !== null, `감귤 ${i + 1} 상호작용 제공`);
+    step(110);
+}
+assert(G().tangerine.harvested === 12 && G().flags.tangerineDone, "감귤 12/12 수확 + 완료 플래그");
+step(120);
+assert(transforms.get("orchard_lantern_light").position[1] > 10, "과수원 황금 등불 점등 위치로 상승");
+
+// 2) 해녀 보물
+console.log("[해녀]");
+for (let i = 0; i < 8; i++) {
+    assert(claimNearest("pearl_") !== null, `보물 ${i + 1} 상호작용 제공`);
+    step(160);
+}
+assert(G().haenyeo.found === 8 && G().flags.haenyeoDone, "진주·소라 8/8 + 완료 플래그");
+{
+    // 테왁 = 부두 루트 + Ry(8°)·(0.7, 0.76, -6) -> 루트를 역산해 수집품이 데크(폭 ±1.5m) 안쪽에 놓였는지 확인
+    const tw = transforms.get("tewak_buoy").position;
+    const yaw = (8 * Math.PI) / 180, c = Math.cos(yaw), s = Math.sin(yaw);
+    const root = [tw[0] - (0.7 * c + -6 * s), tw[1] - 0.76, tw[2] - (-0.7 * s + -6 * c)];
+    for (let i = 1; i <= 8; i++) {
+        const p = transforms.get(`pearl_${i}`).position;
+        const dx = p[0] - root[0], dz = p[2] - root[2];
+        const lx = dx * c - dz * s, lz = dx * s + dz * c;
+        assert(Math.abs(lx) <= 1.45 && lz < 0 && lz > -46 && p[1] >= root[1] - 0.01 && p[1] - root[1] < 0.3,
+            `pearl_${i} 부두 데크 위 안착 (로컬 x=${lx.toFixed(2)}, 데크 위 ${(p[1] - root[1]).toFixed(2)}m)`);
+    }
+}
+
+// 3) 소원 돌탑: 일부러 한 번 실패(지면 낙하) + 입력 버퍼링 회귀 + 7단 성공
+console.log("[돌탑]");
+assert(claimNearest("stone_altar") !== null, "소원 제단 상호작용 제공");
+step(60);
+const altar = scripted.find((s) => s.id === "wish_stone_1").props;
+const stonePos = (lv) => transforms.get(`wish_stone_${lv + 1}`).position;
+const offsetOf = (lv) => Math.hypot(stonePos(lv)[0] - altar.altarX, stonePos(lv)[2] - altar.altarZ);
+let guard = 0;
+while (offsetOf(0) < 0.7 && guard++ < 600) step(1);
+claimNearest("stone_altar");
+step(21 + 84 - 4); // 낙하 + 흔들림·지면 낙하 연출 끝 무렵
+{
+    const p = stonePos(0);
+    const gy = terrain.jejuHeight(p[0], p[2]);
+    assert(Math.abs(p[1] - gy) < 0.45 && Math.hypot(p[0] - altar.altarX, p[2] - altar.altarZ) > 1.2,
+        `실패한 돌이 제단 밖 실제 지면으로 떨어짐 (지면 위 ${(p[1] - gy).toFixed(2)}m)`);
+}
+step(20);
+assert(G().stone.level === 0, "큰 오차 -> 같은 단 재시도");
+for (let lv = 0; lv < 7; lv++) {
+    if (lv > 0) assert(claimNearest("stone_altar") !== null, `${lv + 1}단 돌 들어올리기`);
+    if (lv === 2) {
+        // 회귀: 들어올리는 중 누른 F 가 swing 진입 첫 프레임에 소비되어 자동 실패하면 안 된다
+        step(10);
+        claimNearest("stone_altar");
+        const fails = logCount(/돌이 흔들려 떨어집니다/);
+        step(80);
+        assert(logCount(/돌이 흔들려 떨어집니다/) === fails && G().stone.level === 2, "들어올리는 중 누른 F 는 폐기 (자동 실패 없음)");
+    } else {
+        step(70);
+    }
+    guard = 0;
+    while (offsetOf(lv) > 0.08 && guard++ < 900) step(1);
+    assert(claimNearest("stone_altar") !== null, `${lv + 1}단 내려놓기`);
+    step(40);
+    assert(G().stone.level === lv + 1, `${lv + 1}단 안착`);
+}
+assert(G().flags.stoneDone, "7단 돌탑 완성 플래그");
+step(120);
+assert(Math.abs(transforms.get("wish_flame").position[1] - G().rewardY.stoneDone) < 0.5, "황금 소원 불꽃이 돌탑 꼭대기에서 점화");
+
+// 4) 포토 투어: 1~6 빠른 이동 -> 시선 판정 -> 셔터
+console.log("[포토 투어]");
+tap("p");
+assert(G().photoMode, "포토 모드 ON");
+for (let i = 0; i < 6; i++) {
+    tap(String(i + 1));
+    step(330);
+    const r = G().regions[i];
+    const c = G().cam.pos;
+    assert(Math.hypot(c[0] - r.x, c[2] - r.z) < 1.5, `${i + 1}번 명소 도착 (${r.name})`);
+    const vf = transforms.get("viewfinder").position;
+    assert(Math.hypot(vf[0] - c[0], vf[1] - c[1], vf[2] - c[2]) < 1.0, "뷰파인더가 카메라 앞에 표시");
+    // 회귀: 하늘을 보고 / 등 뒤를 보고 찍으면 스탬프 실패
+    const w = walker();
+    const [yaw0, pitch0] = [w.yaw, w.pitch];
+    w.pitch = 75;
+    tap("f");
+    step(3);
+    assert(!G().beacons[i], `#${i + 1} 하늘을 보고 찍으면 실패`);
+    w.pitch = 0;
+    w.yaw = yaw0 + 180;
+    tap("f");
+    step(3);
+    assert(!G().beacons[i], `#${i + 1} 등 뒤를 보고 찍으면 실패`);
+    w.yaw = yaw0;
+    w.pitch = pitch0;
+    step(2);
+    tap("f");
+    step(5);
+    assert(G().beacons[i], `봉수대 #${i + 1} 점화 (절경을 정면으로 촬영)`);
+}
+step(150);
+for (let i = 0; i < 6; i++) {
+    const b = scripted.find((s) => s.id === `beacon_flame_${i + 1}`);
+    assert(Math.abs(transforms.get(b.id).position[1] - b.props.litY) < 0.2, `봉수대 불꽃 #${i + 1} 점등 높이`);
+}
+assert(G().flags.photoDone, "포토 투어 6/6 완료 플래그");
+step(10);
+assert(logs.some((l) => l.includes("[섬의 숨결]")), "디렉터 피날레 메시지");
+tap("p");
+
+// 5) 워커: 내리막 점프 / 투어 중 빠른 이동 / 투어 종료 하강
+console.log("[워커]");
+{
+    // 한라산 남사면을 따라 남쪽으로 내려가며 점프
+    const w = walker();
+    w.yaw = 180; // 정면 = +Z(남쪽)
+    w.pitch = 0;
+    keys.add("w");
+    step(30);
+    const ground0 = terrain.walkableHeight(w.x, w.z) + 1.72;
+    assert(terrain.walkableHeight(w.x, w.z + 4) < terrain.walkableHeight(w.x, w.z) - 0.5, "테스트 지점이 내리막");
+    keys.add("space");
+    step(2);
+    keys.delete("space");
+    step(12);
+    const above = w.y - (terrain.walkableHeight(w.x, w.z) + 1.72);
+    keys.delete("w");
+    assert(above > 0.4, `내리막에서도 점프 가능 (지면 위 ${above.toFixed(2)}m, 출발 지면 ${ground0.toFixed(1)})`);
+    step(90);
+}
+tap("g");
+step(400);
+assert(G().touring, "가이드 드론 투어 동작");
+{
+    const w = walker();
+    const alt = w.y - (terrain.walkableHeight(w.x, w.z) + 1.72);
+    assert(alt > 15, `투어 비행 고도 (지면 위 ${alt.toFixed(1)}m)`);
+    maxCamStep = 0;
+    tap("1");
+    step(10);
+    assert(maxCamStep < 0.6, `투어 중 빠른 이동 시작: 순간 낙하 없음 (프레임당 최대 ${maxCamStep.toFixed(2)}m)`);
+    step(310);
+    assert(Math.abs(w.y - (terrain.walkableHeight(w.x, w.z) + 1.72)) < 0.05, "빠른 이동 후 지면 착지");
+}
+tap("g");
+step(400);
+{
+    const w = walker();
+    maxCamStep = 0;
+    const startAlt = w.y - (terrain.walkableHeight(w.x, w.z) + 1.72);
+    tap("g");
+    assert(!G().touring, "투어 종료");
+    let landed = -1;
+    for (let k = 0; k < 900 && landed < 0; k++) {
+        step(1);
+        if (!w.descending) landed = k;
+    }
+    // 같은 고도 자유낙하는 sqrt(2h/g) 초. 하강은 그보다 충분히 느리고, 프레임당 이동은 9m/s 상한 이하
+    const freeFall = Math.sqrt((2 * startAlt) / 9.81);
+    assert(landed > 0 && landed * DT > freeFall * 1.3 && maxCamStep <= 9.0 * DT + 0.02,
+        `투어 종료 시 자유낙하 없이 부드럽게 하강 (${startAlt.toFixed(0)}m 를 ${(landed * DT).toFixed(1)}s, 자유낙하 ${freeFall.toFixed(1)}s, 프레임당 최대 ${maxCamStep.toFixed(3)}m)`);
+    step(30);
+    assert(Math.abs(w.y - (terrain.walkableHeight(w.x, w.z) + 1.72)) < 0.05 && !w.descending, "하강 후 지면 착지");
+}
+
+// 6) 시간대 + 등대 빔
+console.log("[시간대]");
+const sun0 = transforms.get("sun_main").rotation_euler_deg.slice();
+tap("t");
+step(300);
+assert(Math.abs(transforms.get("sun_main").rotation_euler_deg[0] - sun0[0]) > 5, "T: 노을로 전환해 태양 고도 변경");
+assert(transforms.get("lighthouse_beam").scale[0] > 0.5, "노을에는 등대 빔 점등");
+tap("t");
+step(300);
+assert(transforms.get("lighthouse_beam").scale[0] < 0.01, "아침에는 등대 빔 숨김");
+tap("t");
+step(300);
+assert(transforms.get("lighthouse_beam").scale[0] > 0.9 && -transforms.get("sun_main").rotation_euler_deg[0] >= 3.49,
+    "해질녘: 빔 점등 + 태양 고도 >= 3.5°");
+
+// 7) 핫 리로드: 모든 스크립트 모듈을 새 인스턴스로 다시 불러와 onHotReload -> 진행도·위치 보존
+console.log("[핫 리로드]");
+{
+    const camBefore = transforms.get("main_camera").position.slice();
+    const boatBefore = transforms.get("boat_1").position[1];
+    const reloaded = {};
+    for (const p of Object.keys(modules)) reloaded[p] = await loadModule(p);
+    for (const s of scripted) {
+        s.mod = reloaded[s.path];
+        s.mod.onHotReload?.(s.ctx, s.props);
+    }
+    step(60);
+    const cam = transforms.get("main_camera").position;
+    assert(G().tangerine.harvested === 12 && !Object.keys(G().interactables).some((k) => k.startsWith("tangerine_")),
+        "핫 리로드 후 감귤 재수확 없음 (12/12 유지)");
+    assert(Math.abs(transforms.get("boat_1").position[1] - boatBefore) < 0.3, "핫 리로드 후 보트 침몰 없음");
+    assert(Math.hypot(cam[0] - camBefore[0], cam[2] - camBefore[2]) < 1.0 && Math.abs(cam[1] - camBefore[1]) < 1.0,
+        "핫 리로드 후 카메라 점프 없음");
+    assert(G().stone.level === 7 && G().beacons.every(Boolean), "핫 리로드 후 돌탑·봉수대 진행도 유지");
+}
+
+// 8) game_state 버전 마이그레이션
+console.log("[마이그레이션]");
+{
+    const cur = G();
+    const old = { ...structuredClone(cur), version: 3 };
+    delete old.dusk;
+    globalThis.__jejuGame = old;
+    const m = gameState.game();
+    assert(m.version === 4 && m.tangerine.harvested === 12 && m.dusk === 0 && m.flags.stoneDone, "구버전(3) 상태 -> 진행도 보존 병합 마이그레이션");
+    const future = { ...structuredClone(cur), version: 99, marker: 1 };
+    globalThis.__jejuGame = future;
+    assert(gameState.game() === future, "신버전(99) 상태는 구버전 모듈이 덮어쓰지 않음");
+    globalThis.__jejuGame = cur;
+}
+
+// 9) 디렉터 지역 전환 히스테리시스 (과수원 <-> 새별오름 경계를 반복 왕복)
+console.log("[디렉터]");
+{
+    const dir = scripted.find((s) => s.id === "jeju_director");
+    const [a, b] = [G().regions[1], G().regions[4]];
+    const mid = [(a.x + b.x) / 2, (a.z + b.z) / 2];
+    const ux = (a.x - b.x) / Math.hypot(a.x - b.x, a.z - b.z), uz = (a.z - b.z) / Math.hypot(a.x - b.x, a.z - b.z);
+    const g = G();
+    const saved = g.cam.pos;
+    g.cam.pos = [mid[0] + ux * 30, 20, mid[1] + uz * 30];
+    dir.mod.onUpdate(dir.ctx, DT, dir.props);
+    const before = logCount(/📍/);
+    for (let k = 0; k < 40; k++) {
+        const o = k % 2 ? 8 : -8;
+        g.cam.pos = [mid[0] + ux * o, 20, mid[1] + uz * o];
+        dir.mod.onUpdate(dir.ctx, DT, dir.props);
+    }
+    assert(logCount(/📍/) - before <= 1, `경계 ±8m 왕복 40회에 지역 안내 ${logCount(/📍/) - before}회 (반복 없음)`);
+    g.cam.pos = saved;
+}
+
+for (const [id, t] of transforms) if (!finiteT(t)) assert(false, `${id} transform 유한`);
+
+console.log(`\n시뮬레이션 통과: 검사 ${checks}건, ${frame} 프레임 (${(frame * DT).toFixed(0)}s), 로그 ${logs.length}줄`);
+console.log(logs.filter((l) => /완료|완성|섬의 숨결\]/.test(l)).join("\n"));

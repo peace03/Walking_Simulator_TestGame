@@ -123,7 +123,9 @@ const character = { enabled: true, input: null };
 function physicsStep() {
     if (!character.enabled || !character.input) return;
     const p = transforms.get("player_body").position, [vx, , vz] = character.input;
+    character.last = character.input;
     character.input = null;
+    if (character.jam) return; // 오목한 틈에 낀 상태: 밀어도 제자리
     const free = (x, z) => !overlaps(x, p[1], z);
     const x = p[0] + vx * DT, z = p[2] + vz * DT;
     if (free(x, z)) [p[0], p[2]] = [x, z];
@@ -651,6 +653,16 @@ console.log("[충돌]");
     }
     assert(reachable([altar.altarX, altar.altarTop + 0.8, altar.altarZ], 5.0), "소원 제단 걸어가서 상호작용 가능");
 
+    // 비탈에 묻힌 집은 지면이 벽보다 높다: 점프 높이에서도 둘레 어디서든 막혀야 지붕 속에 못 들어간다
+    const open = propNodes.filter((n) => n.name.startsWith("house")).flatMap(({ t }) =>
+        [...Array(16).keys()].filter((k) => {
+            for (let d = 8; d >= 1.5; d -= 0.1) {
+                if (overlaps(t[0] + d * Math.cos((k * Math.PI) / 8), t[1] + 4, t[2] + d * Math.sin((k * Math.PI) / 8))) return false;
+            }
+            return true;
+        }));
+    assert(open.length === 0, `집은 바닥 +4m 높이에서도 둘레가 막힘 (뚫린 방향 ${open.length}개)`);
+
     // 실제 워커로 걷기: 집·돌하르방을 향해 돌진해도 캡슐이 소품과 겹치지 않는다. 스크립트 호출 순서 양쪽 모두
     const w = () => walker();
     const place = (x, z, yaw) => {
@@ -723,6 +735,20 @@ console.log("[충돌]");
     step(700);
     assert(!w().descending && !blocked(w().x, w().z),
         `집 위에서 하강: 빈 곳에 착지 (집 중심에서 ${Math.hypot(w().x - house[0], w().z - house[2]).toFixed(1)}m)`);
+    // 틈에 끼면 밀기를 멈춰 떨지 않고, 입력을 바꾸면 다시 민다
+    const speed = () => Math.hypot(character.last[0], character.last[2]);
+    place(start[0], start[2], -50);
+    character.jam = true;
+    keys.add("w");
+    step(40);
+    assert(speed() === 0, "제자리인 채 계속 밀면 밀기를 멈춤");
+    keys.add("d");
+    step(2);
+    assert(speed() > 1, "방향을 바꾸면 다시 밂");
+    keys.delete("w");
+    keys.delete("d");
+    character.jam = false;
+    step(3);
 }
 
 for (const [id, t] of transforms) if (!finiteT(t)) assert(false, `${id} transform 유한`);

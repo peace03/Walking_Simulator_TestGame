@@ -349,17 +349,22 @@ step(300);
 assert(transforms.get("lighthouse_beam").scale[0] > 0.9 && -transforms.get("sun_main").rotation_euler_deg[0] >= 3.49,
     "해질녘: 빔 점등 + 태양 고도 >= 3.5°");
 
-// 7) 핫 리로드: 모든 스크립트 모듈을 새 인스턴스로 다시 불러와 onHotReload -> 진행도·위치 보존
-console.log("[핫 리로드]");
-{
-    const camBefore = transforms.get("main_camera").position.slice();
-    const boatBefore = transforms.get("boat_1").position[1];
+/** 엔진의 핫 리로드: 모든 모듈을 새 인스턴스로 불러와 onHotReload 호출. */
+async function hotReload() {
     const reloaded = {};
     for (const p of Object.keys(modules)) reloaded[p] = await loadModule(p);
     for (const s of scripted) {
         s.mod = reloaded[s.path];
         s.mod.onHotReload?.(s.ctx, s.props);
     }
+}
+
+// 7) 핫 리로드: 모든 스크립트 모듈을 새 인스턴스로 다시 불러와 onHotReload -> 진행도·위치 보존
+console.log("[핫 리로드]");
+{
+    const camBefore = transforms.get("main_camera").position.slice();
+    const boatBefore = transforms.get("boat_1").position[1];
+    await hotReload();
     step(60);
     const cam = transforms.get("main_camera").position;
     assert(G().tangerine.harvested === 12 && !Object.keys(G().interactables).some((k) => k.startsWith("tangerine_")),
@@ -431,6 +436,63 @@ console.log("[빠른 이동 안내]");
     w.z = r.z;
     step(5);
     assert(arrivals(from) === "5", `비행 중단 후 걸어서 진입하면 안내 (실제 [${arrivals(from)}])`);
+
+    /** 비행이 끝난 뒤 걸어서(순간 배치) 지역에 들어가면 안내가 나와야 한다 = 비행 상태가 남아 있지 않다. */
+    const walkInto = (n, label) => {
+        const mark = logs.length;
+        const st = walker(), to = G().regions[n - 1];
+        st.x = to.x;
+        st.z = to.z;
+        step(5);
+        assert(G().flying === false && arrivals(mark) === String(n),
+            `${label}: 이후 걸어서 진입하면 안내 (flying=${G().flying}, 실제 [${arrivals(mark)}])`);
+    };
+    const takeOff = (key) => {
+        tap(key);
+        step(20);
+        assert(walker().flight !== null && G().flying === true, `${key}번 비행 중 상태 일치`);
+    };
+
+    // 연속 빠른 이동: 도착 전에 다음 목적지를 누르면 마지막 목적지만 안내
+    tap("1");
+    step(330);
+    from = logs.length;
+    for (const key of ["2", "6"]) takeOff(key);
+    tap("4");
+    step(330);
+    assert(arrivals(from) === "4", `연속 빠른 이동: 마지막 목적지만 안내 (실제 [${arrivals(from)}])`);
+    walkInto(5, "연속 빠른 이동");
+
+    // 비행 중 핫 리로드: 비행이 이어지고 목적지만 안내
+    from = logs.length;
+    takeOff("1");
+    await hotReload();
+    assert(walker().flight !== null && G().flying === true, "비행 중 핫 리로드 직후 상태 일치");
+    step(330);
+    assert(arrivals(from) === "1", `비행 중 핫 리로드: 목적지 안내만 (실제 [${arrivals(from)}])`);
+    walkInto(2, "비행 중 핫 리로드");
+
+    // flying 필드가 없던 이전 코드의 상태에서 핫 리로드: walker 갱신 전에 director 가 먼저 돌아도 맞아야 한다
+    takeOff("6");
+    delete G().flying;
+    await hotReload();
+    assert(G().flying === true, `이전 코드 상태에서 핫 리로드하면 flying 복원 (실제 ${G().flying})`);
+    step(330);
+
+    // 비행 중 walker 가 제거되거나 상태 없이 다시 만들어지면 flying 이 남으면 안 된다
+    const cam = scripted.find((s) => s.id === "main_camera");
+    takeOff("1");
+    cam.mod.onDestroy(cam.ctx);
+    assert(G().flying === false, `비행 중 walker 제거: flying 해제 (실제 ${G().flying})`);
+    cam.mod.onInit(cam.ctx, cam.props);
+    step(5);
+    walkInto(4, "비행 중 walker 제거");
+    takeOff("1");
+    globalThis.__jejuWalkerStates.clear();
+    cam.mod.onHotReload(cam.ctx, cam.props);
+    assert(G().flying === false, `비행 중 상태 유실 후 핫 리로드: flying 해제 (실제 ${G().flying})`);
+    step(5);
+    walkInto(5, "비행 중 상태 유실");
 }
 
 for (const [id, t] of transforms) if (!finiteT(t)) assert(false, `${id} transform 유한`);

@@ -85,6 +85,7 @@ function init(ctx: ScriptContext<WalkerProps>, props: WalkerProps | undefined): 
         tour: Array.isArray(props?.tour) ? props!.tour!.filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])) : [],
     };
     states.set(ctx.entityId, st);
+    g.flying = false; // 새 상태에는 비행이 없다 (이전 비행 표시가 남으면 지역 안내가 막힌다)
     return st;
 }
 
@@ -384,6 +385,7 @@ export function onHotReload(ctx: ScriptContext<WalkerProps>, props: WalkerProps)
         st.grounded = st.grounded ?? true;
         st.descending = st.descending ?? false;
         if (st.flight && !Number.isFinite(st.flight.fromY)) st.flight.fromY = 0;
+        game().flying = st.flight !== null; // director 가 walker 갱신보다 먼저 돌아도 맞게
     } else {
         init(ctx, props);
     }
@@ -392,4 +394,5 @@ export function onHotReload(ctx: ScriptContext<WalkerProps>, props: WalkerProps)
 
 export function onDestroy(ctx: ScriptContext<WalkerProps>): void {
     states.delete(ctx.entityId);
+    game().flying = false;
 }

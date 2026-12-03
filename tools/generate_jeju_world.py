@@ -936,7 +936,26 @@ def build_environment(L: Layout):
         stats[kind] = len(insts)
     info = g.save(MESHES / "jeju_environment.gltf")
     info["instances"] = stats
-    return info
+    return [info, build_collision(L, variants)]
+
+
+# 충돌에서 빼는 것: 잎 카드·풀(통과), 부두·전망 데크(지면 높이를 따라 걷는 현재 방식에서는 바닥판이 벽이 된다)
+NO_COLLIDE_KINDS = {"pier", "deck", "grass", "eulalia"}
+NO_COLLIDE_PARTS = {"leaf_tangerine", "leaf_camellia", "leaf_forest", "palm", "ribbon"}
+
+
+def build_collision(L: Layout, variants):
+    """렌더 환경과 같은 배치의 단단한 부분만 담은 충돌 전용 glTF (씬의 mesh 콜라이더가 읽는다)."""
+    g = GltfBuilder("jeju_collision")
+    mat = g.material("collision")
+    for kind, insts in L.inst.items():
+        if kind in NO_COLLIDE_KINDS:
+            continue
+        meshes = [g.mesh(f"{kind}_{k}", [(m, mat) for key, m in parts.items() if key not in NO_COLLIDE_PARTS])
+                  for k, parts in enumerate(variants[kind])]
+        for n, (t, q, s) in enumerate(insts):
+            g.node(meshes[n % len(meshes)], t=t, r=q, s=s)
+    return g.save(MESHES / "jeju_collision.gltf")
 
 
 def build_single(name, parts_fn, mats):
@@ -1002,6 +1021,8 @@ def script(module, props):
                                                                         separators=(",", ":")), "enabled": True}
 
 
+BODY_LIFT = 0.25  # scripts/player_body.ts 의 BODY_LIFT 와 같아야 한다
+
 PENTA = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]
 
 
@@ -1041,6 +1062,19 @@ def build_scene(L: Layout):
         "Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_ocean.gltf", cast=False)}})
     ents.append({"id": "jeju_environment", "name": "JejuEnvironment", "tags": ["static", "instanced"],
                  "components": {"Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_environment.gltf")}})
+
+    # ---- 소품 충돌 (ECR-U04): 보이지 않는 정적 mesh 콜라이더 + 플레이어 캡슐 ----
+    ents.append({"id": "jeju_collision", "name": "JejuCollision", "tags": ["static", "collision"], "components": {
+        "Transform": tf((0, 0, 0)),
+        "MeshRenderer": {**mesh_r("jeju_collision.gltf", cast=False), "visible": False},
+        "Collider": {"shape": "mesh"}}})
+    # 캡슐은 수평 충돌만 맡는다(높이는 walker 가 지형 함수로 정해 매 프레임 넣는다). 발밑 BODY_LIFT 만큼 띄워
+    # 낮은 돌에는 걸리지 않는다. 반지름은 카메라 근평면(0.3m)이 벽을 뚫지 않게 0.4
+    ents.append({"id": "player_body", "name": "PlayerBody", "tags": ["player"], "components": {
+        "Transform": tf((cx, H(cx, cz) + BODY_LIFT, cz)),
+        "CharacterController": {"radius": 0.4, "height": 1.65, "step_height": 0.0, "eye_height": 0.0,
+                                "gravity_factor": 0.0},
+        "ScriptComponent": script("player_body.ts", {})}})
 
     # ---- 감귤 12 + 수확 바구니 ----
     basket = (-114.5, 0.0, 229.5)
@@ -1215,7 +1249,7 @@ def main():
         make_hdri()
         print(f"[4/6] HDRI jeju_golden_sky.hdr ({time.time() - t0:.1f}s)")
     L = build_layout()
-    infos = [build_terrain(), build_ocean(), build_environment(L)] + build_interactives()
+    infos = [build_terrain(), build_ocean(), *build_environment(L)] + build_interactives()
     for i in infos:
         print(f"[5/6] {i['file']:28s} nodes={i['nodes']:5d} meshes={i['meshes']:3d} tris={i['triangles']:7d} "
               f"bin={i['bytes'] / 1e6:6.2f}MB")

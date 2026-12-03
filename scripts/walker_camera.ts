@@ -22,6 +22,8 @@ interface WalkerState {
     vy: number;
     /** 지면에 붙어 있는지 (내리막에서도 점프 가능) */
     grounded: boolean;
+    /** 마지막으로 충돌 캡슐에 맞춘 위치. x,z 가 이것과 다르면 순간이동(도착·하강·핫 리로드)으로 본다 */
+    sync?: [number, number] | null;
     /** 투어 종료 후 공중에서 지면으로 부드럽게 하강 중 */
     descending: boolean;
     yaw: number;
@@ -44,6 +46,9 @@ interface WalkerState {
 // 핫 리로드 때 모듈이 새로 평가돼도 카메라 위치가 튀지 않도록 상태를 globalThis 에 둔다.
 const states = persistentStates<WalkerState>("__jejuWalkerStates");
 const BOUNDS = { x0: -880, x1: 780, z0: -500, z1: 500 };
+/** 씬의 충돌 캡슐 엔티티 id, 발밑 여유(m). 생성기의 BODY_LIFT 와 같아야 한다. */
+const BODY_ID = "player_body";
+const BODY_LIFT = 0.25;
 const EDGE_KEYS = ["f", "p", "c", "g", "t", "space", "1", "2", "3", "4", "5", "6"];
 
 function readCfg(props: WalkerProps | undefined): WalkerState["cfg"] {
@@ -125,6 +130,24 @@ function startFlight(ctx: ScriptContext<WalkerProps>, st: WalkerState, idx: numb
     st.tourBlend = 0;
     game().touring = false;
     announce(ctx, `[빠른 이동] ${idx + 1}. ${r.name} (으)로 이동합니다`);
+}
+
+/** (x, z) 에 서면 소품 속인가. 지형은 콜라이더가 없으므로 위에서 쏜 광선에 맞는 것은 모두 소품이다. */
+function propAt(ctx: ScriptContext<WalkerProps>, x: number, z: number): boolean {
+    const top = walkableHeight(x, z) + 60;
+    return [[0, 0], [0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]]
+        .some(([ox, oz]) => ctx.raycast([x + ox, top, z + oz], [0, -1, 0], 60 - BODY_LIFT).hit);
+}
+
+/** 투어 종료 하강 지점이 소품 위면 가장 가까운 빈 곳 (24m 안에 없으면 null). */
+function clearSpot(ctx: ScriptContext<WalkerProps>, x: number, z: number): [number, number] | null {
+    for (let r = 1.5; r <= 24; r += 1.5) {
+        for (let k = 0; k < 8; k++) {
+            const px = x + r * Math.cos((k * Math.PI) / 4), pz = z + r * Math.sin((k * Math.PI) / 4);
+            if (!propAt(ctx, px, pz)) return [px, pz];
+        }
+    }
+    return null;
 }
 
 function routeInteract(ctx: ScriptContext<WalkerProps>, pos: Vec3): void {
@@ -231,6 +254,8 @@ export function onUpdate(ctx: ScriptContext<WalkerProps>, dtRaw: number, props: 
     if (ctx.isKeyDown("v")) st.pitch = clamp(st.pitch - turn * 0.6, -80, 80);
 
     let mode = "walk";
+    g.body = null; // 걷기에서만 다시 채운다
+    if (st.flight || g.touring) st.sync = null;
     if (st.flight) {
         // ---- 빠른 이동: 하늘로 솟았다가 내려앉는 비행 ----
         const f = st.flight;
@@ -277,6 +302,13 @@ export function onUpdate(ctx: ScriptContext<WalkerProps>, dtRaw: number, props: 
         mode = "tour";
     } else {
         // ---- 걷기 ----
+        const body = st.descending ? undefined : ctx.findTransform(BODY_ID);
+        // 지난 프레임에 맞춰 둔 위치 그대로면 물리 결과(소품에 막힌 위치)를 따른다
+        const follow = !!body && !!st.sync && st.x === st.sync[0] && st.z === st.sync[1];
+        if (body && follow) {
+            st.x = finite(body.position[0], st.x);
+            st.z = finite(body.position[2], st.z);
+        }
         let fx = 0, sx = 0;
         if (ctx.isKeyDown("w") || ctx.isKeyDown("up")) fx += 1;
         if (ctx.isKeyDown("s") || ctx.isKeyDown("down")) fx -= 1;
@@ -284,16 +316,30 @@ export function onUpdate(ctx: ScriptContext<WalkerProps>, dtRaw: number, props: 
         if (ctx.isKeyDown("a") || ctx.isKeyDown("left")) sx -= 1;
         const len = Math.hypot(fx, sx);
         const speed = shiftDown(ctx) ? cfg.runSpeed : cfg.walkSpeed;
+        let nx = st.x, nz = st.z;
         if (len > 0) {
             const yr = (st.yaw * Math.PI) / 180;
             const fwdX = -Math.sin(yr), fwdZ = -Math.cos(yr);
             const rightX = Math.cos(yr), rightZ = -Math.sin(yr);
-            st.x += ((fwdX * fx + rightX * sx) / len) * speed * dt;
-            st.z += ((fwdZ * fx + rightZ * sx) / len) * speed * dt;
+            nx += ((fwdX * fx + rightX * sx) / len) * speed * dt;
+            nz += ((fwdZ * fx + rightZ * sx) / len) * speed * dt;
             st.bob += dt * speed * 1.9;
         }
-        st.x = clamp(st.x, BOUNDS.x0, BOUNDS.x1);
-        st.z = clamp(st.z, BOUNDS.z0, BOUNDS.z1);
+        nx = clamp(nx, BOUNDS.x0, BOUNDS.x1);
+        nz = clamp(nz, BOUNDS.z0, BOUNDS.z1);
+        if (!body) {
+            st.x = nx;
+            st.z = nz;
+        }
+        if (st.descending && propAt(ctx, st.x, st.z)) {
+            const spot = clearSpot(ctx, st.x, st.z);
+            if (spot) {
+                const d = Math.hypot(spot[0] - st.x, spot[1] - st.z);
+                const k = Math.min(1, (8 * dt) / Math.max(d, 1e-6));
+                st.x = lerp(st.x, spot[0], k);
+                st.z = lerp(st.z, spot[1], k);
+            }
+        }
         const ground = walkableHeight(st.x, st.z) + cfg.eyeHeight;
         const jump = pressed(ctx, st, "space");
         if (st.descending) {
@@ -305,6 +351,7 @@ export function onUpdate(ctx: ScriptContext<WalkerProps>, dtRaw: number, props: 
             st.vy = st.vy < want ? Math.min(want, st.vy + 7.0 * dt) : want;
             st.y = Math.max(ground, st.y - st.vy * dt);
             if (st.y - ground < 0.05) {
+                if (propAt(ctx, st.x, st.z)) [st.x, st.z] = clearSpot(ctx, st.x, st.z) ?? [st.x, st.z];
                 st.vy = 0;
                 st.y = ground;
                 st.descending = false;
@@ -330,6 +377,13 @@ export function onUpdate(ctx: ScriptContext<WalkerProps>, dtRaw: number, props: 
             } else {
                 st.grounded = false;
             }
+        }
+        if (body && dt > 0) {
+            g.body = {
+                x: st.x, z: st.z, y: st.y - cfg.eyeHeight + BODY_LIFT,
+                vx: (nx - st.x) / dt, vz: (nz - st.z) / dt, teleport: !follow,
+            };
+            st.sync = [st.x, st.z];
         }
     }
 

@@ -1023,7 +1023,7 @@ def build_interactives():
 # Terrain 값은 tools/gen_terrain_assets.py 가 쓴 assets/terrain/terrain.json (0.5m 하이트맵·8레이어). 엔진은 첫 Terrain
 # 하나만 그리고 FoliageField 도 그 엔티티 것만 뿌리므로 둘을 한 엔티티에 둔다. 협재 히어로 패치 자리는 구멍(hole)으로
 # 비우고 메시 패치(build_terrain)가 덮는다. 걷기·소품 높이는 지금처럼 지형 함수(jejuHeight)가 정한다 -> 콜라이더 없음.
-# 식생 배치 규칙(길·건물·소품 주변·모래·호수 비움)은 스플랫 사본(assets/foliage/splat*.png)에 굽는다(fol_splats).
+# 식생 배치 규칙(길·건물·소품 주변·모래·호수 비움)은 배치 마스크(assets/foliage/placement0.png)에 굽는다(fol_mask).
 # ======================================================================================
 FOL = ASSETS / "foliage"
 TERRAIN_DIR = ASSETS / "terrain"
@@ -1076,53 +1076,24 @@ def fol_rules(cx, cz, L: Layout, ents):
     return grass, eul
 
 
-FOL_GATE = 127  # 엔진 scatter 는 가중치/255 < min_splat_weight(0.5) 이면 버린다 -> 127 이하
-# 잔디 다발 종을 레이어별로 둔다(엔진 FoliageField 종 하나는 레이어 하나만 본다). 바이옴 스플랫은 셀 합이 255 라 0.5 를 넘는
-# 레이어는 한 셀에 하나뿐이다 -> 우세 레이어가 L0 이 아닌 억새·숲·절벽 바이옴에서도 옛 mask 규칙대로 잔디가 난다.
-# L1 은 억새 종과 같은 채널이라 문턱을 나눈다: 억새 0.5(>=128), L1 잔디 0.45(>=115). 둘 다 비울 셀은 114 이하, 잔디만
-# 허용 셀은 127 이하로 줄인다. 억새 허용 셀(>=128)은 L1 잔디도 통과하므로 "억새만" 셀에는 잔디가 함께 난다(옛 규칙과 다른 점).
-FOL_GRASS_L1_MIN = 0.45
-FOL_GRASS_L1_GATE = 114
-FOL_GRASS_LAYERS = ((0, 0.5), (1, FOL_GRASS_L1_MIN), (2, 0.5), (6, 0.5))  # (레이어, min_splat_weight)
-
-
-def fol_splats(L: Layout, ents):
-    """assets/terrain/splat0·1.png(바이옴) -> assets/foliage/splat0·1.png(식생 규칙을 구운 사본).
-    식생을 비울 셀에서 그 종이 보는 레이어(잔디 L0·L1·L2·L6, 억새 L1) 가중치가 문턱 이하가 되도록 8레이어 가중치를 같은 비율로
-    줄인다. 지형 셰이더는 칠해진 레이어끼리 높이 블렌드 후 정규화하므로 한 레이어만 칠해진 셀은 화면이 같다. 여러 레이어가
-    섞인 셀은 가중치 차이가 줄어 높이 블렌드 경계가 조금 넓어진다(out/apply_bundle3/REPORT.md 에 측정)."""
+def fol_mask(L: Layout, ents):
+    """식생 배치 마스크 assets/foliage/placement0.png (FoliageField.placement_masks, 0.5m 셀 = 바이옴 스플랫 격자).
+    R = 잔디 다발 허용(fol_rules 그대로, 바이옴 무관 -> 옛 mask.png 와 같은 규칙), G = 억새 허용(fol_rules ∩ 바이옴 L1 ≥ 0.5).
+    값은 0/255. 엔진은 종의 splat_layer 채널을 렌더 스플랫 대신 이 마스크에서 최근접으로 읽어 min_splat_weight 와 비교한다."""
     from PIL import Image
-    q = np.concatenate([np.asarray(Image.open(TERRAIN_DIR / f"splat{k}.png").convert("RGBA")) for k in (0, 1)], -1)
-    nh, nw = q.shape[:2]
+    l1 = np.asarray(Image.open(TERRAIN_DIR / "splat0.png").convert("RGBA"))[..., 1]
+    nh, nw = l1.shape
     sp = (TX1 - TX0) / nw
-    out = q.copy()
-    stats = {}
+    out = np.zeros((nh, nw, 4), np.uint8)
     for r0 in range(0, nh, 256):  # 행 0 = TZ0 (엔진 scatter 의 v = z / extent_z)
         rows = slice(r0, min(r0 + 256, nh))
         cx, cz = np.meshgrid(TX0 + (np.arange(nw) + 0.5) * sp, TZ0 + (np.arange(rows.start, rows.stop) + 0.5) * sp)
         grass, eul = fol_rules(cx, cz, L, ents)
-        blk = q[rows].astype(np.int32)
-        # 게이트마다 축소 인수를 원래(바이옴) 가중치에서 구하고 가장 작은 것 하나로 줄인다. 앞 게이트의 축소가 뒤 게이트의
-        # 대상 가중치를 바꾼 뒤 그것으로 판정하지 않도록(같은 비율 축소라 모든 게이트가 자기 상한 이하가 된다).
-        f = np.ones(blk.shape[:2])
-        gates = ((0, grass, FOL_GATE, "L0"), (1, eul, FOL_GATE, "L1"), (1, grass | eul, FOL_GRASS_L1_GATE, "L1g"),
-                 (2, grass, FOL_GATE, "L2g"), (6, grass, FOL_GATE, "L6g"))
-        for layer, allow, gate, key in gates:
-            cut = ~allow & (blk[..., layer] > gate)
-            f = np.where(cut, np.minimum(f, gate / np.maximum(blk[..., layer], 1)), f)
-            stats[f"cut_{key}"] = stats.get(f"cut_{key}", 0) + int(cut.sum())
-        blk = np.where((f < 1)[..., None], np.floor(blk * f[..., None]), blk).astype(np.int32)
-        for layer, _a, gate, key in gates:
-            stats[f"keep_{key}"] = stats.get(f"keep_{key}", 0) + int((blk[..., layer] > gate).sum())
-        # 잔디 종 둘이 한 셀을 함께 통과(밀도 2배)하는 셀
-        npass = sum((blk[..., k] >= np.ceil(w * 255 - 1e-6)).astype(np.int32) for k, w in FOL_GRASS_LAYERS)
-        stats["grass_double"] = stats.get("grass_double", 0) + int((npass > 1).sum())
-        out[rows] = blk.astype(np.uint8)
+        out[rows, :, 0] = grass * 255
+        out[rows, :, 1] = (eul & (l1[rows] >= 128)) * 255
     FOL.mkdir(parents=True, exist_ok=True)
-    for k in (0, 1):
-        Image.fromarray(np.ascontiguousarray(out[..., 4 * k:4 * k + 4]), "RGBA").save(
-            FOL / f"splat{k}.png", optimize=False, compress_level=9)
-    return {k: v * sp * sp for k, v in stats.items()}  # m^2
+    Image.fromarray(out, "RGBA").save(FOL / "placement0.png", optimize=False, compress_level=9)
+    return {"grass": float((out[..., 0] > 0).sum() * sp * sp), "eulalia": float((out[..., 1] > 0).sum() * sp * sp)}  # m^2
 
 
 def build_land(L: Layout, ents):
@@ -1132,11 +1103,10 @@ def build_land(L: Layout, ents):
     ox, _oy, oz = tj["transform_position"]
     x0, x1, z0, z1 = HERO_BOUNDS
     m = HERO_FEATHER_M
-    terrain["splatmaps"] = ["../assets/foliage/splat0.png", "../assets/foliage/splat1.png"]
     terrain["holes"] = [{"min": [x0 + m - ox, z0 + m - oz], "max": [x1 - m - ox, z1 - m - oz], "cut_collider": False}]
     terrain["generate_collider"] = False
-    areas = fol_splats(L, ents)
-    print("      식생 스플랫(m²):", {k: round(v) for k, v in areas.items()})
+    areas = fol_mask(L, ents)
+    print("      식생 마스크 허용(m²):", {k: round(v) for k, v in areas.items()})
     # 식생 메시: 환경 glTF 와 같은 소품 함수·재질
     for name, fn, seed in (("grass_tuft", P.grass_tuft, 7), ("eulalia_clump", P.eulalia_clump, 8)):
         g = GltfBuilder(f"foliage_{name}")
@@ -1153,14 +1123,13 @@ def build_land(L: Layout, ents):
     return {"id": "jeju_land", "name": "JejuLand", "tags": ["static", "ground", "foliage"], "components": {
         "Transform": tf(tj["transform_position"]),
         "Terrain": terrain,
-        "FoliageField": {"seed": 11, "max_instances": 400000, "species": [
+        "FoliageField": {"seed": 11, "max_instances": 400000, "placement_masks": ["../assets/foliage/placement0.png"],
+                         "species": [
             grass,
             {"mesh": "../assets/meshes/foliage_eulalia_clump.gltf", "material": FOL_MAT.format("eulalia"),
              "density_per_m2": 0.15, "splat_layer": 1,
              "min_splat_weight": 0.5, "min_normal_y": 0.8, "min_scale": 0.8, "max_scale": 1.2,
-             "impostor_distance_m": 70.0, "cull_distance_m": 300.0, "fade_width_m": 12.0, "cast_shadows": False},
-            # 억새·숲·절벽 바이옴의 잔디 다발(FOL_GRASS_LAYERS). 메시·재질·크기는 0번 잔디와 같다.
-            *({**grass, "splat_layer": layer, "min_splat_weight": msw} for layer, msw in FOL_GRASS_LAYERS[1:])]}}}
+             "impostor_distance_m": 70.0, "cull_distance_m": 300.0, "fade_width_m": 12.0, "cast_shadows": False}]}}}
 
 
 def tf(pos, rot=(0.0, 0.0, 0.0), scale=(1.0, 1.0, 1.0)):

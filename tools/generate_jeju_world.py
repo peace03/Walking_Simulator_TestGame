@@ -1077,11 +1077,18 @@ def fol_rules(cx, cz, L: Layout, ents):
 
 
 FOL_GATE = 127  # 엔진 scatter 는 가중치/255 < min_splat_weight(0.5) 이면 버린다 -> 127 이하
+# 잔디 다발 종을 레이어별로 둔다(엔진 FoliageField 종 하나는 레이어 하나만 본다). 바이옴 스플랫은 셀 합이 255 라 0.5 를 넘는
+# 레이어는 한 셀에 하나뿐이다 -> 우세 레이어가 L0 이 아닌 억새·숲·절벽 바이옴에서도 옛 mask 규칙대로 잔디가 난다.
+# L1 은 억새 종과 같은 채널이라 문턱을 나눈다: 억새 0.5(>=128), L1 잔디 0.45(>=115). 둘 다 비울 셀은 114 이하, 잔디만
+# 허용 셀은 127 이하로 줄인다. 억새 허용 셀(>=128)은 L1 잔디도 통과하므로 "억새만" 셀에는 잔디가 함께 난다(옛 규칙과 다른 점).
+FOL_GRASS_L1_MIN = 0.45
+FOL_GRASS_L1_GATE = 114
+FOL_GRASS_LAYERS = ((0, 0.5), (1, FOL_GRASS_L1_MIN), (2, 0.5), (6, 0.5))  # (레이어, min_splat_weight)
 
 
 def fol_splats(L: Layout, ents):
     """assets/terrain/splat0·1.png(바이옴) -> assets/foliage/splat0·1.png(식생 규칙을 구운 사본).
-    식생을 비울 셀에서 그 종이 보는 레이어(잔디 L0, 억새 L1) 가중치가 FOL_GATE 이하가 되도록 8레이어 가중치를 같은 비율로
+    식생을 비울 셀에서 그 종이 보는 레이어(잔디 L0·L1·L2·L6, 억새 L1) 가중치가 문턱 이하가 되도록 8레이어 가중치를 같은 비율로
     줄인다. 지형 셰이더는 칠해진 레이어끼리 높이 블렌드 후 정규화하므로 한 레이어만 칠해진 셀은 화면이 같다. 여러 레이어가
     섞인 셀은 가중치 차이가 줄어 높이 블렌드 경계가 조금 넓어진다(out/apply_bundle3/REPORT.md 에 측정)."""
     from PIL import Image
@@ -1098,13 +1105,18 @@ def fol_splats(L: Layout, ents):
         # 게이트마다 축소 인수를 원래(바이옴) 가중치에서 구하고 가장 작은 것 하나로 줄인다. 앞 게이트의 축소가 뒤 게이트의
         # 대상 가중치를 바꾼 뒤 그것으로 판정하지 않도록(같은 비율 축소라 모든 게이트가 자기 상한 이하가 된다).
         f = np.ones(blk.shape[:2])
-        for layer, allow in ((0, grass), (1, eul)):
-            cut = ~allow & (blk[..., layer] > FOL_GATE)
-            f = np.where(cut, np.minimum(f, FOL_GATE / np.maximum(blk[..., layer], 1)), f)
-            stats[f"cut_L{layer}"] = stats.get(f"cut_L{layer}", 0) + int(cut.sum())
+        gates = ((0, grass, FOL_GATE, "L0"), (1, eul, FOL_GATE, "L1"), (1, grass | eul, FOL_GRASS_L1_GATE, "L1g"),
+                 (2, grass, FOL_GATE, "L2g"), (6, grass, FOL_GATE, "L6g"))
+        for layer, allow, gate, key in gates:
+            cut = ~allow & (blk[..., layer] > gate)
+            f = np.where(cut, np.minimum(f, gate / np.maximum(blk[..., layer], 1)), f)
+            stats[f"cut_{key}"] = stats.get(f"cut_{key}", 0) + int(cut.sum())
         blk = np.where((f < 1)[..., None], np.floor(blk * f[..., None]), blk).astype(np.int32)
-        for layer in (0, 1):
-            stats[f"keep_L{layer}"] = stats.get(f"keep_L{layer}", 0) + int((blk[..., layer] > FOL_GATE).sum())
+        for layer, _a, gate, key in gates:
+            stats[f"keep_{key}"] = stats.get(f"keep_{key}", 0) + int((blk[..., layer] > gate).sum())
+        # 잔디 종 둘이 한 셀을 함께 통과(밀도 2배)하는 셀
+        npass = sum((blk[..., k] >= np.ceil(w * 255 - 1e-6)).astype(np.int32) for k, w in FOL_GRASS_LAYERS)
+        stats["grass_double"] = stats.get("grass_double", 0) + int((npass > 1).sum())
         out[rows] = blk.astype(np.uint8)
     FOL.mkdir(parents=True, exist_ok=True)
     for k in (0, 1):
@@ -1135,17 +1147,20 @@ def build_land(L: Layout, ents):
                          cutoff=0.5 if k == "grass" else 0.45, double_sided=True)
         g.node(g.mesh(name, [(parts[k], mat)]), name=name)
         g.save(MESHES / f"foliage_{name}.gltf")
+    grass = {"mesh": "../assets/meshes/foliage_grass_tuft.gltf", "material": FOL_MAT.format("grass"), "density_per_m2": 0.45,
+             "splat_layer": 0, "min_splat_weight": 0.5, "min_normal_y": 0.85, "min_scale": 0.7, "max_scale": 1.3,
+             "impostor_distance_m": 0.0, "cull_distance_m": 90.0, "fade_width_m": 12.0, "cast_shadows": False}
     return {"id": "jeju_land", "name": "JejuLand", "tags": ["static", "ground", "foliage"], "components": {
         "Transform": tf(tj["transform_position"]),
         "Terrain": terrain,
         "FoliageField": {"seed": 11, "max_instances": 400000, "species": [
-            {"mesh": "../assets/meshes/foliage_grass_tuft.gltf", "material": FOL_MAT.format("grass"), "density_per_m2": 0.45, "splat_layer": 0,
-             "min_splat_weight": 0.5, "min_normal_y": 0.85, "min_scale": 0.7, "max_scale": 1.3,
-             "impostor_distance_m": 0.0, "cull_distance_m": 90.0, "fade_width_m": 12.0, "cast_shadows": False},
+            grass,
             {"mesh": "../assets/meshes/foliage_eulalia_clump.gltf", "material": FOL_MAT.format("eulalia"),
              "density_per_m2": 0.15, "splat_layer": 1,
              "min_splat_weight": 0.5, "min_normal_y": 0.8, "min_scale": 0.8, "max_scale": 1.2,
-             "impostor_distance_m": 70.0, "cull_distance_m": 300.0, "fade_width_m": 12.0, "cast_shadows": False}]}}}
+             "impostor_distance_m": 70.0, "cull_distance_m": 300.0, "fade_width_m": 12.0, "cast_shadows": False},
+            # 억새·숲·절벽 바이옴의 잔디 다발(FOL_GRASS_LAYERS). 메시·재질·크기는 0번 잔디와 같다.
+            *({**grass, "splat_layer": layer, "min_splat_weight": msw} for layer, msw in FOL_GRASS_LAYERS[1:])]}}}
 
 
 def tf(pos, rot=(0.0, 0.0, 0.0), scale=(1.0, 1.0, 1.0)):

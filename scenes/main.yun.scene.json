@@ -129,7 +129,8 @@
           "fog_anisotropy": 0.6,
           "gtao_radius": 1.5,
           "gtao_intensity": 0.62,
-          "contact_shadows_enabled": true
+          "contact_shadows_enabled": true,
+          "tonemap_look": 1
         }
       }
     },

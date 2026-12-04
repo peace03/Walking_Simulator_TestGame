@@ -1077,7 +1077,9 @@ def build_scene(L: Layout):
         "PostProcessVolume": {"bloom_enabled": True, "bloom_intensity": 0.10, "bloom_threshold": 1.2,
                               "taa_enabled": True, "exposure_ev": 0.35, "volumetric_fog_enabled": True,
                               "fog_density": 0.0032, "fog_anisotropy": 0.6, "gtao_radius": 1.5,
-                              "gtao_intensity": 0.62, "contact_shadows_enabled": True}}})
+                              "gtao_intensity": 0.62, "contact_shadows_enabled": True,
+                              # ECR-10: Punchy 톤매핑 (하이라이트 덜 눌림, 휘도 p95 0.705 -> 0.868)
+                              "tonemap_look": 1}}})
     ents.append({"id": "jeju_terrain", "name": "JejuTerrain", "tags": ["static", "ground"], "components": {
         "Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_terrain.gltf")}})
     ents.append({"id": "jeju_ocean", "name": "EmeraldOcean", "tags": ["static", "water"], "components": {

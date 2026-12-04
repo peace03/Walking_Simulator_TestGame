@@ -42,6 +42,12 @@ NW, NH = int(round((X1 - X0) / SP)) + 1, int(round((Z1 - Z0) / SP)) + 1  # 3401 
 LAYER_RES = 2048
 TILING_M = 2.0  # 2048 px / 2 m = 1024 px/m (엔진 경고 기준 충족)
 CLIFF_LAYER = 6
+# 절벽(L6) 트라이플래너만 6m 반복: 2m 면 분화구·해안 절벽 벽면이 cm 단위 결만 남아 매끈해 보인다(out/fix_bundle3/REPORT.md).
+# 341 px/m 라 엔진이 "below 1024 px/m" 경고를 한 줄 낸다. 근접 2m 에서도 720p 화면 밀도(약 310 px/m)보다 높다.
+CLIFF_TILING_M = 6.0
+# 근경 매크로 틴트: 레이어 결 x (매크로 / 레이어 평균색). 옛 메시 지형의 매크로 알베도에 있던 성산 층리, 절벽 암색 얼룩,
+# 해안 포말 띠(협재 밖)를 근경에서도 보이게 한다. 0 이면 40~120m 안쪽이 레이어 평균색 하나로 매끈해진다.
+MACRO_TINT = 1.0
 # L0 잔디 거칠기 평균. 지형 셰이더가 원경(detail_fade 40~120m)에서 거칠기를 0.85 로 고정하므로 근경 L0 도 0.85 로 맞춘다.
 # 0.69 그대로면 근경 잔디가 하늘을 더 반사해 협재 히어로 패치(0.93)와 직선 색 경계가 생긴다(out/hero_boundary/REPORT.md).
 L0_ROUGHNESS = 0.85
@@ -316,8 +322,8 @@ def write_terrain_json(hm):
                 splatmaps=[rel + "splat0.png", rel + "splat1.png"],
                 layers=[dict(albedo=f"{rel}layers/L{k}_{n}_albedo.jpg", normal=f"{rel}layers/L{k}_{n}_normal.jpg",
                              orm=f"{rel}layers/L{k}_{n}_orm.jpg", height=f"{rel}layers/L{k}_{n}_height.png",
-                             tiling_m=TILING_M) for k, (n, *_r) in enumerate(LAYERS)],
-                cliff_layer=CLIFF_LAYER, macro_albedo=rel + "macro_albedo.png")
+                             tiling_m=CLIFF_TILING_M if k == CLIFF_LAYER else TILING_M) for k, (n, *_r) in enumerate(LAYERS)],
+                cliff_layer=CLIFF_LAYER, macro_albedo=rel + "macro_albedo.png", macro_tint_strength=MACRO_TINT)
     doc = {"_note": "씬 Terrain 컴포넌트 값. Transform 은 position [X0, 0, Z0], 회전 없음, 스케일 1.",
            "transform_position": [X0, 0.0, Z0], "Terrain": comp}
     (OUT / "terrain.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

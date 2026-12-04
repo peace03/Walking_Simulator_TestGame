@@ -1079,7 +1079,8 @@ def build_scene(L: Layout):
     # ECR-G05: 엔진 WaterSurface 바다(수심 흡수색·해안 포말·파도). 백록담 호수(해발 128.5m)는 메시로 둔다.
     ents.append({"id": "jeju_ocean", "name": "EmeraldOcean", "tags": ["static", "water"], "components": {
         "Transform": tf((0, 0, 0)),
-        "WaterSurface": {"sea_level_y": SEA_LEVEL, "wave_mode": "gerstner",
+        # 클립맵 기본 6단은 투어·빠른 이동 고도(100m+)에서 수평선 앞에서 끊겨 9단으로 넓힌다
+        "WaterSurface": {"sea_level_y": SEA_LEVEL, "wave_mode": "gerstner", "clipmap_levels": 9,
                          # 지형 텍스처에 해안 포말이 구워져 있어 엔진 해안 포말을 겹치면 진주 해변에 직선 경계가 생긴다
                          "shore_foam_intensity": 0.0,
                          # ECR-G06: SSR 반사(가장 쌈), 얕은 물 코스틱, 해안 젖음 띠

@@ -200,6 +200,7 @@
         "WaterSurface": {
           "sea_level_y": 0.0,
           "wave_mode": "gerstner",
+          "clipmap_levels": 9,
           "shore_foam_intensity": 0.0,
           "reflection_mode": "ssr",
           "caustics_intensity": 1.0,

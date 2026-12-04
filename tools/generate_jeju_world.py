@@ -3,6 +3,9 @@
 사용법 (프로젝트 루트에서):
     python tools/generate_jeju_world.py            # 전체 생성
     python tools/generate_jeju_world.py --fast     # 텍스처/HDRI 재생성 생략 (메시·씬만)
+
+지형은 tools/gen_terrain_assets.py 가 만든 assets/terrain/ 을 읽는다(terrain.json, 스플랫, 레이어 ORM). 둘 다 다시 만들
+때는 gen_terrain_assets.py 를 먼저 돌린다.
 """
 from __future__ import annotations
 
@@ -32,13 +35,18 @@ TEXURI = "../textures/"
 # 지형 메시/텍스처가 덮는 코어 영역 (바깥은 해저 스커트)
 TX0, TX1, TZ0, TZ1 = -900.0, 800.0, -520.0, 520.0
 TERRAIN_TEX = 4096
-GRID_X, GRID_Z = 257, 161          # 타일당 정점 수 (2 x 2 타일)
+GRID_X, GRID_Z = 257, 161          # 옛 메시 지형 타일 격자. 히어로 패치 경계(HERO_BOUNDS)만 이 격자로 정한다
 # 협재 시작 구역 고해상도 히어로 패치: 타일 2 의 셀 [102,175) x [34,72) 를 4배 세분 + 6cm/텍셀 전용 텍스처
 HERO_CELLS = (102, 175, 34, 72)
 HERO_SUB = 4
 _DX, _DZ = (round((TX0 + TX1) / 2) - TX0) / (GRID_X - 1), (TZ1 - 0.0) / (GRID_Z - 1)
 HERO_BOUNDS = (TX0 + HERO_CELLS[0] * _DX, TX0 + HERO_CELLS[1] * _DX, HERO_CELLS[2] * _DZ, HERO_CELLS[3] * _DZ)
 HERO_TEX = (4096, 2048)
+# 히어로 패치는 본 Terrain(assets/terrain) 위에 얹힌다. Terrain 은 패치 경계에서 HERO_FEATHER_M 안쪽만 구멍을 내고,
+# 패치 알베도 알파(MASK)가 경계 HERO_FEATHER_M 띠에서 노이즈로 0 -> 1 이 되어 밑의 Terrain 과 섞인다.
+# HERO_LIFT 는 띠에서 두 면이 겹칠 때 패치가 위에 오게 한다(out/hero_boundary/REPORT.md §4).
+HERO_FEATHER_M = 6.0
+HERO_LIFT = 0.02
 
 # 황금빛 오후 태양: 방위 205°(남남서), 고도 24°
 SUN_BEARING, SUN_ELEV = 205.0, 24.0
@@ -324,10 +332,42 @@ def bake_region(name, x0, x1, z0, z1, NX, NZ, hero=False):
         nrm_img[sl2] = T._to8(nrm * 0.5 + 0.5)
         mr_img[sl2] = T._to8(np.dstack([np.ones_like(rough), np.clip(rough, 0.04, 1), np.zeros_like(rough)]))
     from PIL import Image
-    Image.fromarray(alb_img, "RGB").save(TEX / f"{name}_albedo.png", compress_level=6)
+    if hero:
+        alb_img, mr_img = hero_finish(alb_img, mr_img, x0, x1, z0, z1)
+    Image.fromarray(alb_img).save(TEX / f"{name}_albedo.png", compress_level=6)
     Image.fromarray(nrm_img, "RGB").save(TEX / f"{name}_normal.png", compress_level=6)
     Image.fromarray(mr_img, "RGB").save(TEX / f"{name}_mr.png", compress_level=6)
     return [f"{name}_albedo.png", f"{name}_normal.png", f"{name}_mr.png"]
+
+
+def hero_finish(alb_img, mr_img, x0, x1, z0, z1):
+    """히어로 패치를 본 Terrain 과 잇는다 (out/hero_boundary/REPORT.md §4-3·4).
+    - 거칠기: 물·포말 띠 위 육지 텍셀의 G 를 그 자리 스플랫 가중 레이어 평균 거칠기로 바꾼다. 원래 0.93 이라 근경 잔디와
+      직선 색 경계가 생겼다. 레이어 평균은 assets/terrain/layers/*_orm.jpg (gen_terrain_assets.py 출력)에서 읽는다.
+    - 알파(RGBA): 경계에서 HERO_FEATHER_M 안쪽까지 노이즈와 함께 0 -> 1 (glTF MASK 컷오프 0.5).
+    """
+    import gen_terrain_assets as GT  # 순환 import 를 피해 여기서 (GT 는 모듈 상단에서 이 파일을 import)
+    from PIL import Image
+    NZ, NX = mr_img.shape[:2]
+    xs = x0 + (np.arange(NX) + 0.5) * (x1 - x0) / NX
+    zs = z0 + (np.arange(NZ) + 0.5) * (z1 - z0) / NZ
+    X, Z = np.meshgrid(xs, zs)
+    land = T.ss(0.17, 0.6, jeju_height(X, Z))  # bake_region 의 포말 상한 0.17 위
+    w, _h = GT.weights_on_grid(x0, x1, z0, z1, NX, NZ)
+    rbar = np.array([np.asarray(Image.open(GT.OUT / "layers" / f"L{k}_{n}_orm.jpg").convert("RGB"))[..., 1].mean() / 255
+                     for k, (n, *_r) in enumerate(GT.LAYERS)])
+    r = (w * rbar).sum(-1) / np.maximum(w.sum(-1), 1e-4)
+    mr = mr_img.copy()
+    mr[..., 1] = T._to8(mr_img[..., 1] / 255.0 * (1 - land) + r * land)
+    d = np.minimum.reduce([X - x0, x1 - X, Z - z0, z1 - Z])
+    n = 0.6 * wfbm(X, Z, 3.0, 3, 71) + 0.4 * wfbm(X, Z, 0.8, 2, 73)  # 0.5~3m 무더기
+    # [0,1] 로 자른다. 꼬리를 두면 Terrain 구멍 안쪽(d >= m)에서 알파가 컷오프 아래로 떨어져 바다·하늘이 보인다
+    n = np.clip((n - n.mean()) / (n.std() * 3.4) + 0.5, 0, 1)
+    m = HERO_FEATHER_M
+    a = np.clip(0.5 + (d / m - 0.5 + 0.9 * (n - 0.5)) * 6.0, 0, 1)
+    a[d <= 0.02] = 0.0
+    a[d >= m] = 1.0  # 구멍 위는 반드시 덮는다
+    return np.dstack([alb_img, T._to8(a)]), mr
 
 
 def bake_terrain_textures():
@@ -423,48 +463,16 @@ def make_hdri(W=2048, Hh=1024):
 # ======================================================================================
 # 지형 / 바다 glTF
 # ======================================================================================
-def terrain_tile(x0, x1, z0, z1, hole=None):
-    xs = np.linspace(x0, x1, GRID_X)
-    zs = np.linspace(z0, z1, GRID_Z)
-    X, Z = np.meshgrid(xs, zs)
-    Y = jeju_height(X, Z)
-    N = jeju_normal(X, Z)
-    p = np.stack([X, Y, Z], -1).reshape(-1, 3)
-    uv = np.stack([(X - TX0) / (TX1 - TX0), (Z - TZ0) / (TZ1 - TZ0)], -1).reshape(-1, 2)
-    i = np.arange(GRID_X - 1)
-    j = np.arange(GRID_Z - 1)
-    I, J = np.meshgrid(i, j)
-    keep = np.ones_like(I, bool)
-    if hole is not None:
-        i0, i1, j0, j1 = hole
-        keep = ~((I >= i0) & (I < i1) & (J >= j0) & (J < j1))
-    a = (J * GRID_X + I)[keep].reshape(-1)
-    idx = np.stack([a, a + GRID_X, a + 1, a + 1, a + GRID_X, a + GRID_X + 1], -1).reshape(-1)
-    return Mesh().add(p, N.reshape(-1, 3), uv, idx)
-
-
 def hero_patch():
-    """히어로 패치: 경계 정점은 거친 격자 모서리의 선형 보간 높이 -> T-정션 크랙 없음."""
+    """히어로 패치: 지형 함수 높이 + HERO_LIFT. 경계도 jeju_height (밑의 Terrain 은 0.5m 하이트맵이라 거친 메시와
+    맞출 T-정션이 없다)."""
     x0, x1, z0, z1 = HERO_BOUNDS
     ci, cj = HERO_CELLS[1] - HERO_CELLS[0], HERO_CELLS[3] - HERO_CELLS[2]
     nx, nz = ci * HERO_SUB + 1, cj * HERO_SUB + 1
     xs = np.linspace(x0, x1, nx)
     zs = np.linspace(z0, z1, nz)
     X, Z = np.meshgrid(xs, zs)
-    Y = jeju_height(X, Z)
-    # 경계: 거친 정점 사이 선형 보간
-    for axis_vals, fixed, along_x in ((zs[0], None, True), (zs[-1], None, True), (xs[0], None, False),
-                                      (xs[-1], None, False)):
-        if along_x:
-            cx = xs[::HERO_SUB]
-            ch = jeju_height(cx, np.full_like(cx, axis_vals))
-            row = 0 if axis_vals == zs[0] else nz - 1
-            Y[row, :] = np.interp(xs, cx, ch)
-        else:
-            cz = zs[::HERO_SUB]
-            ch = jeju_height(np.full_like(cz, axis_vals), cz)
-            col = 0 if axis_vals == xs[0] else nx - 1
-            Y[:, col] = np.interp(zs, cz, ch)
+    Y = jeju_height(X, Z) + HERO_LIFT
     N = jeju_normal(X, Z)
     p = np.stack([X, Y, Z], -1).reshape(-1, 3)
     uv = np.stack([(X - x0) / (x1 - x0), (Z - z0) / (z1 - z0)], -1).reshape(-1, 2)
@@ -510,17 +518,13 @@ def seabed_skirt(outer=((-3700.0, 3600.0), (-3650.0, 3650.0)), n_edge=96):
 
 
 def build_terrain():
+    """코어 지형은 Terrain 컴포넌트(build_land)가 그린다. 이 glTF 에는 협재 히어로 패치와 코어 밖 해저 스커트만 남는다."""
     g = GltfBuilder("jeju_terrain")
     mat = g.material("jeju_terrain", base=TEXURI + "terrain_albedo.png", normal=TEXURI + "terrain_normal.png",
                      mr=TEXURI + "terrain_mr.png", roughness=1.0, metallic=0.0)
-    xm, zm = (TX0 + TX1) / 2, (TZ0 + TZ1) / 2
-    xm = round(xm)
-    for k, (x0, x1, z0, z1) in enumerate([(TX0, xm, TZ0, zm), (xm, TX1, TZ0, zm), (TX0, xm, zm, TZ1),
-                                          (xm, TX1, zm, TZ1)]):
-        mi = g.mesh(f"terrain_tile_{k}", [(terrain_tile(x0, x1, z0, z1, HERO_CELLS if k == 2 else None), mat)])
-        g.node(mi, name=f"terrain_tile_{k}")
     hero = g.material("hyeopjae_hero_beach", base=TEXURI + "hero_beach_albedo.png",
-                      normal=TEXURI + "hero_beach_normal.png", mr=TEXURI + "hero_beach_mr.png", roughness=1.0)
+                      normal=TEXURI + "hero_beach_normal.png", mr=TEXURI + "hero_beach_mr.png", roughness=1.0,
+                      alpha="MASK", cutoff=0.5)
     g.node(g.mesh("hyeopjae_hero_patch", [(hero_patch(), hero)]), name="hyeopjae_hero_patch")
     mi = g.mesh("seabed_skirt", [(seabed_skirt(), mat)])
     g.node(mi, name="seabed_skirt")
@@ -1015,16 +1019,14 @@ def build_interactives():
 # 씬 JSON
 # ======================================================================================
 # ======================================================================================
-# ECR-G03 식생 대량 배치 (FoliageField)
-# 엔진 23ed0de 의 FoliageField 는 같은 엔티티의 '보이는' Terrain 하이트맵 위에만 뿌린다. 지형 전환(G01)은
-# 아직 하지 않으므로, 메시 지형(jeju_terrain)과 같은 면을 1m 로 다시 샘플한 운반용 Terrain 을 3cm 아래에
-# 깔아 가린다(메시 지형이 덮음). 배치 규칙은 운반용 스플랫 1장(R 잔디, G 억새)에 굽는다: 길·건물·소품 주변·
-# 해변·호수를 비운다. 운반용 Terrain 의 디테일 레이어는 0m 에서 사라지고 원경은 같은 매크로 알베도라,
-# 메시 지형보다 높게 드러나는 곳이 있어도 색이 같다.
+# G01·G02 본 지형(Terrain) + ECR-G03 식생 대량 배치(FoliageField)
+# Terrain 값은 tools/gen_terrain_assets.py 가 쓴 assets/terrain/terrain.json (0.5m 하이트맵·8레이어). 엔진은 첫 Terrain
+# 하나만 그리고 FoliageField 도 그 엔티티 것만 뿌리므로 둘을 한 엔티티에 둔다. 협재 히어로 패치 자리는 구멍(hole)으로
+# 비우고 메시 패치(build_terrain)가 덮는다. 걷기·소품 높이는 지금처럼 지형 함수(jejuHeight)가 정한다 -> 콜라이더 없음.
+# 식생 배치 규칙(길·건물·소품 주변·모래·호수 비움)은 스플랫 사본(assets/foliage/splat*.png)에 굽는다(fol_splats).
 # ======================================================================================
 FOL = ASSETS / "foliage"
-FOL_SP = 1.0           # 운반용 하이트맵 간격(m). 메시 격자(약 3.3m)의 면을 1m 로 다시 샘플
-FOL_SINK = 0.03        # 운반용 지형을 메시 지형 아래로 내리는 깊이(m)
+TERRAIN_DIR = ASSETS / "terrain"
 # 소품 종류별 비우는 반경(m). 벽·바위는 풀이 메시 안에 묻혀 보이지 않아 비우지 않는다
 FOL_CLEAR = {"house": 8.0, "pier": 26.0, "deck": 5.0, "altar": 7.0, "beacon": 3.0, "tower": 3.0, "lighthouse": 7.0,
              "lantern": 1.5, "sign": 1.0, "hareubang": 1.5, "columns": 6.0}
@@ -1043,39 +1045,12 @@ def foliage_wind():
                          "interaction_radius_m": 0.8, "interaction_strength": 1.0}}}
 
 
-def mesh_terrain_height(X, Z):
-    """build_terrain() 메시 면의 높이(삼각형 보간, 대각선은 (i+1,j)-(i,j+1)). 히어로 패치 구역은 jeju_height."""
-    xm = round((TX0 + TX1) / 2)
-    out = np.empty_like(X)
-    for x0, x1, z0, z1 in [(TX0, xm, TZ0, 0.0), (xm, TX1, TZ0, 0.0), (TX0, xm, 0.0, TZ1), (xm, TX1, 0.0, TZ1)]:
-        m = (X >= x0) & (X <= x1) & (Z >= z0) & (Z <= z1)
-        dx, dz = (x1 - x0) / (GRID_X - 1), (z1 - z0) / (GRID_Z - 1)
-        fx, fz = (X[m] - x0) / dx, (Z[m] - z0) / dz
-        i, j = np.clip(np.floor(fx), 0, GRID_X - 2), np.clip(np.floor(fz), 0, GRID_Z - 2)
-        u, v = fx - i, fz - j
-        h = lambda di, dj: jeju_height(x0 + (i + di) * dx, z0 + (j + dj) * dz)
-        h00, h10, h01, h11 = h(0, 0), h(1, 0), h(0, 1), h(1, 1)
-        out[m] = np.where(u + v <= 1, h00 + u * (h10 - h00) + v * (h01 - h00),
-                          h11 + (1 - u) * (h01 - h11) + (1 - v) * (h10 - h11))
-    x0, x1, z0, z1 = HERO_BOUNDS
-    m = (X > x0) & (X < x1) & (Z > z0) & (Z < z1)
-    out[m] = jeju_height(X[m], Z[m])
-    return out
-
-
-def build_foliage(L: Layout, ents):
-    """운반용 하이트맵·스플랫·식생 glTF 를 쓰고 FoliageField 엔티티를 돌려준다."""
-    FOL.mkdir(parents=True, exist_ok=True)
-    nw, nh = int(round((TX1 - TX0) / FOL_SP)) + 1, int(round((TZ1 - TZ0) / FOL_SP)) + 1
-    X, Z = np.meshgrid(TX0 + np.arange(nw) * FOL_SP, TZ0 + np.arange(nh) * FOL_SP)
-    Y = mesh_terrain_height(X, Z)
-    lo, hi = float(Y.min()), float(Y.max())
-    np.round((Y - lo) / (hi - lo) * 65535).astype("<u2").tofile(FOL / "carrier_h1.r16")
-    # 스플랫: 셀 중심 격자 (nh-1, nw-1), 행 0 = TZ0 (엔진 scatter 의 v = z / extent_z)
-    cx, cz = np.meshgrid(TX0 + (np.arange(nw - 1) + 0.5) * FOL_SP, TZ0 + (np.arange(nh - 1) + 0.5) * FOL_SP)
+def fol_rules(cx, cz, L: Layout, ents):
+    """셀 중심 (cx, cz) 에서 잔디·억새를 허용할지 (bool 2장). G03 운반용 mask.png 와 같은 규칙."""
     h = jeju_height(cx, cz)
     sand = (beach_weight(cx, cz) * 1.6 - 0.25 > 0.2) & (h < 3.6)  # 지형 텍스처의 모래밭(bake_region 과 같은 경계)
-    ok = (h > 2.2) & ~sand & (trail_dist(cx, cz) > 1.6)
+    td = trail_dist(cx, cz)
+    ok = (h > 2.2) & ~sand & (td > 1.6)
     ok &= ~((np.hypot(cx - HALLA[0], cz - HALLA[1]) < 36.0) & (h < LAKE_LEVEL + 0.6))
     holes = [(x, z, r + 0.5) for x, z, r in L.blocked]
     holes += [(t[0], t[2], FOL_CLEAR[k]) for k, insts in L.inst.items() if k in FOL_CLEAR for t, _, _ in insts]
@@ -1085,21 +1060,67 @@ def build_foliage(L: Layout, ents):
             x, y, z = tr["position"]
             if abs(y - H(x, z)) < 6.0:
                 holes.append((x, z, 2.5))
+    sp = cx[0, 1] - cx[0, 0]
+    x0, z0 = cx[0, 0] - sp / 2, cz[0, 0] - sp / 2
+    nh, nw = cx.shape
     for x, z, r in holes:
-        i0, i1 = int(max(0, (x - r - TX0) // FOL_SP)), int(min(nw - 1, (x + r - TX0) // FOL_SP + 1))
-        j0, j1 = int(max(0, (z - r - TZ0) // FOL_SP)), int(min(nh - 1, (z + r - TZ0) // FOL_SP + 1))
+        i0, i1 = int(max(0, (x - r - x0) // sp)), int(min(nw, (x + r - x0) // sp + 1))
+        j0, j1 = int(max(0, (z - r - z0) // sp)), int(min(nh, (z + r - z0) // sp + 1))
         if i0 < i1 and j0 < j1:
             sub = ok[j0:j1, i0:i1]
             sub &= np.hypot(cx[j0:j1, i0:i1] - x, cz[j0:j1, i0:i1] - z) >= r
     patch = wfbm(cx, cz, 30.0, 3, 41)                        # 풀 무더기: 밭 사이사이 빈 곳
-    grass = ok * T.ss(0.40, 0.50, patch)
-    eul = ok * (trail_dist(cx, cz) > 3.5) * T.ss(150, 110, np.hypot(cx - SAEBYEOL[0], cz - SAEBYEOL[1])) * T.ss(0.45, 0.55, wfbm(cx, cz, 18.0, 2, 43))
-    rgba = np.zeros(cx.shape + (4,), np.uint8)
-    rgba[..., 0] = np.round(grass * 255)
-    rgba[..., 1] = np.round(eul * 255)
-    rgba[..., 3] = 255
+    grass = ok & (T.ss(0.40, 0.50, patch) >= 0.5)
+    eul = ok & (td > 3.5) & (T.ss(150, 110, np.hypot(cx - SAEBYEOL[0], cz - SAEBYEOL[1]))
+                             * T.ss(0.45, 0.55, wfbm(cx, cz, 18.0, 2, 43)) >= 0.5)
+    return grass, eul
+
+
+FOL_GATE = 127  # 엔진 scatter 는 가중치/255 < min_splat_weight(0.5) 이면 버린다 -> 127 이하
+
+
+def fol_splats(L: Layout, ents):
+    """assets/terrain/splat0·1.png(바이옴) -> assets/foliage/splat0·1.png(식생 규칙을 구운 사본).
+    식생을 비울 셀에서 그 종이 보는 레이어(잔디 L0, 억새 L1) 가중치가 FOL_GATE 이하가 되도록 8레이어 가중치를 같은 비율로
+    줄인다. 지형 셰이더는 칠해진 레이어끼리 높이 블렌드 후 정규화하므로 한 레이어만 칠해진 셀은 화면이 같다. 여러 레이어가
+    섞인 셀은 가중치 차이가 줄어 높이 블렌드 경계가 조금 넓어진다(out/apply_bundle3/REPORT.md 에 측정)."""
     from PIL import Image
-    Image.fromarray(rgba, "RGBA").save(FOL / "mask.png", optimize=False, compress_level=9)
+    q = np.concatenate([np.asarray(Image.open(TERRAIN_DIR / f"splat{k}.png").convert("RGBA")) for k in (0, 1)], -1)
+    nh, nw = q.shape[:2]
+    sp = (TX1 - TX0) / nw
+    out = q.copy()
+    stats = {}
+    for r0 in range(0, nh, 256):  # 행 0 = TZ0 (엔진 scatter 의 v = z / extent_z)
+        rows = slice(r0, min(r0 + 256, nh))
+        cx, cz = np.meshgrid(TX0 + (np.arange(nw) + 0.5) * sp, TZ0 + (np.arange(rows.start, rows.stop) + 0.5) * sp)
+        grass, eul = fol_rules(cx, cz, L, ents)
+        blk = q[rows].astype(np.int32)
+        for layer, allow in ((0, grass), (1, eul)):
+            cut = ~allow & (blk[..., layer] > FOL_GATE)
+            f = FOL_GATE / np.maximum(blk[..., layer], 1)
+            blk = np.where(cut[..., None], np.floor(blk * f[..., None]), blk).astype(np.int32)
+            stats[f"cut_L{layer}"] = stats.get(f"cut_L{layer}", 0) + int(cut.sum())
+            stats[f"keep_L{layer}"] = stats.get(f"keep_L{layer}", 0) + int((blk[..., layer] > FOL_GATE).sum())
+        out[rows] = blk.astype(np.uint8)
+    FOL.mkdir(parents=True, exist_ok=True)
+    for k in (0, 1):
+        Image.fromarray(np.ascontiguousarray(out[..., 4 * k:4 * k + 4]), "RGBA").save(
+            FOL / f"splat{k}.png", optimize=False, compress_level=9)
+    return {k: v * sp * sp for k, v in stats.items()}  # m^2
+
+
+def build_land(L: Layout, ents):
+    """본 Terrain + FoliageField 엔티티. 식생 glTF 도 쓴다."""
+    tj = json.loads((TERRAIN_DIR / "terrain.json").read_text(encoding="utf-8"))
+    terrain = dict(tj["Terrain"])
+    ox, _oy, oz = tj["transform_position"]
+    x0, x1, z0, z1 = HERO_BOUNDS
+    m = HERO_FEATHER_M
+    terrain["splatmaps"] = ["../assets/foliage/splat0.png", "../assets/foliage/splat1.png"]
+    terrain["holes"] = [{"min": [x0 + m - ox, z0 + m - oz], "max": [x1 - m - ox, z1 - m - oz], "cut_collider": False}]
+    terrain["generate_collider"] = False
+    areas = fol_splats(L, ents)
+    print("      식생 스플랫(m²):", {k: round(v) for k, v in areas.items()})
     # 식생 메시: 환경 glTF 와 같은 소품 함수·재질
     for name, fn, seed in (("grass_tuft", P.grass_tuft, 7), ("eulalia_clump", P.eulalia_clump, 8)):
         g = GltfBuilder(f"foliage_{name}")
@@ -1110,16 +1131,9 @@ def build_foliage(L: Layout, ents):
                          cutoff=0.5 if k == "grass" else 0.45, double_sided=True)
         g.node(g.mesh(name, [(parts[k], mat)]), name=name)
         g.save(MESHES / f"foliage_{name}.gltf")
-    rel = "../assets/foliage/"
-    return {"id": "jeju_foliage", "name": "JejuFoliage", "tags": ["static", "foliage"], "components": {
-        "Transform": tf((TX0, -FOL_SINK, TZ0)),
-        "Terrain": {"heightmap": rel + "carrier_h1.r16", "heightmap_width": nw, "heightmap_height": nh,
-                    "sample_spacing_m": FOL_SP, "height_scale": round(hi - lo, 6), "height_offset": round(lo, 6),
-                    "splatmaps": [rel + "mask.png"],
-                    # 기본 4px 레이어(디테일은 0m 에서 사라짐). tiling 을 작게 해 엔진의 px/m 경고를 피한다
-                    "layers": [{"tiling_m": 0.0039}], "macro_albedo": "../assets/textures/terrain_albedo.png",
-                    "detail_fade_start_m": 0.0, "detail_fade_end_m": 0.01, "cast_shadows": False,
-                    "generate_collider": False},
+    return {"id": "jeju_land", "name": "JejuLand", "tags": ["static", "ground", "foliage"], "components": {
+        "Transform": tf(tj["transform_position"]),
+        "Terrain": terrain,
         "FoliageField": {"seed": 11, "max_instances": 400000, "species": [
             {"mesh": "../assets/meshes/foliage_grass_tuft.gltf", "material": FOL_MAT.format("grass"), "density_per_m2": 0.45, "splat_layer": 0,
              "min_splat_weight": 0.5, "min_normal_y": 0.85, "min_scale": 0.7, "max_scale": 1.3,
@@ -1349,7 +1363,7 @@ def build_scene(L: Layout):
     ents.append({"id": "jeju_director", "name": "JejuDirector", "tags": ["director"], "components": {
         "Transform": tf((0, -100, 0)),
         "ScriptComponent": script("jeju_director.ts", {"regions": regions_json, "reportEverySec": 30.0})}})
-    ents.append(build_foliage(L, ents))
+    ents.append(build_land(L, ents))
     ents.append(foliage_wind())
 
     scene = {"$schema": "../../YunReal/schemas/yun.scene.schema.json", "version": "1.0", "settings": {
@@ -1405,7 +1419,7 @@ def main():
     print(f"[6/6] scenes/main.yun.scene.json 엔티티 {n}개 ({time.time() - t0:.1f}s)")
     (ROOT / "out").mkdir(exist_ok=True)
     (ROOT / "out" / "world_stats.json").write_text(json.dumps({
-        "terrain_grid": f"2x2 tiles of {GRID_X}x{GRID_Z}", "terrain_tex": TERRAIN_TEX,
+        "terrain": "Terrain (assets/terrain/terrain.json) + hero patch", "terrain_tex": TERRAIN_TEX,
         "gltf": infos, "entities": n, "ts_height_max_err": report["ts_height_max_err"]}, ensure_ascii=False,
         indent=2), encoding="utf-8")
 

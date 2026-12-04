@@ -2493,17 +2493,18 @@
       }
     },
     {
-      "id": "jeju_foliage",
-      "name": "JejuFoliage",
+      "id": "jeju_land",
+      "name": "JejuLand",
       "tags": [
         "static",
+        "ground",
         "foliage"
       ],
       "components": {
         "Transform": {
           "position": [
             -900.0,
-            -0.03,
+            0.0,
             -520.0
           ],
           "rotation_euler_deg": [
@@ -2518,24 +2519,89 @@
           ]
         },
         "Terrain": {
-          "heightmap": "../assets/foliage/carrier_h1.r16",
-          "heightmap_width": 1701,
-          "heightmap_height": 1041,
-          "sample_spacing_m": 1.0,
-          "height_scale": 165.046513,
-          "height_offset": -15.58129,
+          "heightmap": "../assets/terrain/jeju_h05.r16",
+          "heightmap_width": 3401,
+          "heightmap_height": 2081,
+          "sample_spacing_m": 0.5,
+          "height_scale": 166.304351,
+          "height_offset": -16.08129,
           "splatmaps": [
-            "../assets/foliage/mask.png"
+            "../assets/foliage/splat0.png",
+            "../assets/foliage/splat1.png"
           ],
           "layers": [
             {
-              "tiling_m": 0.0039
+              "albedo": "../assets/terrain/layers/L0_grass_albedo.jpg",
+              "normal": "../assets/terrain/layers/L0_grass_normal.jpg",
+              "orm": "../assets/terrain/layers/L0_grass_orm.jpg",
+              "height": "../assets/terrain/layers/L0_grass_height.png",
+              "tiling_m": 2.0
+            },
+            {
+              "albedo": "../assets/terrain/layers/L1_eulalia_albedo.jpg",
+              "normal": "../assets/terrain/layers/L1_eulalia_normal.jpg",
+              "orm": "../assets/terrain/layers/L1_eulalia_orm.jpg",
+              "height": "../assets/terrain/layers/L1_eulalia_height.png",
+              "tiling_m": 2.0
+            },
+            {
+              "albedo": "../assets/terrain/layers/L2_forest_albedo.jpg",
+              "normal": "../assets/terrain/layers/L2_forest_normal.jpg",
+              "orm": "../assets/terrain/layers/L2_forest_orm.jpg",
+              "height": "../assets/terrain/layers/L2_forest_height.png",
+              "tiling_m": 2.0
+            },
+            {
+              "albedo": "../assets/terrain/layers/L3_scoria_albedo.jpg",
+              "normal": "../assets/terrain/layers/L3_scoria_normal.jpg",
+              "orm": "../assets/terrain/layers/L3_scoria_orm.jpg",
+              "height": "../assets/terrain/layers/L3_scoria_height.png",
+              "tiling_m": 2.0
+            },
+            {
+              "albedo": "../assets/terrain/layers/L4_sand_albedo.jpg",
+              "normal": "../assets/terrain/layers/L4_sand_normal.jpg",
+              "orm": "../assets/terrain/layers/L4_sand_orm.jpg",
+              "height": "../assets/terrain/layers/L4_sand_height.png",
+              "tiling_m": 2.0
+            },
+            {
+              "albedo": "../assets/terrain/layers/L5_basalt_albedo.jpg",
+              "normal": "../assets/terrain/layers/L5_basalt_normal.jpg",
+              "orm": "../assets/terrain/layers/L5_basalt_orm.jpg",
+              "height": "../assets/terrain/layers/L5_basalt_height.png",
+              "tiling_m": 2.0
+            },
+            {
+              "albedo": "../assets/terrain/layers/L6_cliff_albedo.jpg",
+              "normal": "../assets/terrain/layers/L6_cliff_normal.jpg",
+              "orm": "../assets/terrain/layers/L6_cliff_orm.jpg",
+              "height": "../assets/terrain/layers/L6_cliff_height.png",
+              "tiling_m": 2.0
+            },
+            {
+              "albedo": "../assets/terrain/layers/L7_shore_gravel_albedo.jpg",
+              "normal": "../assets/terrain/layers/L7_shore_gravel_normal.jpg",
+              "orm": "../assets/terrain/layers/L7_shore_gravel_orm.jpg",
+              "height": "../assets/terrain/layers/L7_shore_gravel_height.png",
+              "tiling_m": 2.0
             }
           ],
-          "macro_albedo": "../assets/textures/terrain_albedo.png",
-          "detail_fade_start_m": 0.0,
-          "detail_fade_end_m": 0.01,
-          "cast_shadows": false,
+          "cliff_layer": 6,
+          "macro_albedo": "../assets/terrain/macro_albedo.png",
+          "holes": [
+            {
+              "min": [
+                344.671875,
+                636.5
+              ],
+              "max": [
+                575.0546875,
+                748.0
+              ],
+              "cut_collider": false
+            }
+          ],
           "generate_collider": false
         },
         "FoliageField": {

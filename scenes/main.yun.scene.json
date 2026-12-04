@@ -134,7 +134,8 @@
           "gtao_radius": 1.5,
           "gtao_intensity": 0.62,
           "contact_shadows_enabled": true,
-          "tonemap_look": 1
+          "tonemap_look": 1,
+          "auto_exposure_enabled": true
         }
       }
     },

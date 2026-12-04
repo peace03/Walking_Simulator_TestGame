@@ -1070,7 +1070,10 @@ def build_scene(L: Layout):
                               "fog_density": 0.0032, "fog_anisotropy": 0.6, "gtao_radius": 1.5,
                               "gtao_intensity": 0.62, "contact_shadows_enabled": True,
                               # ECR-10: Punchy 톤매핑 (하이라이트 덜 눌림, 휘도 p95 0.705 -> 0.868)
-                              "tonemap_look": 1}}})
+                              "tonemap_look": 1,
+                              # ECR-G08: 히스토그램 자동 노출(exposure_ev 는 보정값으로 남음). 터널·숲 그늘 적응.
+                              # DoF 는 기본 꺼 두고 포토 모드에서만 켠다(ECR-U06). 모션 블러는 끔(걷기 멀미 방지).
+                              "auto_exposure_enabled": True}}})
     ents.append({"id": "jeju_terrain", "name": "JejuTerrain", "tags": ["static", "ground"], "components": {
         "Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_terrain.gltf")}})
     # ECR-G05: 엔진 WaterSurface 바다(수심 흡수색·해안 포말·파도). 백록담 호수(해발 128.5m)는 메시로 둔다.

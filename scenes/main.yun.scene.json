@@ -92,7 +92,7 @@
         },
         "ScriptComponent": {
           "module_path": "scripts/time_of_day.ts",
-          "props_json": "{\"basePitch\":-24.000000000000004,\"baseYaw\":-24.99999999999999}",
+          "props_json": "{}",
           "enabled": true
         }
       }

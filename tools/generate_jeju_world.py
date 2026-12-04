@@ -1054,7 +1054,7 @@ def build_scene(L: Layout):
     ents.append({"id": "sun_main", "name": "SunLight", "tags": ["lighting", "sun"], "components": {
         "Transform": tf((0.0, 400.0, 0.0), (pitch, yaw, 0.0)),
         "DirectionalLight": {"color": [1.0, 0.80, 0.58], "intensity_lux": SUN_LUX, "cast_shadows": True},
-        "ScriptComponent": script("time_of_day.ts", {"basePitch": pitch, "baseYaw": yaw})}})
+        "ScriptComponent": script("time_of_day.ts", {})}})  # 하루 주기 설정은 time_of_day.ts 상단
     ents.append({"id": "sky_env", "name": "SkyEnvironment", "tags": ["environment", "postfx"], "components": {
         "SkyAtmosphere": {"sun_intensity": 22.0, "rayleigh_scattering": [5.8e-06, 1.35e-05, 3.31e-05],
                           "mie_scattering": 3.996e-06, "mie_anisotropy": 0.8, "planet_radius_km": 6360.0,

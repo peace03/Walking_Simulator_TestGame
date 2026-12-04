@@ -475,20 +475,64 @@ step(400);
     assert(Math.abs(w.y - (terrain.walkableHeight(w.x, w.z) + 1.72)) < 0.05 && !w.descending, "하강 후 지면 착지");
 }
 
-// 6) 시간대 + 등대 빔
+// 6) 흐르는 하루 + 시간대(T) + 등대 빔
 console.log("[시간대]");
-const sun0 = transforms.get("sun_main").rotation_euler_deg.slice();
-tap("t");
-step(300);
-assert(Math.abs(transforms.get("sun_main").rotation_euler_deg[0] - sun0[0]) > 5, "T: 노을로 전환해 태양 고도 변경");
-assert(transforms.get("lighthouse_beam").scale[0] > 0.5, "노을에는 등대 빔 점등");
-tap("t");
-step(300);
-assert(transforms.get("lighthouse_beam").scale[0] < 0.01, "아침에는 등대 빔 숨김");
-tap("t");
-step(300);
-assert(transforms.get("lighthouse_beam").scale[0] > 0.9 && -transforms.get("sun_main").rotation_euler_deg[0] >= 3.49,
-    "해질녘: 빔 점등 + 태양 고도 >= 3.5°");
+{
+    const tod = modules["scripts/time_of_day.ts"];
+    const { sunAt, clockForHour, KEYS, DAY_LENGTH_SEC } = tod;
+    // 순수 함수: 주기 전체를 1초 간격으로 훑어 연속성·밤 비율 확인
+    let maxStep = 0, dark = 0, minElev = 90, prev = sunAt(0);
+    for (let c = 1; c <= DAY_LENGTH_SEC; c++) {
+        const s = sunAt(c);
+        maxStep = Math.max(maxStep, Math.abs(s.elev - prev.elev), Math.abs(((s.bearing - prev.bearing + 540) % 360) - 180));
+        if (s.elev < -1) dark++;
+        minElev = Math.min(minElev, s.elev);
+        prev = s;
+    }
+    assert(maxStep <= 1.2, `태양은 초당 1.2° 이하로 연속 이동 (최대 ${maxStep.toFixed(2)}°/s, 주기 끝-처음 이음 포함)`);
+    assert(dark / DAY_LENGTH_SEC >= 0.08 && dark / DAY_LENGTH_SEC <= 0.2 && minElev >= -12,
+        `밤(태양 -1° 미만)은 주기의 8~20%, 최저 -12° (${((100 * dark) / DAY_LENGTH_SEC).toFixed(1)}%, ${minElev}°)`);
+    assert([0, 5.5, 8.5, 13, 18.25, 23].every((h) => Math.abs(((sunAt(clockForHour(h)).hour - h + 36) % 24) - 12) < 1e-6), "시각 <-> 주기 시각 왕복");
+    assert(pp.min_ev === tod.NIGHT_MIN_EV, `밤 밝기: 자동 노출 측광 하한 min_ev = ${pp.min_ev}`);
+    assert(sunAt(clockForHour(12.5)).dusk === 0 && sunAt(clockForHour(18.5)).dusk === 1 && sunAt(clockForHour(22)).dusk === 1, "dusk: 한낮 0, 블루아워·밤 1");
+
+    const st = () => [...globalThis.__jejuTimeOfDayStates.values()][0];
+    const sunRot = () => transforms.get("sun_main").rotation_euler_deg.slice();
+    const rotDiff = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(((a[1] - b[1] + 540) % 360) - 180));
+    // 입력 없이 시간이 흐른다
+    const r0 = sunRot(), c0 = st().clock;
+    step(600);
+    assert(Math.abs(st().clock - c0 - 10) < 0.01 && rotDiff(sunRot(), r0) > 0.01 && rotDiff(sunRot(), r0) < 5, "입력 없이 10초에 태양이 조금 움직임");
+    // 포토 모드에서는 멈춘다
+    tap("p");
+    const r1 = sunRot(), c1 = st().clock;
+    step(300);
+    assert(st().clock === c1 && rotDiff(sunRot(), r1) < 1e-9, "포토 모드 중 시간 정지");
+    tap("p");
+    assert(!G().photoMode, "포토 모드 종료");
+    // 자연 경과로 노을에 들어서면 알림 + 등대 빔
+    st().clock = clockForHour(18.0) - 3;
+    const ev = logs.length;
+    step(600);
+    assert(logs.slice(ev).some((m) => m.includes("[시간대] 제주 노을")) && transforms.get("lighthouse_beam").scale[0] > 0.5,
+        "시간이 흘러 노을 도달: 알림 + 등대 빔 점등");
+    // T: 다음 키로 건너뛰고 4초 보간 후 키 값에 도달
+    const tapUntil = (name) => {
+        for (let i = 0; i < KEYS.length; i++) {
+            tap("t");
+            step(300);
+            if (KEYS[st().key].name === name) return true;
+        }
+        return false;
+    };
+    assert(tapUntil("상쾌한 아침") && transforms.get("lighthouse_beam").scale[0] < 0.01 && Math.abs(G().dusk) < 1e-6, "T -> 아침: 등대 빔 숨김");
+    assert(tapUntil("해질녘 블루아워") && transforms.get("lighthouse_beam").scale[0] > 0.9 && -sunRot()[0] > 0,
+        "T -> 블루아워: 빔 점등 + 태양은 아직 지평선 위");
+    tap("t");
+    step(300);
+    assert(KEYS[st().key].name === "달밤" && G().dusk === 1 && -sunRot()[0] < -11, "T -> 달밤: 태양 지평선 아래, 빔 유지");
+    tapUntil("상쾌한 아침");
+}
 
 /** 엔진의 핫 리로드: 모든 모듈을 새 인스턴스로 불러와 onHotReload 호출. */
 async function hotReload() {
@@ -505,6 +549,7 @@ console.log("[핫 리로드]");
 {
     const camBefore = transforms.get("main_camera").position.slice();
     const boatBefore = transforms.get("boat_1").position[1];
+    const sunBefore = transforms.get("sun_main").rotation_euler_deg.slice();
     await hotReload();
     step(60);
     const cam = transforms.get("main_camera").position;
@@ -514,6 +559,8 @@ console.log("[핫 리로드]");
     assert(Math.hypot(cam[0] - camBefore[0], cam[2] - camBefore[2]) < 1.0 && Math.abs(cam[1] - camBefore[1]) < 1.0,
         "핫 리로드 후 카메라 점프 없음");
     assert(G().stone.level === 7 && G().beacons.every(Boolean), "핫 리로드 후 돌탑·봉수대 진행도 유지");
+    const sunAfter = transforms.get("sun_main").rotation_euler_deg;
+    assert(Math.abs(sunAfter[0] - sunBefore[0]) < 1 && Math.abs(((sunAfter[1] - sunBefore[1] + 540) % 360) - 180) < 1, "핫 리로드 후 시각 보존(태양 점프 없음)");
 }
 
 // 8) game_state 버전 마이그레이션
@@ -831,6 +878,7 @@ console.log("[설정 메뉴]");
     tap("o");
     step(2);
     assert(!G().settingsOpen && !ui.trees.has("settings"), "O 로 설정 메뉴 닫힘");
+    settings.clear();
     settings.clear();
 }
 

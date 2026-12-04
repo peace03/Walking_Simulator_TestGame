@@ -2577,7 +2577,7 @@
               "normal": "../assets/terrain/layers/L6_cliff_normal.jpg",
               "orm": "../assets/terrain/layers/L6_cliff_orm.jpg",
               "height": "../assets/terrain/layers/L6_cliff_height.png",
-              "tiling_m": 6.0
+              "tiling_m": 2.0
             },
             {
               "albedo": "../assets/terrain/layers/L7_shore_gravel_albedo.jpg",
@@ -2590,6 +2590,8 @@
           "cliff_layer": 6,
           "macro_albedo": "../assets/terrain/macro_albedo.png",
           "macro_tint_strength": 1.0,
+          "macro_normal": "../assets/textures/terrain_normal.png",
+          "steep_detail_tiling_m": 16.0,
           "holes": [
             {
               "min": [

@@ -42,12 +42,14 @@ NW, NH = int(round((X1 - X0) / SP)) + 1, int(round((Z1 - Z0) / SP)) + 1  # 3401 
 LAYER_RES = 2048
 TILING_M = 2.0  # 2048 px / 2 m = 1024 px/m (엔진 경고 기준 충족)
 CLIFF_LAYER = 6
-# 절벽(L6) 트라이플래너만 6m 반복: 2m 면 분화구·해안 절벽 벽면이 cm 단위 결만 남아 매끈해 보인다(out/fix_bundle3/REPORT.md).
-# 341 px/m 라 엔진이 "below 1024 px/m" 경고를 한 줄 낸다. 근접 2m 에서도 720p 화면 밀도(약 310 px/m)보다 높다.
-CLIFF_TILING_M = 6.0
+# 절벽·분화구 벽 굴곡(out/apply_9b59af0/REPORT.md): 엔진 매크로 노말 + 급경사 디테일. 절벽 레이어(L6)는 다른 레이어와 같은 2m.
+# 매크로 노말은 전환 전 메시 지형이 쓰던 전체 베이크(generate_jeju_world.bake_region("terrain"), 같은 범위·규약) 그대로다.
+# macro_bake 의 저주파 노말보다 진폭이 약 2.8배라 협재 밖 해안의 물속 포말 줄무늬도 돌아온다.
+MACRO_NORMAL = "../assets/textures/terrain_normal.png"
+STEEP_DETAIL_TILING_M = 16.0  # 절벽 레이어 노말을 16m 로 절벽 경사에 한 번 더 얹음(엔진 권장: 레이어 타일링의 약 8배)
 # 근경 매크로 틴트: 레이어 결 x (매크로 / 레이어 평균색). 옛 메시 지형의 매크로 알베도에 있던 성산 층리, 절벽 암색 얼룩,
 # 해안 포말 띠(협재 밖)를 근경에서도 보이게 한다. 0 이면 40~120m 안쪽이 레이어 평균색 하나로 매끈해진다.
-MACRO_TINT = 1.0
+MACRO_TINT = 1.0  # 매크로 노말을 쓰는 지금도 필요: 0 이면 절벽이 레이어 원색(주황 갈색)이 되고 성산 층리가 사라진다(apply_9b59af0 §1)
 # L0 잔디 거칠기 평균. 지형 셰이더가 원경(detail_fade 40~120m)에서 거칠기를 0.85 로 고정하므로 근경 L0 도 0.85 로 맞춘다.
 # 0.69 그대로면 근경 잔디가 하늘을 더 반사해 협재 히어로 패치(0.93)와 직선 색 경계가 생긴다(out/hero_boundary/REPORT.md).
 L0_ROUGHNESS = 0.85
@@ -322,8 +324,9 @@ def write_terrain_json(hm):
                 splatmaps=[rel + "splat0.png", rel + "splat1.png"],
                 layers=[dict(albedo=f"{rel}layers/L{k}_{n}_albedo.jpg", normal=f"{rel}layers/L{k}_{n}_normal.jpg",
                              orm=f"{rel}layers/L{k}_{n}_orm.jpg", height=f"{rel}layers/L{k}_{n}_height.png",
-                             tiling_m=CLIFF_TILING_M if k == CLIFF_LAYER else TILING_M) for k, (n, *_r) in enumerate(LAYERS)],
-                cliff_layer=CLIFF_LAYER, macro_albedo=rel + "macro_albedo.png", macro_tint_strength=MACRO_TINT)
+                             tiling_m=TILING_M) for k, (n, *_r) in enumerate(LAYERS)],
+                cliff_layer=CLIFF_LAYER, macro_albedo=rel + "macro_albedo.png", macro_tint_strength=MACRO_TINT,
+                macro_normal=MACRO_NORMAL, steep_detail_tiling_m=STEEP_DETAIL_TILING_M)
     doc = {"_note": "씬 Terrain 컴포넌트 값. Transform 은 position [X0, 0, Z0], 회전 없음, 스케일 1.",
            "transform_position": [X0, 0.0, Z0], "Terrain": comp}
     (OUT / "terrain.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

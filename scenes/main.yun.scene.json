@@ -196,10 +196,10 @@
           "sea_level_y": 0.0,
           "wave_mode": "gerstner",
           "shore_foam_intensity": 0.0,
-          "reflection_mode": "ibl",
-          "caustics_intensity": 0.0,
-          "wet_darken": 0.0,
-          "wet_roughness_drop": 0.0
+          "reflection_mode": "ssr",
+          "caustics_intensity": 1.0,
+          "wet_darken": 0.5,
+          "wet_roughness_drop": 0.7
         }
       }
     },

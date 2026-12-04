@@ -1073,8 +1073,9 @@ def build_scene(L: Layout):
         "WaterSurface": {"sea_level_y": SEA_LEVEL, "wave_mode": "gerstner",
                          # 지형 텍스처에 해안 포말이 구워져 있어 엔진 해안 포말을 겹치면 진주 해변에 직선 경계가 생긴다
                          "shore_foam_intensity": 0.0,
-                         "reflection_mode": "ibl", "caustics_intensity": 0.0,
-                         "wet_darken": 0.0, "wet_roughness_drop": 0.0}}})
+                         # ECR-G06: SSR 반사(가장 쌈), 얕은 물 코스틱, 해안 젖음 띠
+                         "reflection_mode": "ssr", "caustics_intensity": 1.0,
+                         "wet_darken": 0.5, "wet_roughness_drop": 0.7}}})
     ents.append({"id": "baengnokdam_lake", "name": "BaengnokdamLake", "tags": ["static", "water"], "components": {
         "Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_ocean.gltf", cast=False)}})
     ents.append({"id": "jeju_environment", "name": "JejuEnvironment", "tags": ["static", "instanced"],

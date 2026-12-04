@@ -42,6 +42,9 @@ NW, NH = int(round((X1 - X0) / SP)) + 1, int(round((Z1 - Z0) / SP)) + 1  # 3401 
 LAYER_RES = 2048
 TILING_M = 2.0  # 2048 px / 2 m = 1024 px/m (엔진 경고 기준 충족)
 CLIFF_LAYER = 6
+# L0 잔디 거칠기 평균. 지형 셰이더가 원경(detail_fade 40~120m)에서 거칠기를 0.85 로 고정하므로 근경 L0 도 0.85 로 맞춘다.
+# 0.69 그대로면 근경 잔디가 하늘을 더 반사해 협재 히어로 패치(0.93)와 직선 색 경계가 생긴다(out/hero_boundary/REPORT.md).
+L0_ROUGHNESS = 0.85
 
 # 슬롯: (이름, Poly Haven id, 색 기준: 'hero' = 히어로 알베도, 'macro' = 매크로 알베도)
 # 원본 2k JPG 파일명과 md5 는 api.polyhaven.com/files/<id> (2026-12-04 조회) 값.
@@ -280,6 +283,10 @@ def make_layers(targets):
         disp = np.asarray(Image.open(d / files["disp"][0]).convert("L"), np.float32)
         assert alb.shape[:2] == arm.shape[:2] == nor.shape[:2] == disp.shape == (LAYER_RES, LAYER_RES), pid
         ao = arm[..., 0].astype(np.float32) / 255.0
+        if k == 0:  # 거칠기 패턴은 두고 평균만 L0_ROUGHNESS 로 옮긴다 (AO·금속도 그대로)
+            g = arm[..., 1].astype(np.float64)
+            arm = arm.copy()
+            arm[..., 1] = np.clip(np.round(g - g.mean() + L0_ROUGHNESS * 255), 0, 255).astype(np.uint8)
         alb = flatten(alb)
         eff = (alb * (0.5 + 0.5 * ao)[..., None]).reshape(-1, 3).mean(0)
         tgt = np.array(targets[k][ref] or targets[k]["macro"], np.float32)
@@ -294,7 +301,8 @@ def make_layers(targets):
         # 실제 저장된(양자화된) 결과로 평균 색 다시 측정
         a2 = load_lin(f"{prefix}_albedo.jpg")
         got = (a2 * (0.5 + 0.5 * ao)[..., None]).reshape(-1, 3).mean(0)
-        stats.append(dict(slot=k, name=name, source=pid, color_ref=ref, layer_mean_lin=got.tolist(),
+        rough = float(np.asarray(Image.open(f"{prefix}_orm.jpg").convert("RGB"))[..., 1].mean() / 255)
+        stats.append(dict(slot=k, name=name, source=pid, color_ref=ref, layer_mean_lin=got.tolist(), roughness_mean=rough,
                           de_vs_ref=de76(got, tgt),
                           de_vs_hero=de76(got, targets[k]["hero"]) if targets[k]["hero"] else None,
                           de_vs_macro=de76(got, targets[k]["macro"]) if targets[k]["macro"] else None))
@@ -375,7 +383,8 @@ def main():
     targets = layer_targets(); print("targets", flush=True)
     stats = make_layers(targets)
     for st in stats:
-        print(f"L{st['slot']} {st['name']}: ΔE ref={st['de_vs_ref']:.2f} hero={st['de_vs_hero']} macro={st['de_vs_macro']}")
+        print(f"L{st['slot']} {st['name']}: ΔE ref={st['de_vs_ref']:.2f} hero={st['de_vs_hero']} macro={st['de_vs_macro']} "
+              f"rough={st['roughness_mean']:.3f}")
     write_terrain_json(hm)
     if a.sheets:
         make_sheets(q, stats, targets); print("sheets ->", SHEETS)

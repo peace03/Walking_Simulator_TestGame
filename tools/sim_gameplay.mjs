@@ -481,17 +481,19 @@ console.log("[시간대]");
     const tod = modules["scripts/time_of_day.ts"];
     const { sunAt, clockForHour, KEYS, DAY_LENGTH_SEC } = tod;
     // 순수 함수: 주기 전체를 1초 간격으로 훑어 연속성·밤 비율 확인
-    let maxStep = 0, dark = 0, minElev = 90, prev = sunAt(0);
+    let maxStep = 0, dark = 0, dead = 0, minElev = 90, prev = sunAt(0);
     for (let c = 1; c <= DAY_LENGTH_SEC; c++) {
         const s = sunAt(c);
         maxStep = Math.max(maxStep, Math.abs(s.elev - prev.elev), Math.abs(((s.bearing - prev.bearing + 540) % 360) - 180));
         if (s.elev < -1) dark++;
+        if (s.elev < -2 && s.elev > -8) dead++;
         minElev = Math.min(minElev, s.elev);
         prev = s;
     }
     assert(maxStep <= 1.2, `태양은 초당 1.2° 이하로 연속 이동 (최대 ${maxStep.toFixed(2)}°/s, 주기 끝-처음 이음 포함)`);
     assert(dark / DAY_LENGTH_SEC >= 0.08 && dark / DAY_LENGTH_SEC <= 0.2 && minElev >= -12,
         `밤(태양 -1° 미만)은 주기의 8~20%, 최저 -12° (${((100 * dark) / DAY_LENGTH_SEC).toFixed(1)}%, ${minElev}°)`);
+    assert(dead <= 30, `해·달 빛이 모두 약한 -2°~-8° 띠는 하루 30초 이하 (${dead}초)`);
     assert([0, 5.5, 8.5, 13, 18.25, 23].every((h) => Math.abs(((sunAt(clockForHour(h)).hour - h + 36) % 24) - 12) < 1e-6), "시각 <-> 주기 시각 왕복");
     assert(pp.min_ev === tod.NIGHT_MIN_EV, `밤 밝기: 자동 노출 측광 하한 min_ev = ${pp.min_ev}`);
     assert(sunAt(clockForHour(12.5)).dusk === 0 && sunAt(clockForHour(18.5)).dusk === 1 && sunAt(clockForHour(22)).dusk === 1, "dusk: 한낮 0, 블루아워·밤 1");
@@ -528,9 +530,7 @@ console.log("[시간대]");
     assert(tapUntil("상쾌한 아침") && transforms.get("lighthouse_beam").scale[0] < 0.01 && Math.abs(G().dusk) < 1e-6, "T -> 아침: 등대 빔 숨김");
     assert(tapUntil("해질녘 블루아워") && transforms.get("lighthouse_beam").scale[0] > 0.9 && -sunRot()[0] > 0,
         "T -> 블루아워: 빔 점등 + 태양은 아직 지평선 위");
-    tap("t");
-    step(300);
-    assert(KEYS[st().key].name === "달밤" && G().dusk === 1 && -sunRot()[0] < -11, "T -> 달밤: 태양 지평선 아래, 빔 유지");
+    assert(tapUntil("달밤") && G().dusk === 1 && -sunRot()[0] < -11, "T -> 달밤: 태양 지평선 아래, 빔 유지");
     tapUntil("상쾌한 아침");
 }
 

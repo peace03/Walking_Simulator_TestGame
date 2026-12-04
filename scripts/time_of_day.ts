@@ -16,7 +16,8 @@ export const NIGHT_MIN_EV = -6.5;
 /** 등장하는 키 시각. sec = 다음 키까지의 상대 길이(합계가 DAY_LENGTH_SEC 로 정규화된다).
  *  - 밤(태양 -12°)은 엔진이 달빛(태양 반대 방향, moon_intensity)으로 넘기는 구간이라 짧게(약 15%) 둔다.
  *  - 고도 3.5° 미만은 셰도맵이 지형에 길게 늘어지므로 일출·블루아워 키를 3.5° 로 두고 그 아래는 빨리 지나간다.
- *  - 태양 -1°~-4° 는 해·달 직사광이 모두 0 인 구간이다(엔진 atmo_cpu.cpp). 새벽·저녁 전환에서 몇 초만 머문다. */
+ *  - 태양 -1°~-4° 는 해·달 직사광이 모두 0 이고(엔진 atmo_cpu.cpp) -8° 까지도 달빛이 약해 지면이 검게 꺼진다.
+ *    그래서 황혼·여명(-1.5°, 노을빛이 남은 하늘)에서 달밤(-12°)까지는 약 10초에 지나간다. */
 interface Key {
     name: string;
     hour: number;
@@ -26,14 +27,16 @@ interface Key {
     sec: number;     // 다음 키까지 상대 길이
 }
 export const KEYS: Key[] = [
-    { name: "새벽", hour: 5.0, bearing: 40, elev: -12, dusk: 1, sec: 30 },
+    { name: "새벽", hour: 4.8, bearing: 45, elev: -12, dusk: 1, sec: 9 },
+    { name: "여명", hour: 5.3, bearing: 55, elev: -1.5, dusk: 0.9, sec: 25 },
     { name: "일출", hour: 6.0, bearing: 72, elev: 3.5, dusk: 0.6, sec: 120 },
     { name: "상쾌한 아침", hour: 8.5, bearing: 105, elev: 30, dusk: 0, sec: 240 },
     { name: "한낮", hour: 12.5, bearing: 175, elev: 48, dusk: 0, sec: 240 },
     { name: "황금빛 오후", hour: 15.5, bearing: 205, elev: 24, dusk: 0, sec: 240 },
     { name: "제주 노을", hour: 18.0, bearing: 252, elev: 5.5, dusk: 0.75, sec: 75 },
-    { name: "해질녘 블루아워", hour: 18.5, bearing: 280, elev: 3.5, dusk: 1, sec: 45 },
-    { name: "달밤", hour: 20.0, bearing: 320, elev: -12, dusk: 1, sec: 90 },
+    { name: "해질녘 블루아워", hour: 18.5, bearing: 280, elev: 3.5, dusk: 1, sec: 35 },
+    { name: "황혼", hour: 19.0, bearing: 295, elev: -1.5, dusk: 1, sec: 9 },
+    { name: "달밤", hour: 19.5, bearing: 305, elev: -12, dusk: 1, sec: 95 },
 ];
 
 const SEC_SUM = KEYS.reduce((a, k) => a + k.sec, 0);

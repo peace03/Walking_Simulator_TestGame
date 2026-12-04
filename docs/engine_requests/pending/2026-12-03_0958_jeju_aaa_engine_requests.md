@@ -40,7 +40,7 @@
 | **ECR-07** | UI / HUD | **P2 (기능)** | `yunreal_player` 경량 런타임 HUD / 텍스트 오버레이 API | 완료 |
 | **ECR-08** | 스크립팅 | **P2 (개선)** | TypeScript 핫 리로드 시 import된 공용 모듈 변경도 함께 감시 | 완료 |
 | **ECR-09** | 애셋 로더 | **P2 (개선)** | `fastgltf` 로더의 GLB 임베디드 이미지(`sources::BufferView`) 지원 | 완료 |
-| **ECR-10** | 렌더링(톤매핑) | **P2 (품질)** | AgX 톤매퍼 하이라이트 압축 완화 / 룩 프리셋(Punchy) 노출 | 구현(게임 look=1 미적용) |
+| **ECR-10** | 렌더링(톤매핑) | **P2 (품질)** | AgX 톤매퍼 하이라이트 압축 완화 / 룩 프리셋(Punchy) 노출 | 완료(look=1 수락 기준 충족, 게임 적용 여부는 오너 결정) |
 
 > ECR-06, ECR-07은 Part 3의 ECR-U02, ECR-U01로 확장됩니다. ECR-04, ECR-05는 Part 2의 ECR-G01·G02·G03·G04로 확장됩니다. Part 1을 먼저 처리하면 Part 2·3의 기반이 됩니다.
 
@@ -144,16 +144,16 @@
 
 | ID | 영역 | 우선순위 | 요약 | 상태 |
 | :--- | :--- | :---: | :--- | :---: |
-| **ECR-G01** | 지형 | P1 | Clipmap/Tessellation 지형 + Height-Blend 스플랫 + Triplanar 절벽 | 구현(게임 실행 확인 전) |
-| **ECR-G02** | 지형 텍스처 | P1 | Virtual Texturing(SVT) 또는 Detail Tiling | 구현(게임 실행 확인 전) |
-| **ECR-G03** | 식생 | P1 | GPU Driven Foliage Instancing + LOD/Impostor | 구현(게임 실행 확인 전) |
-| **ECR-G04** | 식생 셰이딩 | P1 | 바람 애니메이션 + Alpha-to-Coverage + Foliage Translucency | 구현(게임 실행 확인 전) |
-| **ECR-G05** | 수면 | P1 | Gerstner/FFT 파도 + Beer-Lambert + 해안 포말 | 구현(게임 실행 확인 전) |
-| **ECR-G06** | 수면 반사·코스틱스 | P2 | Planar/SSR/RT 반사 + 수중 Caustics + 젖은 해안선 | 구현(게임 실행 확인 전, RT에 화면 밖 지형 미반영) |
-| **ECR-G07** | 대기·구름·시간대 | P1 | Volumetric Clouds + 동적 IBL/Sky-SH + Height Fog + Aerial Perspective LUT | 구현(게임 실행 확인 전) |
-| **ECR-G08** | 카메라·포스트 | P1 | Bokeh DoF, Motion Blur, 3D LUT, Auto-Exposure, Lens FX | 구현(게임 실행 확인 전) |
-| **ECR-G09** | 오픈월드 스트리밍·디테일 | P2 | World Partition, HLOD, Decal, Contact Shadow, Material Layering | 구현(게임 실행 확인 전, HLOD 오프라인 베이커 포함) |
-| **ECR-G10** | 오디오 리얼리즘 | P2 | 리버브 존, 도플러/오클루전, 다중 레이어 환경음 믹서 | 구현(게임 실행 확인 전) |
+| **ECR-G01** | 지형 | P1 | Clipmap/Tessellation 지형 + Height-Blend 스플랫 + Triplanar 절벽 | 구현(게임 부분 확인) |
+| **ECR-G02** | 지형 텍스처 | P1 | Virtual Texturing(SVT) 또는 Detail Tiling | 완료(히치 2ms는 측정 해상도 한계 내) |
+| **ECR-G03** | 식생 | P1 | GPU Driven Foliage Instancing + LOD/Impostor | 구현(게임 부분 확인) |
+| **ECR-G04** | 식생 셰이딩 | P1 | 바람 애니메이션 + Alpha-to-Coverage + Foliage Translucency | 구현(바람 0 즉시 정지 결함 수정 중) |
+| **ECR-G05** | 수면 | P1 | Gerstner/FFT 파도 + Beer-Lambert + 해안 포말 | 구현(게임 부분 확인) |
+| **ECR-G06** | 수면 반사·코스틱스 | P2 | Planar/SSR/RT 반사 + 수중 Caustics + 젖은 해안선 | 완료(release 23ed0de 게임 확인) |
+| **ECR-G07** | 대기·구름·시간대 | P1 | Volumetric Clouds + 동적 IBL/Sky-SH + Height Fog + Aerial Perspective LUT | 완료(release 23ed0de 게임 확인) |
+| **ECR-G08** | 카메라·포스트 | P1 | Bokeh DoF, Motion Blur, 3D LUT, Auto-Exposure, Lens FX | 구현(게임 부분 확인, 헤드리스 모션 블러 무효 수정 중) |
+| **ECR-G09** | 오픈월드 스트리밍·디테일 | P2 | World Partition, HLOD, Decal, Contact Shadow, Material Layering | 구현(셀 로드 정지 결함 수정 중) |
+| **ECR-G10** | 오디오 리얼리즘 | P2 | 리버브 존, 도플러/오클루전, 다중 레이어 환경음 믹서 | 구현(스모크 확인, 청취 확인 전) |
 
 ## 상세
 
@@ -233,14 +233,14 @@
 
 | ID | 영역 | 우선순위 | 요약 | 상태 |
 | :--- | :--- | :---: | :--- | :---: |
-| **ECR-U01** | UI/HUD | P1 | 선언적 UI 프레임워크(앵커, SDF 폰트, 월드 프롬프트, 나침반/미니맵, 토스트) | 구현(게임 실행 확인 전) |
-| **ECR-U02** | 카메라·입력 | P1 | Relative Mouse, 게임패드, Input Action 리바인딩 | 구현(실기 패드 확인 전) |
-| **ECR-U03** | 카메라 게임필 | P2 | Spring-Arm, Head-Bob, FOV 킥, 스플라인 카메라 트랙 | 구현(게임 실행 확인 전) |
+| **ECR-U01** | UI/HUD | P1 | 선언적 UI 프레임워크(앵커, SDF 폰트, 월드 프롬프트, 나침반/미니맵, 토스트) | 완료(UI 패스 시간 미측정) |
+| **ECR-U02** | 카메라·입력 | P1 | Relative Mouse, 게임패드, Input Action 리바인딩 | 구현(키보드 리바인딩 게임 확인, 실기 패드 확인 전) |
+| **ECR-U03** | 카메라 게임필 | P2 | Spring-Arm, Head-Bob, FOV 킥, 스플라인 카메라 트랙 | 완료(스프링암 충돌 미확인) |
 | **ECR-U04** | 물리·캐릭터 | P1 | CharacterVirtual 컨트롤러, 지형/메시 콜라이더 자동 생성 | 완료 |
 | **ECR-U05** | 쿼리·하이라이트 | P1 | `ctx.raycast`, `ctx.overlapSphere`, Outline/Rim Highlight | 완료 |
-| **ECR-U06** | 포토 모드 | P2 | TimeScale=0 자유 카메라, DoF/노출/필터, `ctx.captureScreenshot` | 구현(게임 실행 확인 전) |
+| **ECR-U06** | 포토 모드 | P2 | TimeScale=0 자유 카메라, DoF/노출/필터, `ctx.captureScreenshot` | 완료(release 23ed0de 게임 확인) |
 | **ECR-U07** | 세이브/설정 | P2 | 세이브 슬롯, 설정 영속화 | 완료 |
-| **ECR-U08** | 접근성·마감 | P2 | 로딩 화면·비동기 스트리밍, 전체화면 전환, 프레임 페이싱, 색약·자막·멀미 완화 | 구현(게임 실행 확인 전) |
+| **ECR-U08** | 접근성·마감 | P2 | 로딩 화면·비동기 스트리밍, 전체화면 전환, 프레임 페이싱, 색약·자막·멀미 완화 | 완료(전체 화면 exclusive 제외) |
 
 > 위 ID 번호는 요청 항목 순서와 별개로 구현 단위로 분할한 것입니다. 포토 모드·접근성 세부는 U06, U08에 모읍니다.
 

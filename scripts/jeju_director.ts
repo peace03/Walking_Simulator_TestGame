@@ -88,7 +88,8 @@ function updateSettingsMenu(ctx: ScriptContext<DirectorProps>, st: DirectorState
         if (!keyPressed(ctx, st, String(i + 1)) || !g.settingsOpen) return;
         const next = it.values[(settingIndex(ctx, it) + 1) % it.values.length];
         if (it.key === "accessibility.color_filter") ctx.settings.set("accessibility.color_filter_mode", "correct");
-        if (it.key === "video.max_fps" && next !== 0) ctx.settings.set("video.vsync", false);
+        // FPS 제한은 vsync 를 꺼야 적용된다. '제한 없음'으로 돌아오면 엔진 기본(vsync 켬)으로 되돌린다.
+        if (it.key === "video.max_fps") ctx.settings.set("video.vsync", next === 0);
         if (!ctx.settings.set(it.key, next)) ctx.log(`[설정] ${it.key} 저장 실패`);
         changed = true;
     });
@@ -123,6 +124,8 @@ function nearestInteract(): { id: string; label: string; pos: [number, number, n
     return best ? { id: best.id, label: best.label, pos: best.pos } : null;
 }
 
+const HUD_IDS = ["hud", "hud_compass", "hud_help", "hud_prompt"];
+
 /** ECR-U01 HUD: 지역·진행도, 나침반(6개 지역), 상호작용 프롬프트, 조작 안내. 포토 모드에서는 숨긴다. */
 function drawHud(ctx: ScriptContext<DirectorProps>, st: DirectorState): void {
     const g = game();
@@ -132,21 +135,21 @@ function drawHud(ctx: ScriptContext<DirectorProps>, st: DirectorState): void {
     if (key === st.hudKey) return;
     st.hudKey = key;
     if (g.photoMode) {
-        ctx.ui.remove("hud");
+        for (const id of HUD_IDS) ctx.ui.remove(id);
         return;
     }
-    const children: UiNode[] = [
-        { type: "stack", anchor: [0, 0], offset: [28, 24], gap: 4, padding: 12, background: PANEL, cornerRadius: 8,
-          children: [{ type: "text", text: region, fontSize: 30, color: WHITE },
-                     { type: "text", text: progress(), fontSize: 22, color: [1, 0.93, 0.75, 1] }] },
-        { type: "compass", anchor: [0.5, 0], offset: [0, 20], size: [640, 44],
-          markers: g.regions.map((r, i) => ({ worldPos: [r.x, jejuHeight(r.x, r.z), r.z], label: `${i + 1} ${r.name.split(" ")[0]}`,
-                                              color: i === st.region ? [1, 0.75, 0.2, 1] : [1, 1, 1, 0.85] })) },
-        { type: "text", anchor: [0, 1], offset: [28, -24], fontSize: 20, color: [1, 1, 1, 0.85], background: PANEL, padding: 8,
-          cornerRadius: 6, text: "WASD 이동 · Shift 달리기 · Space 점프 · F 상호작용 · P 포토 · 1~6 이동 · G 투어 · T 시간대 · O 설정" },
-    ];
-    if (near) children.push({ type: "worldPrompt", worldPos: [near.pos[0], near.pos[1] + 1.2, near.pos[2]], text: `[F] ${near.label}`, fontSize: 26 });
-    ctx.ui.draw("hud", { type: "panel", anchor: [0, 0], size: [1920, 1080], children });
+    // 요소마다 따로 그린다. 루트는 화면에 붙지만, 화면 크기 패널 하나에 담으면 그 패널이 ui.scale 배로 커져
+    // 125%·150% 에서 아래 안내가 화면 밖으로 나가고 나침반이 치우친다.
+    ctx.ui.draw("hud", { type: "stack", anchor: [0, 0], offset: [28, 24], gap: 4, padding: 12, background: PANEL, cornerRadius: 8,
+                         children: [{ type: "text", text: region, fontSize: 30, color: WHITE },
+                                    { type: "text", text: progress(), fontSize: 22, color: [1, 0.93, 0.75, 1] }] });
+    ctx.ui.draw("hud_compass", { type: "compass", anchor: [0.5, 0], offset: [0, 20], size: [640, 44],
+        markers: g.regions.map((r, i) => ({ worldPos: [r.x, jejuHeight(r.x, r.z), r.z], label: `${i + 1} ${r.name.split(" ")[0]}`,
+                                            color: i === st.region ? [1, 0.75, 0.2, 1] : [1, 1, 1, 0.85] })) });
+    ctx.ui.draw("hud_help", { type: "text", anchor: [0, 1], offset: [28, -24], fontSize: 20, color: [1, 1, 1, 0.85], background: PANEL,
+        padding: 8, cornerRadius: 6, text: "WASD 이동 · Shift 달리기 · Space 점프 · F 상호작용 · P 포토 · 1~6 이동 · G 투어 · T 시간대 · O 설정" });
+    if (near) ctx.ui.draw("hud_prompt", { type: "worldPrompt", worldPos: [near.pos[0], near.pos[1] + 1.2, near.pos[2]], text: `[F] ${near.label}`, fontSize: 26 });
+    else ctx.ui.remove("hud_prompt");
 }
 
 export function onInit(ctx: ScriptContext<DirectorProps>, props: DirectorProps): void {
@@ -213,4 +216,7 @@ export function onHotReload(ctx: ScriptContext<DirectorProps>, props: DirectorPr
 
 export function onDestroy(ctx: ScriptContext<DirectorProps>): void {
     states.delete(ctx.entityId);
+    // 메뉴가 열린 채 소멸하면 보이지 않는 메뉴가 1~6 빠른 이동을 막는다.
+    game().settingsOpen = false;
+    for (const id of [...HUD_IDS, "settings"]) ctx.ui.remove(id);
 }

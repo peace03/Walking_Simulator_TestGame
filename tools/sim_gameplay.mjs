@@ -842,7 +842,10 @@ console.log("[충돌]");
 console.log("[HUD]");
 {
     const hud = JSON.stringify(ui.trees.get("hud") ?? {});
-    assert(!G().photoMode && hud.includes("compass") && hud.includes("감귤 12/12"), "HUD 트리: 나침반·진행도 표시 (ECR-U01)");
+    assert(!G().photoMode && ui.trees.get("hud_compass")?.type === "compass" && hud.includes("감귤 12/12"), "HUD 트리: 나침반·진행도 표시 (ECR-U01)");
+    const roots = ["hud", "hud_compass", "hud_help"].map((id) => ui.trees.get(id));
+    assert(roots.every((t) => t && t.type !== "panel" && !t.size?.some((v) => v >= 1000)) && roots[2].anchor[1] === 1,
+        "HUD 요소는 각자 화면에 붙는 루트 (UI 크기 125%·150% 에도 화면 기준 배치, D1)");
     assert(ui.toasts.some((t) => t.includes("섬의 숨결")), `announce 가 토스트로 표시됨 (${ui.toasts.length}건)`);
     tap("p");
     step(2);
@@ -879,6 +882,18 @@ console.log("[설정 메뉴]");
     step(2);
     assert(!G().settingsOpen && !ui.trees.has("settings"), "O 로 설정 메뉴 닫힘");
     settings.clear();
+    // D2: FPS 를 한 바퀴(60 -> 30 -> 제한 없음) 돌리면 vsync 도 기본(켬)으로 돌아온다
+    tap("o");
+    tap("7");
+    assert(settings.get("video.max_fps") === 60 && settings.get("video.vsync") === false, "FPS 60: vsync 끔");
+    tap("7");
+    tap("7");
+    assert(settings.get("video.max_fps") === 0 && settings.get("video.vsync") === true, "FPS 제한 없음으로 돌아오면 vsync 다시 켬 (D2)");
+    // D3: 메뉴가 열린 채 디렉터가 소멸하면 settingsOpen·UI 정리
+    assert(G().settingsOpen === true, "메뉴 열린 상태");
+    const dir = scripted.find((x) => x.path === "scripts/jeju_director.ts");
+    dir.mod.onDestroy(dir.ctx);
+    assert(!G().settingsOpen && !ui.trees.has("settings") && !ui.trees.has("hud"), "디렉터 소멸 시 settingsOpen·메뉴·HUD 정리 (D3)");
     settings.clear();
 }
 

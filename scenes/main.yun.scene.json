@@ -116,7 +116,11 @@
           "mie_anisotropy": 0.8,
           "planet_radius_km": 6360.0,
           "atmosphere_height_km": 60.0,
-          "ozone_density": 1.0
+          "ozone_density": 1.0,
+          "dynamic_sky": true,
+          "cloud_enabled": true,
+          "cloud_coverage": 0.3,
+          "cloud_shadow_strength": 0.3
         },
         "PostProcessVolume": {
           "bloom_enabled": true,

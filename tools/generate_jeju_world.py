@@ -1058,7 +1058,13 @@ def build_scene(L: Layout):
     ents.append({"id": "sky_env", "name": "SkyEnvironment", "tags": ["environment", "postfx"], "components": {
         "SkyAtmosphere": {"sun_intensity": 22.0, "rayleigh_scattering": [5.8e-06, 1.35e-05, 3.31e-05],
                           "mie_scattering": 3.996e-06, "mie_anisotropy": 0.8, "planet_radius_km": 6360.0,
-                          "atmosphere_height_km": 60.0, "ozone_density": 1.0},
+                          "atmosphere_height_km": 60.0, "ozone_density": 1.0,
+                          # ECR-G07: 태양 방향으로 하늘·IBL 을 매 프레임 계산 + 볼류메트릭 구름.
+                          # 켜면 environment_hdri 대신 동적 Sky-SH/IBL 을 쓴다(엔진이 경고 1줄을 남김).
+                          # 구름 기본값(덮개 0.5, 그림자 1.0)은 걷는 곳 대부분을 그늘지게 해 황금빛 톤과 코스틱이
+                          # 사라졌다. 덮개 0.3, 그림자 0.3 으로 낮춘다.
+                          "dynamic_sky": True, "cloud_enabled": True, "cloud_coverage": 0.3,
+                          "cloud_shadow_strength": 0.3},
         "PostProcessVolume": {"bloom_enabled": True, "bloom_intensity": 0.10, "bloom_threshold": 1.2,
                               "taa_enabled": True, "exposure_ev": 0.35, "volumetric_fog_enabled": True,
                               "fog_density": 0.0032, "fog_anisotropy": 0.6, "gtao_radius": 1.5,

@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jeju_props as P  # noqa: E402
 import jeju_textures as T  # noqa: E402
 from jeju_gltf import GltfBuilder, Mesh, normalize, quat_from_euler_yxz  # noqa: E402
-from jeju_terrain import (BIYANG, HALLA, HYEOPJAE, LAKE_LEVEL, ORCHARD, SAEBYEOL, SEONGSAN,  # noqa: E402
+from jeju_terrain import (BIYANG, HALLA, HYEOPJAE, LAKE_LEVEL, ORCHARD, SAEBYEOL, SEA_LEVEL, SEONGSAN,  # noqa: E402
                           SEOPJI, jeju_height, jeju_normal, verify_against_ts)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -529,24 +529,9 @@ def build_terrain():
 
 def build_ocean():
     g = GltfBuilder("jeju_ocean")
-    sea = g.material("jeju_sea", normal=TEXURI + "ocean_normal.png", color=(0.10, 0.80, 0.68, 1.0),
-                     roughness=0.06, metallic=0.0, alpha="BLEND", transmission=0.90, ior=1.333,
-                     attenuation=5.5, attenuation_color=(0.10, 0.80, 0.68))
     lake = g.material("baengnokdam_lake", normal=TEXURI + "ocean_normal.png", color=(0.14, 0.74, 0.52, 1.0),
                       roughness=0.04, metallic=0.0, alpha="BLEND", transmission=0.90, ior=1.333,
                       attenuation=5.5, attenuation_color=(0.14, 0.74, 0.52))
-    # far_plane(2400m) 너머까지 덮어 수평선의 어두운 메시 경계 띠를 없앤다
-    n = 36
-    x0, x1, z0, z1 = -3650.0, 3550.0, -3600.0, 3600.0
-    xs = np.linspace(x0, x1, n + 1)
-    zs = np.linspace(z0, z1, n + 1)
-    X, Z = np.meshgrid(xs, zs)
-    p = np.stack([X, np.zeros_like(X), Z], -1).reshape(-1, 3)
-    uv = np.stack([X / 9.0, Z / 9.0], -1).reshape(-1, 2)
-    I, J = np.meshgrid(np.arange(n), np.arange(n))
-    a = (J * (n + 1) + I).reshape(-1)
-    idx = np.stack([a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2], -1).reshape(-1)
-    sea_mesh = Mesh().add(p, np.tile([0, 1.0, 0], (len(p), 1)), uv, idx)
     seg = 96  # 백록담 원반: 다각형 모서리가 보이지 않게
     R = 27.0
     pts = [[0, LAKE_LEVEL, 0]] + [[R * math.cos(2 * math.pi * k / seg), LAKE_LEVEL, R * math.sin(2 * math.pi * k / seg)]
@@ -556,7 +541,7 @@ def build_ocean():
     for k in range(seg):
         lidx += [0, 1 + (k + 1) % seg, 1 + k]
     lake_mesh = Mesh().add(pts, [[0, 1.0, 0]] * len(pts), luv, lidx)
-    g.node(g.mesh("emerald_sea", [(sea_mesh, sea)]), name="emerald_sea")
+    # ECR-G05: 바다는 WaterSurface 컴포넌트가 그린다(수심 색·포말). 이 glTF 에는 백록담 호수만 남긴다.
     g.node(g.mesh("baengnokdam", [(lake_mesh, lake)]), name="baengnokdam_lake")
     return g.save(MESHES / "jeju_ocean.gltf")
 
@@ -1082,7 +1067,15 @@ def build_scene(L: Layout):
                               "tonemap_look": 1}}})
     ents.append({"id": "jeju_terrain", "name": "JejuTerrain", "tags": ["static", "ground"], "components": {
         "Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_terrain.gltf")}})
+    # ECR-G05: 엔진 WaterSurface 바다(수심 흡수색·해안 포말·파도). 백록담 호수(해발 128.5m)는 메시로 둔다.
     ents.append({"id": "jeju_ocean", "name": "EmeraldOcean", "tags": ["static", "water"], "components": {
+        "Transform": tf((0, 0, 0)),
+        "WaterSurface": {"sea_level_y": SEA_LEVEL, "wave_mode": "gerstner",
+                         # 지형 텍스처에 해안 포말이 구워져 있어 엔진 해안 포말을 겹치면 진주 해변에 직선 경계가 생긴다
+                         "shore_foam_intensity": 0.0,
+                         "reflection_mode": "ibl", "caustics_intensity": 0.0,
+                         "wet_darken": 0.0, "wet_roughness_drop": 0.0}}})
+    ents.append({"id": "baengnokdam_lake", "name": "BaengnokdamLake", "tags": ["static", "water"], "components": {
         "Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_ocean.gltf", cast=False)}})
     ents.append({"id": "jeju_environment", "name": "JejuEnvironment", "tags": ["static", "instanced"],
                  "components": {"Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_environment.gltf")}})

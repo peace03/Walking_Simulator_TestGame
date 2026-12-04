@@ -192,6 +192,42 @@
             1.0
           ]
         },
+        "WaterSurface": {
+          "sea_level_y": 0.0,
+          "wave_mode": "gerstner",
+          "shore_foam_intensity": 0.0,
+          "reflection_mode": "ibl",
+          "caustics_intensity": 0.0,
+          "wet_darken": 0.0,
+          "wet_roughness_drop": 0.0
+        }
+      }
+    },
+    {
+      "id": "baengnokdam_lake",
+      "name": "BaengnokdamLake",
+      "tags": [
+        "static",
+        "water"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
         "MeshRenderer": {
           "mesh": "../assets/meshes/jeju_ocean.gltf",
           "material": "",

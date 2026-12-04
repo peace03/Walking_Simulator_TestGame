@@ -142,6 +142,8 @@ const keys = new Set();
 const feel = { offset: [0, 0, 0], fov: 55, fovMax: 55 };
 const settings = new Map();
 const ui = { trees: new Map(), toasts: [] };
+/** 첫 PostProcessVolume (ECR-U06 포토 모드 DoF) */
+const pp = { ...scene.entities.find((e) => e.components.PostProcessVolume).components.PostProcessVolume };
 const logs = [];
 const transforms = new Map(); // scene id -> Transform
 scene.entities.forEach((e) => {
@@ -174,11 +176,14 @@ const scripted = scene.entities
             setCharacterEnabled: (v) => { character.enabled = v; },
             moveCharacter: (v) => { character.input = v; },
             raycast: (origin, dir, maxDist) => {
-                if (dir[1] !== -1) throw new Error("모의 raycast 는 아래 방향만 지원");
+                if (dir[1] !== -1) return { hit: false }; // 모의 물리는 아래 방향만 지원 (포토 초점은 지형 높이로 찾음)
                 return { hit: rayDown(origin, maxDist) };
             },
             log: (m) => logs.push(`[${e.id}] ${m}`),
             setCameraOffset: (o) => { feel.offset = o.position ?? [0, 0, 0]; },
+            getPostProcess: () => ({ ...pp }),
+            setPostProcess: (v) => (Object.assign(pp, v), true),
+            captureScreenshot: () => false,
             setCameraFov: (f) => { feel.fov = f; feel.fovMax = Math.max(feel.fovMax, f); },
             settings: { get: (k, fb) => (settings.has(k) ? settings.get(k) : fb), set: (k, v) => (settings.set(k, v), true) },
             ui: {
@@ -794,10 +799,20 @@ console.log("[HUD]");
     assert(ui.toasts.some((t) => t.includes("섬의 숨결")), `announce 가 토스트로 표시됨 (${ui.toasts.length}건)`);
     tap("p");
     step(2);
+    assert(!pp.dof_enabled, "포토 모드 DoF 는 기본 꺼짐");
+    tap("p");
+    step(2);
+    settings.set("photo.dof", true);
+    tap("p");
+    step(60);
     assert(!ui.trees.has("hud"), "포토 모드에서 HUD 숨김");
+    assert(pp.dof_enabled === true && pp.focus_distance_m >= 1 && pp.focus_distance_m <= 300,
+        `설정 photo.dof 로 포토 모드 DoF 켜짐, 초점 ${pp.focus_distance_m.toFixed(1)}m (ECR-U06)`);
     tap("p");
     step(2);
     assert(ui.trees.has("hud"), "포토 모드 종료 후 HUD 복귀");
+    assert(pp.dof_enabled === false, "포토 모드 종료 후 DoF 원래대로 꺼짐");
+    settings.clear();
 }
 
 for (const [id, t] of transforms) if (!finiteT(t)) assert(false, `${id} transform 유한`);

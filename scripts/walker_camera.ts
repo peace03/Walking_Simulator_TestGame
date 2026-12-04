@@ -34,6 +34,9 @@ interface WalkerState {
     /** ECR-U03 게임필: 걷기 헤드밥(렌더 전용 오프셋), 달리기·착지 FOV 킥 */
     headBob: HeadBob;
     fovKick: FovKick;
+    /** ECR-U06 포토 모드 피사계 심도: 켜기 전 DoF 설정(복원용)과 현재 초점 거리 */
+    dofSaved: { dof_enabled: boolean; focus_distance_m: number; aperture_f_stop: number } | null;
+    focus: number;
     keys: Record<string, boolean>;
     mouseX: number;
     mouseY: number;
@@ -59,6 +62,32 @@ const BODY_LIFT = 0.25;
  * 밀기를 멈추면 둥근 면을 타고 도는 느린 이동까지 막히므로, 물리는 두고 카메라에만 이만큼 여유를 준다.
  */
 const VIEW_SLACK = 0.06;
+/** 포토 모드 조리개(약하게 흐리는 f/8). */
+const PHOTO_F_STOP = 8;
+
+/** 시선 방향으로 처음 닿는 지형·소품까지 거리(m). 지형은 콜라이더가 없어 높이 함수로 따로 찾는다. */
+function focusDistance(ctx: ScriptContext<WalkerProps>, pos: Vec3, fwd: Vec3): number {
+    let d = 300;
+    for (let t = 1; t < 300; t += t < 20 ? 0.5 : 2) {
+        if (pos[1] + fwd[1] * t < walkableHeight(pos[0] + fwd[0] * t, pos[2] + fwd[2] * t)) { d = t; break; }
+    }
+    const hit = ctx.raycast(pos, fwd, d);
+    return clamp(hit.hit ? finite(hit.distance, d) : d, 1, 300);
+}
+
+/** 포토 모드에 들어가면 DoF 를 켜고, 나오면 원래 값으로 되돌린다. */
+function setPhotoDof(ctx: ScriptContext<WalkerProps>, st: WalkerState, on: boolean): void {
+    if (on && !st.dofSaved) {
+        const pp = ctx.getPostProcess();
+        if (!pp) return;
+        st.dofSaved = { dof_enabled: pp.dof_enabled ?? false, focus_distance_m: pp.focus_distance_m ?? 10, aperture_f_stop: pp.aperture_f_stop ?? 2.8 };
+        ctx.setPostProcess({ dof_enabled: true, focus_distance_m: st.focus, aperture_f_stop: PHOTO_F_STOP });
+    } else if (!on && st.dofSaved) {
+        ctx.setPostProcess(st.dofSaved);
+        st.dofSaved = null;
+    }
+}
+
 /** 생성기의 Camera.fov_deg 와 같아야 한다. */
 const BASE_FOV = 55;
 const EDGE_KEYS = ["f", "p", "c", "g", "t", "space", "1", "2", "3", "4", "5", "6"];
@@ -90,6 +119,8 @@ function init(ctx: ScriptContext<WalkerProps>, props: WalkerProps | undefined): 
         yaw: finite(t.rotation_euler_deg[1], 0),
         headBob: new HeadBob(),
         fovKick: new FovKick(BASE_FOV, { maxKickDeg: 12, halfLife: 0.12 }),
+        dofSaved: null,
+        focus: 30,
         keys: {},
         mouseX: 0,
         mouseY: 0,
@@ -211,7 +242,9 @@ export function onUpdate(ctx: ScriptContext<WalkerProps>, dtRaw: number, props: 
     if (pPress || cPress) {
         g.photoMode = !g.photoMode;
         st.zoom = 0;
-        announce(ctx, g.photoMode ? "[포토 모드] 뷰파인더 ON — 휠: 망원 줌, F: 셔터" : "[포토 모드] OFF");
+        announce(ctx, g.photoMode ? "[포토 모드] 뷰파인더 ON — 휠: 망원 줌, F: 셔터(사진 저장)" : "[포토 모드] OFF");
+        // 잎·소품 다수는 콜라이더가 없어 초점이 뒤 지면에 맞으면 가까운 피사체가 흐려진다. 그래서 기본 꺼짐, 설정으로 켠다.
+        setPhotoDof(ctx, st, g.photoMode && ctx.settings.get<boolean>("photo.dof", false) === true);
     }
     if (pressed(ctx, st, "g")) {
         g.touring = !g.touring;
@@ -404,6 +437,9 @@ export function onUpdate(ctx: ScriptContext<WalkerProps>, dtRaw: number, props: 
     if (fPress || click) {
         if (g.photoMode) {
             g.shutterSeq++;
+            // ECR-U06: HUD 없이 사진을 사용자 사진 폴더(Pictures/<프로젝트>)에 저장. 헤드리스에서는 false.
+            // 기본(4K) 저장은 약 1.5초 멈추므로 1440p 로 저장한다.
+            if (ctx.captureScreenshot({ width: 2560, height: 1440, hideUI: true })) ctx.ui.toast("사진을 저장했습니다 (사진 폴더)", { seconds: 2 });
         } else {
             routeInteract(ctx, [st.x, st.y, st.z]);
         }
@@ -447,6 +483,15 @@ export function onUpdate(ctx: ScriptContext<WalkerProps>, dtRaw: number, props: 
     st.fovKick.setSustained(speed > cfg.walkSpeed + 1 ? 6 : 0);
     if (mode === "walk" && st.grounded && !wasGrounded && prevVy < -4) st.fovKick.kick(3);
     st.fovKick.update(ctx, dt, feel.fovKick && !g.photoMode);
+    // ---- 포토 모드 초점: 화면 중앙 피사체 거리로 부드럽게 따라간다 ----
+    if (g.photoMode && st.dofSaved) {
+        const want = focusDistance(ctx, [cx, cy, cz], fwd);
+        const next = lerp(st.focus, want, clamp(dt * 4, 0, 1));
+        if (Math.abs(next - st.focus) > st.focus * 0.01) {
+            ctx.setPostProcess({ focus_distance_m: next });
+            st.focus = next;
+        }
+    }
     g.flying = st.flight !== null; // 도착·중단(G) 모두 g.cam 위치와 같은 프레임에 반영
     // 뷰파인더 등이 1프레임 지연 없이 따라오도록 렌더 위치·속도를 공유
     const idt = dt > 0 ? 1 / dt : 0;
@@ -469,6 +514,8 @@ export function onHotReload(ctx: ScriptContext<WalkerProps>, props: WalkerProps)
         st.keys = {};
         st.headBob = st.headBob ?? new HeadBob();
         st.fovKick = st.fovKick ?? new FovKick(BASE_FOV, { maxKickDeg: 12, halfLife: 0.12 });
+        st.dofSaved = st.dofSaved ?? null;
+        st.focus = finite(st.focus, 30);
         st.grounded = st.grounded ?? true;
         st.descending = st.descending ?? false;
         if (st.flight && !Number.isFinite(st.flight.fromY)) st.flight.fromY = 0;
@@ -480,6 +527,8 @@ export function onHotReload(ctx: ScriptContext<WalkerProps>, props: WalkerProps)
 }
 
 export function onDestroy(ctx: ScriptContext<WalkerProps>): void {
+    const st = states.get(ctx.entityId);
+    if (st) setPhotoDof(ctx, st, false);
     states.delete(ctx.entityId);
     game().flying = false;
 }

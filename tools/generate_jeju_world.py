@@ -1014,6 +1014,108 @@ def build_interactives():
 # ======================================================================================
 # 씬 JSON
 # ======================================================================================
+# ======================================================================================
+# ECR-G03 식생 대량 배치 (FoliageField)
+# 엔진 23ed0de 의 FoliageField 는 같은 엔티티의 '보이는' Terrain 하이트맵 위에만 뿌린다. 지형 전환(G01)은
+# 아직 하지 않으므로, 메시 지형(jeju_terrain)과 같은 면을 1m 로 다시 샘플한 운반용 Terrain 을 3cm 아래에
+# 깔아 가린다(메시 지형이 덮음). 배치 규칙은 운반용 스플랫 1장(R 잔디, G 억새)에 굽는다: 길·건물·소품 주변·
+# 해변·호수를 비운다. 운반용 Terrain 의 디테일 레이어는 0m 에서 사라지고 원경은 같은 매크로 알베도라,
+# 메시 지형보다 높게 드러나는 곳이 있어도 색이 같다.
+# ======================================================================================
+FOL = ASSETS / "foliage"
+FOL_SP = 1.0           # 운반용 하이트맵 간격(m). 메시 격자(약 3.3m)의 면을 1m 로 다시 샘플
+FOL_SINK = 0.03        # 운반용 지형을 메시 지형 아래로 내리는 깊이(m)
+# 소품 종류별 비우는 반경(m). 벽·바위는 풀이 메시 안에 묻혀 보이지 않아 비우지 않는다
+FOL_CLEAR = {"house": 8.0, "pier": 26.0, "deck": 5.0, "altar": 7.0, "beacon": 3.0, "tower": 3.0, "lighthouse": 7.0,
+             "lantern": 1.5, "sign": 1.0, "hareubang": 1.5, "columns": 6.0}
+
+
+def mesh_terrain_height(X, Z):
+    """build_terrain() 메시 면의 높이(삼각형 보간, 대각선은 (i+1,j)-(i,j+1)). 히어로 패치 구역은 jeju_height."""
+    xm = round((TX0 + TX1) / 2)
+    out = np.empty_like(X)
+    for x0, x1, z0, z1 in [(TX0, xm, TZ0, 0.0), (xm, TX1, TZ0, 0.0), (TX0, xm, 0.0, TZ1), (xm, TX1, 0.0, TZ1)]:
+        m = (X >= x0) & (X <= x1) & (Z >= z0) & (Z <= z1)
+        dx, dz = (x1 - x0) / (GRID_X - 1), (z1 - z0) / (GRID_Z - 1)
+        fx, fz = (X[m] - x0) / dx, (Z[m] - z0) / dz
+        i, j = np.clip(np.floor(fx), 0, GRID_X - 2), np.clip(np.floor(fz), 0, GRID_Z - 2)
+        u, v = fx - i, fz - j
+        h = lambda di, dj: jeju_height(x0 + (i + di) * dx, z0 + (j + dj) * dz)
+        h00, h10, h01, h11 = h(0, 0), h(1, 0), h(0, 1), h(1, 1)
+        out[m] = np.where(u + v <= 1, h00 + u * (h10 - h00) + v * (h01 - h00),
+                          h11 + (1 - u) * (h01 - h11) + (1 - v) * (h10 - h11))
+    x0, x1, z0, z1 = HERO_BOUNDS
+    m = (X > x0) & (X < x1) & (Z > z0) & (Z < z1)
+    out[m] = jeju_height(X[m], Z[m])
+    return out
+
+
+def build_foliage(L: Layout, ents):
+    """운반용 하이트맵·스플랫·식생 glTF 를 쓰고 FoliageField 엔티티를 돌려준다."""
+    FOL.mkdir(parents=True, exist_ok=True)
+    nw, nh = int(round((TX1 - TX0) / FOL_SP)) + 1, int(round((TZ1 - TZ0) / FOL_SP)) + 1
+    X, Z = np.meshgrid(TX0 + np.arange(nw) * FOL_SP, TZ0 + np.arange(nh) * FOL_SP)
+    Y = mesh_terrain_height(X, Z)
+    lo, hi = float(Y.min()), float(Y.max())
+    np.round((Y - lo) / (hi - lo) * 65535).astype("<u2").tofile(FOL / "carrier_h1.r16")
+    # 스플랫: 셀 중심 격자 (nh-1, nw-1), 행 0 = TZ0 (엔진 scatter 의 v = z / extent_z)
+    cx, cz = np.meshgrid(TX0 + (np.arange(nw - 1) + 0.5) * FOL_SP, TZ0 + (np.arange(nh - 1) + 0.5) * FOL_SP)
+    h = jeju_height(cx, cz)
+    sand = (beach_weight(cx, cz) * 1.6 - 0.25 > 0.2) & (h < 3.6)  # 지형 텍스처의 모래밭(bake_region 과 같은 경계)
+    ok = (h > 2.2) & ~sand & (trail_dist(cx, cz) > 1.6)
+    ok &= ~((np.hypot(cx - HALLA[0], cz - HALLA[1]) < 36.0) & (h < LAKE_LEVEL + 0.6))
+    holes = [(x, z, r + 0.5) for x, z, r in L.blocked]
+    holes += [(t[0], t[2], FOL_CLEAR[k]) for k, insts in L.inst.items() if k in FOL_CLEAR for t, _, _ in insts]
+    for e in ents:  # 미니게임·연출 소품(땅 위에 있는 것만)
+        tr = e["components"].get("Transform")
+        if tr and "MeshRenderer" in e["components"] and any(tr["position"]):
+            x, y, z = tr["position"]
+            if abs(y - H(x, z)) < 6.0:
+                holes.append((x, z, 2.5))
+    for x, z, r in holes:
+        i0, i1 = int(max(0, (x - r - TX0) // FOL_SP)), int(min(nw - 1, (x + r - TX0) // FOL_SP + 1))
+        j0, j1 = int(max(0, (z - r - TZ0) // FOL_SP)), int(min(nh - 1, (z + r - TZ0) // FOL_SP + 1))
+        if i0 < i1 and j0 < j1:
+            sub = ok[j0:j1, i0:i1]
+            sub &= np.hypot(cx[j0:j1, i0:i1] - x, cz[j0:j1, i0:i1] - z) >= r
+    patch = wfbm(cx, cz, 30.0, 3, 41)                        # 풀 무더기: 밭 사이사이 빈 곳
+    grass = ok * T.ss(0.40, 0.50, patch)
+    eul = ok * (trail_dist(cx, cz) > 3.5) * T.ss(150, 110, np.hypot(cx - SAEBYEOL[0], cz - SAEBYEOL[1])) * T.ss(0.45, 0.55, wfbm(cx, cz, 18.0, 2, 43))
+    rgba = np.zeros(cx.shape + (4,), np.uint8)
+    rgba[..., 0] = np.round(grass * 255)
+    rgba[..., 1] = np.round(eul * 255)
+    rgba[..., 3] = 255
+    from PIL import Image
+    Image.fromarray(rgba, "RGBA").save(FOL / "mask.png", optimize=False, compress_level=9)
+    # 식생 메시: 환경 glTF 와 같은 소품 함수·재질
+    for name, fn, seed in (("grass_tuft", P.grass_tuft, 7), ("eulalia_clump", P.eulalia_clump, 8)):
+        g = GltfBuilder(f"foliage_{name}")
+        parts = fn(np.random.default_rng(seed))
+        k = next(iter(parts))  # 단일 재질 (grass / eulalia), std_materials 와 같은 값
+        mat = g.material(k, base=TEXURI + f"{k}_albedo.png", normal=TEXURI + f"{k}_normal.png",
+                         mr=TEXURI + f"{k}_mr.png", roughness=1.0, alpha="MASK",
+                         cutoff=0.5 if k == "grass" else 0.45, double_sided=True)
+        g.node(g.mesh(name, [(parts[k], mat)]), name=name)
+        g.save(MESHES / f"foliage_{name}.gltf")
+    rel = "../assets/foliage/"
+    return {"id": "jeju_foliage", "name": "JejuFoliage", "tags": ["static", "foliage"], "components": {
+        "Transform": tf((TX0, -FOL_SINK, TZ0)),
+        "Terrain": {"heightmap": rel + "carrier_h1.r16", "heightmap_width": nw, "heightmap_height": nh,
+                    "sample_spacing_m": FOL_SP, "height_scale": round(hi - lo, 6), "height_offset": round(lo, 6),
+                    "splatmaps": [rel + "mask.png"],
+                    # 기본 4px 레이어(디테일은 0m 에서 사라짐). tiling 을 작게 해 엔진의 px/m 경고를 피한다
+                    "layers": [{"tiling_m": 0.0039}], "macro_albedo": "../assets/textures/terrain_albedo.png",
+                    "detail_fade_start_m": 0.0, "detail_fade_end_m": 0.01, "cast_shadows": False,
+                    "generate_collider": False},
+        "FoliageField": {"seed": 11, "max_instances": 400000, "species": [
+            {"mesh": "../assets/meshes/foliage_grass_tuft.gltf", "density_per_m2": 0.45, "splat_layer": 0,
+             "min_splat_weight": 0.5, "min_normal_y": 0.85, "min_scale": 0.7, "max_scale": 1.3,
+             "impostor_distance_m": 0.0, "cull_distance_m": 90.0, "fade_width_m": 12.0, "cast_shadows": False},
+            {"mesh": "../assets/meshes/foliage_eulalia_clump.gltf", "density_per_m2": 0.15, "splat_layer": 1,
+             "min_splat_weight": 0.5, "min_normal_y": 0.8, "min_scale": 0.8, "max_scale": 1.2,
+             "impostor_distance_m": 70.0, "cull_distance_m": 300.0, "fade_width_m": 12.0, "cast_shadows": False}]}}}
+
+
 def tf(pos, rot=(0.0, 0.0, 0.0), scale=(1.0, 1.0, 1.0)):
     return {"position": [round(float(v), 4) for v in pos], "rotation_euler_deg": [round(float(v), 3) for v in rot],
             "scale": [float(v) for v in scale]}
@@ -1232,6 +1334,7 @@ def build_scene(L: Layout):
     ents.append({"id": "jeju_director", "name": "JejuDirector", "tags": ["director"], "components": {
         "Transform": tf((0, -100, 0)),
         "ScriptComponent": script("jeju_director.ts", {"regions": regions_json, "reportEverySec": 30.0})}})
+    ents.append(build_foliage(L, ents))
 
     scene = {"$schema": "../../YunReal/schemas/yun.scene.schema.json", "version": "1.0", "settings": {
         "fixed_dt": 0.016666667, "seed": 42, "render_graph": "shaders/rdg/default_pbr.yun.rdg.json",

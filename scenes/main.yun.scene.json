@@ -2491,6 +2491,86 @@
           "enabled": true
         }
       }
+    },
+    {
+      "id": "jeju_foliage",
+      "name": "JejuFoliage",
+      "tags": [
+        "static",
+        "foliage"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -900.0,
+            -0.03,
+            -520.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "Terrain": {
+          "heightmap": "../assets/foliage/carrier_h1.r16",
+          "heightmap_width": 1701,
+          "heightmap_height": 1041,
+          "sample_spacing_m": 1.0,
+          "height_scale": 165.046513,
+          "height_offset": -15.58129,
+          "splatmaps": [
+            "../assets/foliage/mask.png"
+          ],
+          "layers": [
+            {
+              "tiling_m": 0.0039
+            }
+          ],
+          "macro_albedo": "../assets/textures/terrain_albedo.png",
+          "detail_fade_start_m": 0.0,
+          "detail_fade_end_m": 0.01,
+          "cast_shadows": false,
+          "generate_collider": false
+        },
+        "FoliageField": {
+          "seed": 11,
+          "max_instances": 400000,
+          "species": [
+            {
+              "mesh": "../assets/meshes/foliage_grass_tuft.gltf",
+              "density_per_m2": 0.45,
+              "splat_layer": 0,
+              "min_splat_weight": 0.5,
+              "min_normal_y": 0.85,
+              "min_scale": 0.7,
+              "max_scale": 1.3,
+              "impostor_distance_m": 0.0,
+              "cull_distance_m": 90.0,
+              "fade_width_m": 12.0,
+              "cast_shadows": false
+            },
+            {
+              "mesh": "../assets/meshes/foliage_eulalia_clump.gltf",
+              "density_per_m2": 0.15,
+              "splat_layer": 1,
+              "min_splat_weight": 0.5,
+              "min_normal_y": 0.8,
+              "min_scale": 0.8,
+              "max_scale": 1.2,
+              "impostor_distance_m": 70.0,
+              "cull_distance_m": 300.0,
+              "fade_width_m": 12.0,
+              "cast_shadows": false
+            }
+          ]
+        }
+      }
     }
   ]
 }

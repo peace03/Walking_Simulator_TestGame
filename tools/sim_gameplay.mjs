@@ -20,7 +20,7 @@ async function loadModule(rel) {
     const outfile = join(OUT, `${rel.replace(/[\\/]/g, "_")}.${bundleSeq++}.mjs`);
     esbuild.buildSync({
         entryPoints: [join(ROOT, rel)], bundle: true, format: "esm", platform: "neutral",
-        target: "es2020", outfile, external: ["@yunreal/sdk"], logLevel: "error",
+        target: "es2020", outfile, alias: { "@yunreal/sdk": "C:/Project/YunReal/sdk/ts/src/index.ts" }, logLevel: "error",
     });
     return import(pathToFileURL(outfile).href);
 }
@@ -138,6 +138,10 @@ function physicsStep() {
 
 // ---- 모의 월드 ----
 const keys = new Set();
+/** 렌더 전용 카메라 효과(ECR-U03)·사용자 설정·HUD(ECR-U01) 기록 */
+const feel = { offset: [0, 0, 0], fov: 55, fovMax: 55 };
+const settings = new Map();
+const ui = { trees: new Map(), toasts: [] };
 const logs = [];
 const transforms = new Map(); // scene id -> Transform
 scene.entities.forEach((e) => {
@@ -174,6 +178,15 @@ const scripted = scene.entities
                 return { hit: rayDown(origin, maxDist) };
             },
             log: (m) => logs.push(`[${e.id}] ${m}`),
+            setCameraOffset: (o) => { feel.offset = o.position ?? [0, 0, 0]; },
+            setCameraFov: (f) => { feel.fov = f; feel.fovMax = Math.max(feel.fovMax, f); },
+            settings: { get: (k, fb) => (settings.has(k) ? settings.get(k) : fb), set: (k, v) => (settings.set(k, v), true) },
+            ui: {
+                draw: (id, tree) => (ui.trees.set(id, tree), true),
+                remove: (id) => ui.trees.delete(id),
+                clear: () => ui.trees.clear(),
+                toast: (t) => (ui.toasts.push(t), true),
+            },
         };
         return { id: e.id, path: sc.module_path, mod: modules[sc.module_path], ctx, props };
     });
@@ -397,7 +410,9 @@ console.log("[워커]");
     w.yaw = 180; // 정면 = +Z(남쪽)
     w.pitch = 0;
     keys.add("w");
-    step(30);
+    let bobMax = 0;
+    for (let k = 0; k < 30; k++) { step(1); bobMax = Math.max(bobMax, Math.abs(feel.offset[1])); }
+    assert(bobMax > 0.005 && bobMax < 0.05, `걷기 헤드밥이 렌더 오프셋으로 들어감 (최대 ${(bobMax * 100).toFixed(1)}cm)`);
     const ground0 = terrain.walkableHeight(w.x, w.z) + 1.72;
     assert(terrain.walkableHeight(w.x, w.z + 4) < terrain.walkableHeight(w.x, w.z) - 0.5, "테스트 지점이 내리막");
     keys.add("space");
@@ -407,7 +422,18 @@ console.log("[워커]");
     const above = w.y - (terrain.walkableHeight(w.x, w.z) + 1.72);
     keys.delete("w");
     assert(above > 0.4, `내리막에서도 점프 가능 (지면 위 ${above.toFixed(2)}m, 출발 지면 ${ground0.toFixed(1)})`);
+    feel.fovMax = 55;
     step(90);
+    assert(feel.fovMax > 55.5 && Math.abs(feel.fov - 55) < 0.2, `착지 FOV 킥 후 기본 FOV 로 복귀 (최대 ${feel.fovMax.toFixed(1)}도)`);
+    keys.add("w"); keys.add("shift");
+    step(60);
+    assert(feel.fov > 59, `달리기 FOV 증가 (${feel.fov.toFixed(1)}도)`);
+    settings.set("camera.head_bob", false); settings.set("camera.fov_kick", false);
+    step(60);
+    assert(Math.abs(feel.offset[1]) < 0.002 && Math.abs(feel.fov - 55) < 0.01, "설정으로 헤드밥·FOV 킥 끄기");
+    settings.clear();
+    keys.delete("w"); keys.delete("shift");
+    step(30);
 }
 tap("g");
 step(400);

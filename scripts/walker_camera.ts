@@ -1,6 +1,7 @@
 // 1인칭 워커 카메라: 지형을 따라 걷기·달리기·점프, 시선 회전, 빠른 이동(1~6), 가이드 드론 투어(G),
 // 포토 모드(P/C) + 망원 줌(휠), 상호작용(F/좌클릭) 라우팅, 시간대 전환(T).
 import type { ScriptContext, Transform, Vec3 } from "@yunreal/sdk";
+import { FovKick, HeadBob, loadCameraFeelOptions } from "@yunreal/sdk";
 import { walkableHeight } from "./jeju_terrain";
 import {
     Region, announce, clamp, finite, forwardFromYawPitch, game, lerp, persistentStates, safeDt, safeTransform, yawToward,
@@ -30,7 +31,9 @@ interface WalkerState {
     descending: boolean;
     yaw: number;
     pitch: number;
-    bob: number;
+    /** ECR-U03 게임필: 걷기 헤드밥(렌더 전용 오프셋), 달리기·착지 FOV 킥 */
+    headBob: HeadBob;
+    fovKick: FovKick;
     keys: Record<string, boolean>;
     mouseX: number;
     mouseY: number;
@@ -56,6 +59,8 @@ const BODY_LIFT = 0.25;
  * 밀기를 멈추면 둥근 면을 타고 도는 느린 이동까지 막히므로, 물리는 두고 카메라에만 이만큼 여유를 준다.
  */
 const VIEW_SLACK = 0.06;
+/** 생성기의 Camera.fov_deg 와 같아야 한다. */
+const BASE_FOV = 55;
 const EDGE_KEYS = ["f", "p", "c", "g", "t", "space", "1", "2", "3", "4", "5", "6"];
 
 function readCfg(props: WalkerProps | undefined): WalkerState["cfg"] {
@@ -83,7 +88,8 @@ function init(ctx: ScriptContext<WalkerProps>, props: WalkerProps | undefined): 
         descending: false,
         pitch: finite(t.rotation_euler_deg[0], 0),
         yaw: finite(t.rotation_euler_deg[1], 0),
-        bob: 0,
+        headBob: new HeadBob(),
+        fovKick: new FovKick(BASE_FOV, { maxKickDeg: 12, halfLife: 0.12 }),
         keys: {},
         mouseX: 0,
         mouseY: 0,
@@ -196,6 +202,7 @@ export function onUpdate(ctx: ScriptContext<WalkerProps>, dtRaw: number, props: 
     g.time += dt;
     const cfg = st.cfg;
     const prevX = st.x, prevY = st.y, prevZ = st.z, prevYaw = st.yaw, prevPitch = st.pitch;
+    const wasGrounded = st.grounded, prevVy = st.vy;
 
     // ---- 토글 / 단발 키 ----
     // 두 키의 엣지 상태를 모두 갱신한다 (|| 단락 평가로 c 의 이전 상태가 갱신되지 않던 버그 수정)
@@ -330,7 +337,6 @@ export function onUpdate(ctx: ScriptContext<WalkerProps>, dtRaw: number, props: 
             const rightX = Math.cos(yr), rightZ = -Math.sin(yr);
             nx += ((fwdX * fx + rightX * sx) / len) * speed * dt;
             nz += ((fwdZ * fx + rightZ * sx) / len) * speed * dt;
-            st.bob += dt * speed * 1.9;
         }
         nx = clamp(nx, BOUNDS.x0, BOUNDS.x1);
         nz = clamp(nz, BOUNDS.z0, BOUNDS.z1);
@@ -407,7 +413,6 @@ export function onUpdate(ctx: ScriptContext<WalkerProps>, dtRaw: number, props: 
     const fwd = forwardFromYawPitch(st.yaw, st.pitch);
     st.zoom = Number.isFinite(st.zoom) ? st.zoom : 0;
     g.zoom = lerp(g.zoom, st.zoom, clamp(dt * 6, 0, 1));
-    const bobY = mode === "walk" ? Math.sin(st.bob) * 0.035 : 0;
     let vx = st.x, vz = st.z, vy = st.y;
     if (mode === "walk" && st.view) {
         const d = Math.hypot(st.x - st.view[0], st.z - st.view[1]);
@@ -420,7 +425,7 @@ export function onUpdate(ctx: ScriptContext<WalkerProps>, dtRaw: number, props: 
     st.view = mode === "walk" ? [vx, vz] : null;
     let cx = vx + fwd[0] * g.zoom;
     let cz = vz + fwd[2] * g.zoom;
-    let cy = vy + fwd[1] * g.zoom + bobY;
+    let cy = vy + fwd[1] * g.zoom;
     cy = Math.max(cy, walkableHeight(cx, cz) + 0.6);
     const out: Transform = {
         position: [cx, cy, cz],
@@ -433,6 +438,15 @@ export function onUpdate(ctx: ScriptContext<WalkerProps>, dtRaw: number, props: 
         return;
     }
     ctx.setTransform(out);
+    // ---- 게임필 (ECR-U03): 설정의 camera.head_bob / fov_kick 을 따른다. 포토 모드·비행 중에는 끈다 ----
+    const feel = loadCameraFeelOptions(ctx);
+    const walking = mode === "walk" && !g.photoMode && dt > 0;
+    const speed = walking ? Math.min(Math.hypot(st.x - prevX, st.z - prevZ) / dt, 20) : 0;
+    // 가파른 내리막을 달리면 잠깐씩 공중 판정이 나므로 FOV 는 수평 속도만, 헤드밥은 접지 중에만 본다
+    st.headBob.update(ctx, st.grounded ? speed : 0, dt, { headBob: feel.headBob && !g.photoMode, headBobStrength: feel.headBobStrength });
+    st.fovKick.setSustained(speed > cfg.walkSpeed + 1 ? 6 : 0);
+    if (mode === "walk" && st.grounded && !wasGrounded && prevVy < -4) st.fovKick.kick(3);
+    st.fovKick.update(ctx, dt, feel.fovKick && !g.photoMode);
     g.flying = st.flight !== null; // 도착·중단(G) 모두 g.cam 위치와 같은 프레임에 반영
     // 뷰파인더 등이 1프레임 지연 없이 따라오도록 렌더 위치·속도를 공유
     const idt = dt > 0 ? 1 / dt : 0;
@@ -453,6 +467,8 @@ export function onHotReload(ctx: ScriptContext<WalkerProps>, props: WalkerProps)
     if (st) {
         st.cfg = readCfg(props);
         st.keys = {};
+        st.headBob = st.headBob ?? new HeadBob();
+        st.fovKick = st.fovKick ?? new FovKick(BASE_FOV, { maxKickDeg: 12, halfLife: 0.12 });
         st.grounded = st.grounded ?? true;
         st.descending = st.descending ?? false;
         if (st.flight && !Number.isFinite(st.flight.fromY)) st.flight.fromY = 0;

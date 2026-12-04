@@ -1077,7 +1077,7 @@ def build_scene(L: Layout):
         "PostProcessVolume": {"bloom_enabled": True, "bloom_intensity": 0.10, "bloom_threshold": 1.2,
                               "taa_enabled": True, "exposure_ev": 0.35, "volumetric_fog_enabled": True,
                               "fog_density": 0.0032, "fog_anisotropy": 0.6, "gtao_radius": 1.5,
-                              "gtao_intensity": 0.62}}})
+                              "gtao_intensity": 0.62, "contact_shadows_enabled": True}}})
     ents.append({"id": "jeju_terrain", "name": "JejuTerrain", "tags": ["static", "ground"], "components": {
         "Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_terrain.gltf")}})
     ents.append({"id": "jeju_ocean", "name": "EmeraldOcean", "tags": ["static", "water"], "components": {

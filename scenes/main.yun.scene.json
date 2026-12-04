@@ -128,7 +128,8 @@
           "fog_density": 0.0032,
           "fog_anisotropy": 0.6,
           "gtao_radius": 1.5,
-          "gtao_intensity": 0.62
+          "gtao_intensity": 0.62,
+          "contact_shadows_enabled": true
         }
       }
     },

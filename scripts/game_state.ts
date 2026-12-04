@@ -184,9 +184,12 @@ export function takeClaim(id: string): boolean {
     return false;
 }
 
-export function announce(ctx: { log(m: string): void }, message: string): void {
+/** 로그와 화면 토스트(ECR-U01)로 알린다. ui 가 없는 헤드리스에서는 로그만 남는다. */
+export function announce(ctx: { log(m: string): void; ui?: { toast(t: string, o?: { seconds?: number }): boolean } },
+                         message: string): void {
     const g = game();
     g.events.push(message);
     if (g.events.length > 32) g.events.shift();
     ctx.log(message);
+    ctx.ui?.toast(message, { seconds: 5 });
 }

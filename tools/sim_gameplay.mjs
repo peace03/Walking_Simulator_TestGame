@@ -787,6 +787,19 @@ console.log("[충돌]");
     step(3);
 }
 
+console.log("[HUD]");
+{
+    const hud = JSON.stringify(ui.trees.get("hud") ?? {});
+    assert(!G().photoMode && hud.includes("compass") && hud.includes("감귤 12/12"), "HUD 트리: 나침반·진행도 표시 (ECR-U01)");
+    assert(ui.toasts.some((t) => t.includes("섬의 숨결")), `announce 가 토스트로 표시됨 (${ui.toasts.length}건)`);
+    tap("p");
+    step(2);
+    assert(!ui.trees.has("hud"), "포토 모드에서 HUD 숨김");
+    tap("p");
+    step(2);
+    assert(ui.trees.has("hud"), "포토 모드 종료 후 HUD 복귀");
+}
+
 for (const [id, t] of transforms) if (!finiteT(t)) assert(false, `${id} transform 유한`);
 
 console.log(`\n시뮬레이션 통과: 검사 ${checks}건, ${frame} 프레임 (${(frame * DT).toFixed(0)}s), 로그 ${logs.length}줄`);

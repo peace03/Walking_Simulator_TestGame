@@ -1,5 +1,5 @@
 // 게임 디렉터: 지역 진입 안내, 주기적 진행 리포트, 4종 미니게임 전체 완료 피날레.
-import type { ScriptContext } from "@yunreal/sdk";
+import type { ScriptContext, UiNode } from "@yunreal/sdk";
 import { Region, announce, finite, game, safeDt, persistentStates } from "./game_state";
 import { jejuHeight } from "./jeju_terrain";
 
@@ -13,6 +13,8 @@ interface DirectorState {
     sinceReport: number;
     finale: boolean;
     flagsSeen: Record<string, boolean>;
+    /** 마지막으로 그린 HUD 내용. 바뀔 때만 ctx.ui.draw 를 다시 보낸다. */
+    hudKey: string;
 }
 
 // 핫 리로드 시에도 상태를 보존하도록 globalThis 에 보관
@@ -33,7 +35,7 @@ const GUIDE: string[] = [
 function init(ctx: ScriptContext<DirectorProps>, props?: DirectorProps): DirectorState {
     const g = game();
     if (g.regions.length === 0 && Array.isArray(props?.regions)) g.regions = props!.regions!;
-    const st: DirectorState = { region: -2, sinceReport: 0, finale: false, flagsSeen: {} };
+    const st: DirectorState = { region: -2, sinceReport: 0, finale: false, flagsSeen: {}, hudKey: "" };
     states.set(ctx.entityId, st);
     return st;
 }
@@ -43,6 +45,49 @@ function progress(): string {
     const lit = g.beacons.filter(Boolean).length;
     return `감귤 ${g.tangerine.harvested}/${g.tangerine.total} · 돌탑 ${g.stone.level}/${g.stone.levels}단 · `
         + `해녀 보물 ${g.haenyeo.found}/${g.haenyeo.total} · 절경 스탬프 ${lit}/6`;
+}
+
+const WHITE: [number, number, number, number] = [1, 1, 1, 1];
+const PANEL: [number, number, number, number] = [0, 0, 0, 0.38];
+
+/** 플레이어 위치에서 상호작용 반경 안의 가장 가까운 대상 (walker 의 routeInteract 와 같은 기준). */
+function nearestInteract(): { id: string; label: string; pos: [number, number, number] } | null {
+    const g = game();
+    const p = g.cam.pos;
+    let best = null, bd = Infinity;
+    for (const id in g.interactables) {
+        const it = g.interactables[id];
+        if (g.frame - it.frame > 2) continue;
+        const d = Math.hypot(it.pos[0] - p[0], it.pos[1] - p[1], it.pos[2] - p[2]);
+        if (d <= it.radius && d < bd) { bd = d; best = it; }
+    }
+    return best ? { id: best.id, label: best.label, pos: best.pos } : null;
+}
+
+/** ECR-U01 HUD: 지역·진행도, 나침반(6개 지역), 상호작용 프롬프트, 조작 안내. 포토 모드에서는 숨긴다. */
+function drawHud(ctx: ScriptContext<DirectorProps>, st: DirectorState): void {
+    const g = game();
+    const near = g.photoMode ? null : nearestInteract();
+    const region = st.region >= 0 ? g.regions[st.region]?.name ?? "" : "제주 올레";
+    const key = [g.photoMode, region, progress(), near?.id ?? "", near?.label ?? ""].join("|");
+    if (key === st.hudKey) return;
+    st.hudKey = key;
+    if (g.photoMode) {
+        ctx.ui.remove("hud");
+        return;
+    }
+    const children: UiNode[] = [
+        { type: "stack", anchor: [0, 0], offset: [28, 24], gap: 4, padding: 12, background: PANEL, cornerRadius: 8,
+          children: [{ type: "text", text: region, fontSize: 30, color: WHITE },
+                     { type: "text", text: progress(), fontSize: 22, color: [1, 0.93, 0.75, 1] }] },
+        { type: "compass", anchor: [0.5, 0], offset: [0, 20], size: [640, 44],
+          markers: g.regions.map((r, i) => ({ worldPos: [r.x, jejuHeight(r.x, r.z), r.z], label: `${i + 1} ${r.name.split(" ")[0]}`,
+                                              color: i === st.region ? [1, 0.75, 0.2, 1] : [1, 1, 1, 0.85] })) },
+        { type: "text", anchor: [0, 1], offset: [28, -24], fontSize: 20, color: [1, 1, 1, 0.85], background: PANEL, padding: 8,
+          cornerRadius: 6, text: "WASD 이동 · Shift 달리기 · Space 점프 · F 상호작용 · P 포토 · 1~6 이동 · G 투어 · T 시간대" },
+    ];
+    if (near) children.push({ type: "worldPrompt", worldPos: [near.pos[0], near.pos[1] + 1.2, near.pos[2]], text: `[F] ${near.label}`, fontSize: 26 });
+    ctx.ui.draw("hud", { type: "panel", anchor: [0, 0], size: [1920, 1080], children });
 }
 
 export function onInit(ctx: ScriptContext<DirectorProps>, props: DirectorProps): void {
@@ -98,10 +143,12 @@ export function onUpdate(ctx: ScriptContext<DirectorProps>, dtRaw: number, props
         st.finale = true;
         announce(ctx, "🌺 [섬의 숨결] 4종 미니게임을 모두 완료했습니다! 제주 올레의 모든 숨결을 느끼셨습니다. 고맙수다!");
     }
+    drawHud(ctx, st);
 }
 
 export function onHotReload(ctx: ScriptContext<DirectorProps>, props: DirectorProps): void {
-    if (!states.has(ctx.entityId)) init(ctx, props);
+    const st = states.get(ctx.entityId);
+    if (st) st.hudKey = st.hudKey ?? ""; else init(ctx, props);
 }
 
 export function onDestroy(ctx: ScriptContext<DirectorProps>): void {

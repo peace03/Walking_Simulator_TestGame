@@ -1030,6 +1030,19 @@ FOL_CLEAR = {"house": 8.0, "pier": 26.0, "deck": 5.0, "altar": 7.0, "beacon": 3.
              "lantern": 1.5, "sign": 1.0, "hareubang": 1.5, "columns": 6.0}
 
 
+# ECR-G04 역광 투과: 재질 파일이 glTF 재질 위에 translucency 를 얹는다(값은 materials/foliage_*.yun.mat.json)
+FOL_MAT = "../materials/foliage_{}.yun.mat.json"
+
+
+def foliage_wind():
+    """ECR-G04 전역 바람(첫 WindSettings 하나만 쓰인다). 북서 계절풍, 엔진 기본 세기·돌풍.
+    캐릭터(CharacterController 발)가 0.8m 안의 풀을 밀어낸다."""
+    return {"id": "jeju_wind", "name": "JejuWind", "tags": ["environment", "wind"], "components": {
+        "Transform": tf((0, -100, 0)),
+        "WindSettings": {"direction": [0.6, 0.8], "strength": 1.0, "gust_strength": 0.5,
+                         "interaction_radius_m": 0.8, "interaction_strength": 1.0}}}
+
+
 def mesh_terrain_height(X, Z):
     """build_terrain() 메시 면의 높이(삼각형 보간, 대각선은 (i+1,j)-(i,j+1)). 히어로 패치 구역은 jeju_height."""
     xm = round((TX0 + TX1) / 2)
@@ -1108,10 +1121,11 @@ def build_foliage(L: Layout, ents):
                     "detail_fade_start_m": 0.0, "detail_fade_end_m": 0.01, "cast_shadows": False,
                     "generate_collider": False},
         "FoliageField": {"seed": 11, "max_instances": 400000, "species": [
-            {"mesh": "../assets/meshes/foliage_grass_tuft.gltf", "density_per_m2": 0.45, "splat_layer": 0,
+            {"mesh": "../assets/meshes/foliage_grass_tuft.gltf", "material": FOL_MAT.format("grass"), "density_per_m2": 0.45, "splat_layer": 0,
              "min_splat_weight": 0.5, "min_normal_y": 0.85, "min_scale": 0.7, "max_scale": 1.3,
              "impostor_distance_m": 0.0, "cull_distance_m": 90.0, "fade_width_m": 12.0, "cast_shadows": False},
-            {"mesh": "../assets/meshes/foliage_eulalia_clump.gltf", "density_per_m2": 0.15, "splat_layer": 1,
+            {"mesh": "../assets/meshes/foliage_eulalia_clump.gltf", "material": FOL_MAT.format("eulalia"),
+             "density_per_m2": 0.15, "splat_layer": 1,
              "min_splat_weight": 0.5, "min_normal_y": 0.8, "min_scale": 0.8, "max_scale": 1.2,
              "impostor_distance_m": 70.0, "cull_distance_m": 300.0, "fade_width_m": 12.0, "cast_shadows": False}]}}}
 
@@ -1335,6 +1349,7 @@ def build_scene(L: Layout):
         "Transform": tf((0, -100, 0)),
         "ScriptComponent": script("jeju_director.ts", {"regions": regions_json, "reportEverySec": 30.0})}})
     ents.append(build_foliage(L, ents))
+    ents.append(foliage_wind())
 
     scene = {"$schema": "../../YunReal/schemas/yun.scene.schema.json", "version": "1.0", "settings": {
         "fixed_dt": 0.016666667, "seed": 42, "render_graph": "shaders/rdg/default_pbr.yun.rdg.json",

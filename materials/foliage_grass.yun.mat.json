@@ -1,0 +1,8 @@
+{
+  "version": "1.0",
+  "shader": "pbr_forward",
+  "alpha_mode": "mask",
+  "alpha_cutoff": 0.5,
+  "double_sided": true,
+  "scalars": { "translucency": 0.6 }
+}

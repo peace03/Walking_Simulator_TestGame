@@ -2544,6 +2544,7 @@
           "species": [
             {
               "mesh": "../assets/meshes/foliage_grass_tuft.gltf",
+              "material": "../materials/foliage_grass.yun.mat.json",
               "density_per_m2": 0.45,
               "splat_layer": 0,
               "min_splat_weight": 0.5,
@@ -2557,6 +2558,7 @@
             },
             {
               "mesh": "../assets/meshes/foliage_eulalia_clump.gltf",
+              "material": "../materials/foliage_eulalia.yun.mat.json",
               "density_per_m2": 0.15,
               "splat_layer": 1,
               "min_splat_weight": 0.5,
@@ -2569,6 +2571,43 @@
               "cast_shadows": false
             }
           ]
+        }
+      }
+    },
+    {
+      "id": "jeju_wind",
+      "name": "JejuWind",
+      "tags": [
+        "environment",
+        "wind"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            0.0,
+            -100.0,
+            0.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "WindSettings": {
+          "direction": [
+            0.6,
+            0.8
+          ],
+          "strength": 1.0,
+          "gust_strength": 0.5,
+          "interaction_radius_m": 0.8,
+          "interaction_strength": 1.0
         }
       }
     }

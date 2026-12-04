@@ -149,10 +149,10 @@
 | **ECR-G03** | 식생 | P1 | GPU Driven Foliage Instancing + LOD/Impostor | 구현(게임 실행 확인 전) |
 | **ECR-G04** | 식생 셰이딩 | P1 | 바람 애니메이션 + Alpha-to-Coverage + Foliage Translucency | 구현(게임 실행 확인 전) |
 | **ECR-G05** | 수면 | P1 | Gerstner/FFT 파도 + Beer-Lambert + 해안 포말 | 구현(게임 실행 확인 전) |
-| **ECR-G06** | 수면 반사·코스틱스 | P2 | Planar/SSR/RT 반사 + 수중 Caustics + 젖은 해안선 | 부분(RT·Planar 반사 제외) |
+| **ECR-G06** | 수면 반사·코스틱스 | P2 | Planar/SSR/RT 반사 + 수중 Caustics + 젖은 해안선 | 구현(게임 실행 확인 전, RT에 화면 밖 지형 미반영) |
 | **ECR-G07** | 대기·구름·시간대 | P1 | Volumetric Clouds + 동적 IBL/Sky-SH + Height Fog + Aerial Perspective LUT | 구현(게임 실행 확인 전) |
 | **ECR-G08** | 카메라·포스트 | P1 | Bokeh DoF, Motion Blur, 3D LUT, Auto-Exposure, Lens FX | 구현(게임 실행 확인 전) |
-| **ECR-G09** | 오픈월드 스트리밍·디테일 | P2 | World Partition, HLOD, Decal, Contact Shadow, Material Layering | 구현(게임 실행 확인 전) |
+| **ECR-G09** | 오픈월드 스트리밍·디테일 | P2 | World Partition, HLOD, Decal, Contact Shadow, Material Layering | 구현(게임 실행 확인 전, HLOD 오프라인 베이커 포함) |
 | **ECR-G10** | 오디오 리얼리즘 | P2 | 리버브 존, 도플러/오클루전, 다중 레이어 환경음 믹서 | 구현(게임 실행 확인 전) |
 
 ## 상세

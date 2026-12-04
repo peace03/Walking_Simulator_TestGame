@@ -15,6 +15,8 @@ interface DirectorState {
     flagsSeen: Record<string, boolean>;
     /** 마지막으로 그린 HUD 내용. 바뀔 때만 ctx.ui.draw 를 다시 보낸다. */
     hudKey: string;
+    /** 설정 메뉴 키 엣지 검출 */
+    keys: Record<string, boolean>;
 }
 
 // 핫 리로드 시에도 상태를 보존하도록 globalThis 에 보관
@@ -35,7 +37,7 @@ const GUIDE: string[] = [
 function init(ctx: ScriptContext<DirectorProps>, props?: DirectorProps): DirectorState {
     const g = game();
     if (g.regions.length === 0 && Array.isArray(props?.regions)) g.regions = props!.regions!;
-    const st: DirectorState = { region: -2, sinceReport: 0, finale: false, flagsSeen: {}, hudKey: "" };
+    const st: DirectorState = { region: -2, sinceReport: 0, finale: false, flagsSeen: {}, hudKey: "", keys: {} };
     states.set(ctx.entityId, st);
     return st;
 }
@@ -49,6 +51,63 @@ function progress(): string {
 
 const WHITE: [number, number, number, number] = [1, 1, 1, 1];
 const PANEL: [number, number, number, number] = [0, 0, 0, 0.38];
+
+// ---------------------------------------------------------------- ECR-U08 설정 메뉴 (O)
+// 엔진이 바로 적용하는 키(색약 필터·UI 크기·볼륨·FPS 제한)와 게임이 읽는 키(camera.*, photo.dof)를 같은 메뉴에서 바꾼다.
+interface SettingItem { key: string; label: string; values: unknown[]; names: string[] }
+const SETTINGS: SettingItem[] = [
+    { key: "camera.head_bob", label: "카메라 흔들림", values: [true, false], names: ["켬", "끔"] },
+    { key: "camera.fov_kick", label: "달리기 시야 넓힘", values: [true, false], names: ["켬", "끔"] },
+    { key: "photo.dof", label: "포토 모드 배경 흐림", values: [false, true], names: ["끔", "켬"] },
+    { key: "accessibility.color_filter", label: "색각 보정", values: ["off", "protanopia", "deuteranopia", "tritanopia"],
+      names: ["끔", "적색약", "녹색약", "청색약"] },
+    { key: "ui.scale", label: "글자·HUD 크기", values: [1, 1.25, 1.5, 0.75], names: ["100%", "125%", "150%", "75%"] },
+    { key: "audio.master_volume", label: "전체 볼륨", values: [1, 0.7, 0.4, 0], names: ["100%", "70%", "40%", "음소거"] },
+    { key: "video.max_fps", label: "최대 FPS", values: [0, 60, 30], names: ["제한 없음", "60", "30"] },
+];
+
+function keyPressed(ctx: ScriptContext<DirectorProps>, st: DirectorState, key: string): boolean {
+    const down = ctx.isKeyDown(key), was = st.keys[key] === true;
+    st.keys[key] = down;
+    return down && !was;
+}
+
+function settingIndex(ctx: ScriptContext<DirectorProps>, it: SettingItem): number {
+    const v = ctx.settings.get<unknown>(it.key, it.values[0]);
+    return Math.max(0, it.values.findIndex((x) => x === v));
+}
+
+function updateSettingsMenu(ctx: ScriptContext<DirectorProps>, st: DirectorState): void {
+    const g = game();
+    let changed = false;
+    if (keyPressed(ctx, st, "o")) {
+        g.settingsOpen = !g.settingsOpen;
+        changed = true;
+    }
+    SETTINGS.forEach((it, i) => {
+        if (!keyPressed(ctx, st, String(i + 1)) || !g.settingsOpen) return;
+        const next = it.values[(settingIndex(ctx, it) + 1) % it.values.length];
+        if (it.key === "accessibility.color_filter") ctx.settings.set("accessibility.color_filter_mode", "correct");
+        if (it.key === "video.max_fps" && next !== 0) ctx.settings.set("video.vsync", false);
+        if (!ctx.settings.set(it.key, next)) ctx.log(`[설정] ${it.key} 저장 실패`);
+        changed = true;
+    });
+    if (!changed) return;
+    if (!g.settingsOpen) {
+        ctx.ui.remove("settings");
+        return;
+    }
+    ctx.ui.draw("settings", {
+        type: "stack", anchor: [0.5, 0.5], gap: 10, padding: 28, background: [0.05, 0.07, 0.1, 0.82], cornerRadius: 12,
+        children: [
+            { type: "text", text: "설정  (숫자 키로 바꾸기 · O 키로 나가기)", fontSize: 34, color: WHITE },
+            ...SETTINGS.map((it, i): UiNode => ({
+                type: "text", fontSize: 28, color: [1, 0.95, 0.85, 1],
+                text: `[${i + 1}] ${it.label}: ${it.names[settingIndex(ctx, it)]}`,
+            })),
+        ],
+    });
+}
 
 /** 플레이어 위치에서 상호작용 반경 안의 가장 가까운 대상 (walker 의 routeInteract 와 같은 기준). */
 function nearestInteract(): { id: string; label: string; pos: [number, number, number] } | null {
@@ -84,7 +143,7 @@ function drawHud(ctx: ScriptContext<DirectorProps>, st: DirectorState): void {
           markers: g.regions.map((r, i) => ({ worldPos: [r.x, jejuHeight(r.x, r.z), r.z], label: `${i + 1} ${r.name.split(" ")[0]}`,
                                               color: i === st.region ? [1, 0.75, 0.2, 1] : [1, 1, 1, 0.85] })) },
         { type: "text", anchor: [0, 1], offset: [28, -24], fontSize: 20, color: [1, 1, 1, 0.85], background: PANEL, padding: 8,
-          cornerRadius: 6, text: "WASD 이동 · Shift 달리기 · Space 점프 · F 상호작용 · P 포토 · 1~6 이동 · G 투어 · T 시간대" },
+          cornerRadius: 6, text: "WASD 이동 · Shift 달리기 · Space 점프 · F 상호작용 · P 포토 · 1~6 이동 · G 투어 · T 시간대 · O 설정" },
     ];
     if (near) children.push({ type: "worldPrompt", worldPos: [near.pos[0], near.pos[1] + 1.2, near.pos[2]], text: `[F] ${near.label}`, fontSize: 26 });
     ctx.ui.draw("hud", { type: "panel", anchor: [0, 0], size: [1920, 1080], children });
@@ -144,11 +203,12 @@ export function onUpdate(ctx: ScriptContext<DirectorProps>, dtRaw: number, props
         announce(ctx, "🌺 [섬의 숨결] 4종 미니게임을 모두 완료했습니다! 제주 올레의 모든 숨결을 느끼셨습니다. 고맙수다!");
     }
     drawHud(ctx, st);
+    updateSettingsMenu(ctx, st);
 }
 
 export function onHotReload(ctx: ScriptContext<DirectorProps>, props: DirectorProps): void {
     const st = states.get(ctx.entityId);
-    if (st) st.hudKey = st.hudKey ?? ""; else init(ctx, props);
+    if (st) { st.hudKey = st.hudKey ?? ""; st.keys = {}; } else init(ctx, props);
 }
 
 export function onDestroy(ctx: ScriptContext<DirectorProps>): void {

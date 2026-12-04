@@ -815,6 +815,25 @@ console.log("[HUD]");
     settings.clear();
 }
 
+console.log("[설정 메뉴]");
+{
+    const before = walker().flight;
+    tap("o");
+    step(2);
+    assert(G().settingsOpen === true && ui.trees.has("settings"), "O 로 설정 메뉴 열림 (ECR-U08)");
+    tap("1");
+    tap("4");
+    step(5);
+    assert(settings.get("camera.head_bob") === false && settings.get("accessibility.color_filter") === "protanopia",
+        "숫자 키로 설정 변경 (헤드밥 끔, 색각 보정 적색약)");
+    assert(walker().flight === before && !G().flying, "메뉴가 열려 있으면 숫자 키 빠른 이동 안 함");
+    assert(JSON.stringify(ui.trees.get("settings")).includes("적색약"), "메뉴에 바뀐 값 표시");
+    tap("o");
+    step(2);
+    assert(!G().settingsOpen && !ui.trees.has("settings"), "O 로 설정 메뉴 닫힘");
+    settings.clear();
+}
+
 for (const [id, t] of transforms) if (!finiteT(t)) assert(false, `${id} transform 유한`);
 
 console.log(`\n시뮬레이션 통과: 검사 ${checks}건, ${frame} 프레임 (${(frame * DT).toFixed(0)}s), 로그 ${logs.length}줄`);

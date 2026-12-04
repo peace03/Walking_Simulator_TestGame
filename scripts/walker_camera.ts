@@ -265,7 +265,7 @@ export function onUpdate(ctx: ScriptContext<WalkerProps>, dtRaw: number, props: 
         g.todSeq++;
     }
     for (let i = 0; i < 6; i++) {
-        if (pressed(ctx, st, String(i + 1))) startFlight(ctx, st, i);
+        if (pressed(ctx, st, String(i + 1)) && !g.settingsOpen) startFlight(ctx, st, i);
     }
     const fPress = pressed(ctx, st, "f");
 

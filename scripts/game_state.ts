@@ -42,6 +42,8 @@ export interface JejuGame {
     touring: boolean;
     /** 빠른 이동 비행 중. walker_camera 가 쓰고 디렉터가 읽는다. */
     flying: boolean;
+    /** 설정 메뉴(ECR-U08)가 열려 있으면 숫자 키를 메뉴가 쓴다. 디렉터가 쓰고 walker 가 읽는다. */
+    settingsOpen?: boolean;
     /** 이번 걷기 프레임의 충돌 캡슐 이동 요청. walker_camera 가 쓰고 player_body 가 소비한다. */
     body?: { x: number; y: number; z: number; vx: number; vz: number; teleport: boolean } | null;
     interactSeq: number;

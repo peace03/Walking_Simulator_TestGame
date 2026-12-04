@@ -1095,11 +1095,15 @@ def fol_splats(L: Layout, ents):
         cx, cz = np.meshgrid(TX0 + (np.arange(nw) + 0.5) * sp, TZ0 + (np.arange(rows.start, rows.stop) + 0.5) * sp)
         grass, eul = fol_rules(cx, cz, L, ents)
         blk = q[rows].astype(np.int32)
+        # 게이트마다 축소 인수를 원래(바이옴) 가중치에서 구하고 가장 작은 것 하나로 줄인다. 앞 게이트의 축소가 뒤 게이트의
+        # 대상 가중치를 바꾼 뒤 그것으로 판정하지 않도록(같은 비율 축소라 모든 게이트가 자기 상한 이하가 된다).
+        f = np.ones(blk.shape[:2])
         for layer, allow in ((0, grass), (1, eul)):
             cut = ~allow & (blk[..., layer] > FOL_GATE)
-            f = FOL_GATE / np.maximum(blk[..., layer], 1)
-            blk = np.where(cut[..., None], np.floor(blk * f[..., None]), blk).astype(np.int32)
+            f = np.where(cut, np.minimum(f, FOL_GATE / np.maximum(blk[..., layer], 1)), f)
             stats[f"cut_L{layer}"] = stats.get(f"cut_L{layer}", 0) + int(cut.sum())
+        blk = np.where((f < 1)[..., None], np.floor(blk * f[..., None]), blk).astype(np.int32)
+        for layer in (0, 1):
             stats[f"keep_L{layer}"] = stats.get(f"keep_L{layer}", 0) + int((blk[..., layer] > FOL_GATE).sum())
         out[rows] = blk.astype(np.uint8)
     FOL.mkdir(parents=True, exist_ok=True)

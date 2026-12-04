@@ -1189,9 +1189,9 @@
           "start_speed": 0.8,
           "start_size": 0.05,
           "start_color": [
-            1.0,
-            0.75,
-            0.3,
+            8.0,
+            5.0,
+            1.6,
             1.0
           ],
           "gravity": [
@@ -1672,9 +1672,9 @@
           "start_speed": 1.4,
           "start_size": 0.07,
           "start_color": [
-            1.0,
-            0.5,
-            0.12,
+            10.0,
+            4.0,
+            0.8,
             1.0
           ],
           "gravity": [
@@ -1748,9 +1748,9 @@
           "start_speed": 1.4,
           "start_size": 0.07,
           "start_color": [
-            1.0,
-            0.5,
-            0.12,
+            10.0,
+            4.0,
+            0.8,
             1.0
           ],
           "gravity": [
@@ -1824,9 +1824,9 @@
           "start_speed": 1.4,
           "start_size": 0.07,
           "start_color": [
-            1.0,
-            0.5,
-            0.12,
+            10.0,
+            4.0,
+            0.8,
             1.0
           ],
           "gravity": [
@@ -1900,9 +1900,9 @@
           "start_speed": 1.4,
           "start_size": 0.07,
           "start_color": [
-            1.0,
-            0.5,
-            0.12,
+            10.0,
+            4.0,
+            0.8,
             1.0
           ],
           "gravity": [
@@ -1976,9 +1976,9 @@
           "start_speed": 1.4,
           "start_size": 0.07,
           "start_color": [
-            1.0,
-            0.5,
-            0.12,
+            10.0,
+            4.0,
+            0.8,
             1.0
           ],
           "gravity": [
@@ -2052,9 +2052,9 @@
           "start_speed": 1.4,
           "start_size": 0.07,
           "start_color": [
-            1.0,
-            0.5,
-            0.12,
+            10.0,
+            4.0,
+            0.8,
             1.0
           ],
           "gravity": [

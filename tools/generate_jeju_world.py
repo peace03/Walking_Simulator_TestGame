@@ -1272,7 +1272,7 @@ def build_scene(L: Layout):
         "MeshRenderer": mesh_r("beacon_flame.gltf", cast=False),
         "PointLight": {"color": [1.0, 0.78, 0.35], "intensity_lumens": 8000.0, "radius": 14.0},
         "ParticleEmitter": {"rate_per_sec": 30.0, "lifetime_sec": 1.4, "start_speed": 0.8, "start_size": 0.05,
-                            "start_color": [1.0, 0.75, 0.3, 1.0], "gravity": [0.0, 1.2, 0.0], "max_particles": 64,
+                            "start_color": [8.0, 5.0, 1.6, 1.0], "gravity": [0.0, 1.2, 0.0], "max_particles": 64,
                             "enabled": True},
         "ScriptComponent": script("ambient_life.ts", {"mode": "reward", "flag": "stoneDone",
                                                       "litY": top + 0.05 + 7 * 0.25, "hiddenY": top - 60})}})
@@ -1300,6 +1300,7 @@ def build_scene(L: Layout):
                              "index": i, "total": len(pearls), "kind": kind, "tewakId": "tewak_buoy"})}})
 
     # ---- 봉수대 불꽃 6 (+PointLight + ParticleEmitter) ----
+    # 파티클 색은 HDR 값이다: 1.0 근처면 낮 하늘보다 어두워 불티가 검은 점으로 보인다.
     for i, (name, tp, lk, bc) in enumerate(REGIONS):
         base = [t for t in L.inst["beacon"] if abs(t[0][0] - bc[0]) < 0.01 and abs(t[0][2] - bc[1]) < 0.01][0]
         lit_y = base[0][1] + 2.15
@@ -1309,7 +1310,7 @@ def build_scene(L: Layout):
                          "MeshRenderer": mesh_r("beacon_flame.gltf", cast=False),
                          "PointLight": {"color": [1.0, 0.55, 0.18], "intensity_lumens": 14000.0, "radius": 22.0},
                          "ParticleEmitter": {"rate_per_sec": 45.0, "lifetime_sec": 1.8, "start_speed": 1.4,
-                                             "start_size": 0.07, "start_color": [1.0, 0.5, 0.12, 1.0],
+                                             "start_size": 0.07, "start_color": [10.0, 4.0, 0.8, 1.0],
                                              "gravity": [0.0, 2.2, 0.0], "max_particles": 128, "enabled": True},
                          "AudioSource": {"clip": f"tone:{PENTA[(i + 2) % 6] / 2:.2f}", "volume": 0.05, "pitch": 1.0,
                                          "looping": True, "play_on_start": True, "spatial": True,

@@ -2593,6 +2593,7 @@
           "macro_tint_strength": 1.0,
           "macro_normal": "../assets/textures/terrain_normal.png",
           "steep_detail_tiling_m": 16.0,
+          "compress_layers": true,
           "holes": [
             {
               "min": [

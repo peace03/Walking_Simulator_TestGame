@@ -53,6 +53,9 @@ MACRO_TINT = 1.0  # 매크로 노말을 쓰는 지금도 필요: 0 이면 절벽
 # L0 잔디 거칠기 평균. 지형 셰이더가 원경(detail_fade 40~120m)에서 거칠기를 0.85 로 고정하므로 근경 L0 도 0.85 로 맞춘다.
 # 0.69 그대로면 근경 잔디가 하늘을 더 반사해 협재 히어로 패치(0.93)와 직선 색 경계가 생긴다(out/hero_boundary/REPORT.md).
 L0_ROUGHNESS = 0.85
+# 레이어 배열 BC3(알베도+높이)/BC1(노멀·ORM) 로드 시 압축. 2048² x 8레이어 512 -> 85 MiB, 실창 VRAM 1655 -> 1232 MB.
+# 화면은 3배 확대 크롭에서도 같고, 첫 안내는 약 +0.4초(엔진 CPU 인코딩) 늘어난다(out/apply_499dad2/REPORT.md §2)
+COMPRESS_LAYERS = True
 
 # 슬롯: (이름, Poly Haven id, 색 기준: 'hero' = 히어로 알베도, 'macro' = 매크로 알베도)
 # 원본 2k JPG 파일명과 md5 는 api.polyhaven.com/files/<id> (2026-12-04 조회) 값.
@@ -326,7 +329,8 @@ def write_terrain_json(hm):
                              orm=f"{rel}layers/L{k}_{n}_orm.jpg", height=f"{rel}layers/L{k}_{n}_height.png",
                              tiling_m=TILING_M) for k, (n, *_r) in enumerate(LAYERS)],
                 cliff_layer=CLIFF_LAYER, macro_albedo=rel + "macro_albedo.png", macro_tint_strength=MACRO_TINT,
-                macro_normal=MACRO_NORMAL, steep_detail_tiling_m=STEEP_DETAIL_TILING_M)
+                macro_normal=MACRO_NORMAL, steep_detail_tiling_m=STEEP_DETAIL_TILING_M,
+                compress_layers=COMPRESS_LAYERS)
     doc = {"_note": "씬 Terrain 컴포넌트 값. Transform 은 position [X0, 0, Z0], 회전 없음, 스케일 1.",
            "transform_position": [X0, 0.0, Z0], "Terrain": comp}
     (OUT / "terrain.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

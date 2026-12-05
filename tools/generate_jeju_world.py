@@ -1096,6 +1096,41 @@ def fol_mask(L: Layout, ents):
     return {"grass": float((out[..., 0] > 0).sum() * sp * sp), "eulalia": float((out[..., 1] > 0).sum() * sp * sp)}  # m^2
 
 
+SHORE_FOAM_MASK = TERRAIN_DIR / "shore_foam_mask.png"
+SHORE_FOAM_PX_M = 2.0     # 마스크 해상도(m/px). 포말 띠(수심 0~1.2m)는 해저 경사 1:6 에서 폭 약 7m
+SHORE_FOAM_HERO_RAMP_M = 30.0                 # 히어로 패치 밖으로 0 -> 1 이 되는 거리(직선 경계가 보이지 않게)
+SHORE_FOAM_COLUMNS_R = (14.0, 26.0)           # 주상절리 기둥 중심에서 0 -> 1 (기둥 밑동 흰 테 방지)
+# 해저 경사 0 -> 1. 협재 만 같은 완경사(포말 띠 경사 중앙값 0.05)는 띠가 수십 m 로 넓어져 물결 무늬가 되고,
+# 열린 해안(중앙값 0.13)은 그대로 둔다
+SHORE_FOAM_SLOPE = (0.06, 0.10)
+
+
+def shore_foam_mask(L: Layout):
+    """WaterSurface.shore_foam_mask (R = 해안 포말 강도 배수, UV = Terrain.splatmaps / placement_masks 와 같음).
+    엔진 포말은 수심만 보므로 물을 뚫는 메시 둘레에도 흰 테가 생긴다. 그래서 해안선(해저가 -3m 보다 얕은 곳)만 1로 두고,
+    - 협재 히어로 패치(포말이 텍스처에 구워져 있음, 진주 해변 직선 경계) 안은 0, 밖으로 SHORE_FOAM_HERO_RAMP_M 에 걸쳐 1,
+    - 주상절리 기둥 둘레와 완경사 해저(SHORE_FOAM_SLOPE)는 0 으로 칠한다."""
+    from PIL import Image
+    nw, nh = int(round((TX1 - TX0) / SHORE_FOAM_PX_M)), int(round((TZ1 - TZ0) / SHORE_FOAM_PX_M))
+    # 엔진은 텍셀 중심 정렬 선형 필터: 텍셀 i 의 중심 u = (i + 0.5) / nw
+    cx, cz = np.meshgrid(TX0 + (np.arange(nw) + 0.5) * SHORE_FOAM_PX_M, TZ0 + (np.arange(nh) + 0.5) * SHORE_FOAM_PX_M)
+    h = jeju_height(cx, cz)
+    m = T.ss(-6.0, -3.0, h)  # 깊은 바다의 배·부표 둘레는 0
+    gz, gx = np.gradient(h, SHORE_FOAM_PX_M)
+    m = m * T.ss(*SHORE_FOAM_SLOPE, np.hypot(gx, gz))
+    x0, x1, z0, z1 = HERO_BOUNDS
+    d = np.hypot(np.maximum(np.maximum(x0 - cx, cx - x1), 0), np.maximum(np.maximum(z0 - cz, cz - z1), 0))
+    m = m * T.ss(0.0, SHORE_FOAM_HERO_RAMP_M, d)
+    for t, _, _ in L.inst.get("columns", []):
+        m = m * T.ss(*SHORE_FOAM_COLUMNS_R, np.hypot(cx - t[0], cz - t[2]))
+    v = np.round(np.clip(m, 0, 1) * 255).astype(np.uint8)
+    out = np.zeros((nh, nw, 4), np.uint8)
+    out[..., 0] = v  # 행 0 = TZ0
+    out[..., 3] = 255
+    Image.fromarray(out, "RGBA").save(SHORE_FOAM_MASK, optimize=False, compress_level=9)
+    return float((v > 127).sum() * SHORE_FOAM_PX_M ** 2)  # m^2 (마스크 ≥ 0.5)
+
+
 def build_land(L: Layout, ents):
     """본 Terrain + FoliageField 엔티티. 식생 glTF 도 쓴다."""
     tj = json.loads((TERRAIN_DIR / "terrain.json").read_text(encoding="utf-8"))
@@ -1195,12 +1230,16 @@ def build_scene(L: Layout):
     ents.append({"id": "jeju_terrain", "name": "JejuTerrain", "tags": ["static", "ground"], "components": {
         "Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_terrain.gltf")}})
     # ECR-G05: 엔진 WaterSurface 바다(수심 흡수색·해안 포말·파도). 백록담 호수(해발 128.5m)는 메시로 둔다.
+    foam_area = shore_foam_mask(L)
+    print(f"      해안 포말 마스크 ≥0.5 면적: {foam_area:.0f} m²")
     ents.append({"id": "jeju_ocean", "name": "EmeraldOcean", "tags": ["static", "water"], "components": {
         "Transform": tf((0, 0, 0)),
         # 클립맵 기본 6단은 투어·빠른 이동 고도(100m+)에서 수평선 앞에서 끊겨 9단으로 넓힌다
         "WaterSurface": {"sea_level_y": SEA_LEVEL, "wave_mode": "gerstner", "clipmap_levels": 9,
-                         # 지형 텍스처에 해안 포말이 구워져 있어 엔진 해안 포말을 겹치면 진주 해변에 직선 경계가 생긴다
-                         "shore_foam_intensity": 0.0,
+                         # 지형 전환으로 사라진 해안 포말을 엔진 포말로 되살린다. 마스크(shore_foam_mask)가 협재 히어로
+                         # 패치(포말이 구워져 있어 겹치면 진주 해변에 직선 경계)와 주상절리 기둥 둘레를 0 으로 끈다
+                         "shore_foam_intensity": 1.0,
+                         "shore_foam_mask": "../assets/terrain/shore_foam_mask.png",
                          # ECR-G06: SSR 반사(가장 쌈), 얕은 물 코스틱, 해안 젖음 띠
                          "reflection_mode": "ssr", "caustics_intensity": 1.0,
                          "wet_darken": 0.5, "wet_roughness_drop": 0.7}}})

@@ -152,7 +152,7 @@
 | **ECR-G06** | 수면 반사·코스틱스 | P2 | Planar/SSR/RT 반사 + 수중 Caustics + 젖은 해안선 | 완료(release 23ed0de 게임 확인) |
 | **ECR-G07** | 대기·구름·시간대 | P1 | Volumetric Clouds + 동적 IBL/Sky-SH + Height Fog + Aerial Perspective LUT | 완료(release 23ed0de 게임 확인) |
 | **ECR-G08** | 카메라·포스트 | P1 | Bokeh DoF, Motion Blur, 3D LUT, Auto-Exposure, Lens FX | 구현(게임 부분 확인, 헤드리스 모션 블러 무효 수정 중) |
-| **ECR-G09** | 오픈월드 스트리밍·디테일 | P2 | World Partition, HLOD, Decal, Contact Shadow, Material Layering | 구현(셀 로드 정지 결함 수정 중) |
+| **ECR-G09** | 오픈월드 스트리밍·디테일 | P2 | World Partition, HLOD, Decal, Contact Shadow, Material Layering | 엔진 구현 병합(YunReal 3b6df98), 본편 제외(2026-12-06 오너 결정, 패치 보관·재시도 없음) |
 | **ECR-G10** | 오디오 리얼리즘 | P2 | 리버브 존, 도플러/오클루전, 다중 레이어 환경음 믹서 | 구현(스모크 확인, 청취 확인 전) |
 
 ## 상세

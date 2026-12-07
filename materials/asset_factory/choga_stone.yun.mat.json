@@ -1,0 +1,32 @@
+{
+  "version": "1.0",
+  "shader": "pbr_forward",
+  "alpha_mode": "opaque",
+  "double_sided": false,
+  "scalars": {
+    "metallic": 1.0,
+    "roughness": 1.0
+  },
+  "textures": {
+    "albedo": {
+      "path": "../assets/asset_factory/textures/choga_stone_albedo.jpg",
+      "color_space": "srgb"
+    },
+    "normal": {
+      "path": "../assets/asset_factory/textures/choga_stone_normal.jpg",
+      "color_space": "linear"
+    },
+    "metallic_roughness": {
+      "path": "../assets/asset_factory/textures/choga_stone_metallic_roughness.png",
+      "color_space": "linear"
+    },
+    "emissive": {
+      "path": "../assets/asset_factory/textures/choga_stone_emissive.jpg",
+      "color_space": "srgb"
+    },
+    "occlusion": {
+      "path": "../assets/asset_factory/textures/choga_stone_occlusion.jpg",
+      "color_space": "linear"
+    }
+  }
+}

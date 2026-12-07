@@ -6,3 +6,7 @@ __pycache__/
 # 디렉터 scene.save 임시 파일(비정상 종료 대비)
 scenes/*.tmp.yun.scene.json
 *.pyc
+# 에셋 팩토리 생성물 (node tools/asset_factory/run.mjs 로 재생성)
+assets/asset_factory/
+assets/meshes/jeju_environment_af.gltf
+scenes/asset_factory.yun.scene.json

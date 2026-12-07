@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { createCommandBackend } from "./backends/command.mjs";
 import { createHeuristicBackend } from "./backends/heuristic.mjs";
-import { reviewPose } from "./camera.mjs";
+import { capturePack, changedEntities, inspectScene, playerEnv, probeInvariance, resolvePlayer, resolveVulkanSdk, saveFinalScene } from "./engine.mjs";
 import { McpClient } from "./mcp_client.mjs";
 import { decide, measure, scoreMetrics } from "./metrics.mjs";
 import { ALLOWED, environmentState, sanitizeChanges, toJsonPatch } from "./patch.mjs";
@@ -16,7 +16,7 @@ import { renderReport } from "./report.mjs";
 import { loadTerrain, segmentView } from "./segment.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const REQUIRED_TOOLS = ["scene.patch", "scene.checkpoint", "scene.rollback", "render.capture_review_pack", "render.profile_frame"];
+const REQUIRED_TOOLS = ["scene.inspect", "scene.patch", "scene.save", "scene.load", "scene.checkpoint", "scene.rollback", "render.capture_review_pack", "render.profile_frame"];
 const ERROR_LINE = /Vulkan Validation:|NVRHI Error|VUID-|\[(error|critical)\]|Validation Error/i;
 const WARNING_ONLY = /\[warning\]|\[warn\]/i;
 
@@ -25,6 +25,7 @@ const { values: args } = parseArgs({
         project: { type: "string", default: path.resolve(HERE, "../..") },
         player: { type: "string", default: process.env.YUNREAL_PLAYER },
         "engine-root": { type: "string", default: process.env.YUNREAL_ENGINE_ROOT },
+        "vulkan-sdk": { type: "string" },
         target: { type: "string", default: path.join(HERE, "target.json") },
         rounds: { type: "string", default: "5" },
         out: { type: "string" },
@@ -34,34 +35,6 @@ const { values: args } = parseArgs({
 });
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, ""));
-
-/** CLI/환경 변수 우선, 없으면 yunreal.project.json 의 engine_root 에서 빌드 산출물을 찾는다. */
-export function resolvePlayer(projectDir, { player, engineRoot } = {}) {
-    const manifest = readJson(path.join(projectDir, "yunreal.project.json"));
-    const root = path.resolve(projectDir, engineRoot ?? manifest.engine_root);
-    const exe = process.platform === "win32" ? "yunreal_player.exe" : "yunreal_player";
-    const candidates = player
-        ? [path.resolve(player)]
-        : ["windows-msvc-release", "windows-msvc-debug"].map((p) => path.join(root, "build", p, "apps", "yunreal_player", exe));
-    const found = candidates.find((c) => fs.existsSync(c));
-    if (!found) throw new Error(`yunreal_player 를 찾지 못했습니다. --player 또는 --engine-root 를 지정하세요. 확인한 경로:\n  ${candidates.join("\n  ")}`);
-    // 셰이더·TS SDK 는 cwd 에서 위로 찾으므로, 실행 파일이 속한 엔진 루트를 cwd 로 쓴다.
-    let cwd = path.dirname(found);
-    while (!fs.existsSync(path.join(cwd, "shaders")) && path.dirname(cwd) !== cwd) cwd = path.dirname(cwd);
-    if (!fs.existsSync(path.join(cwd, "shaders"))) cwd = root;
-    return { exe: found, engineRoot: cwd, manifest };
-}
-
-function playerEnv() {
-    const env = { ...process.env, VK_LOADER_DEBUG: "layer" }; // 검증 레이어가 실제로 로드됐는지 로그로 확인
-    const sdk = env.VULKAN_SDK;
-    if (sdk && fs.existsSync(path.join(sdk, "Bin"))) {
-        const key = Object.keys(env).find((k) => k.toUpperCase() === "PATH") ?? "PATH";
-        env[key] = `${path.join(sdk, "Bin")}${path.delimiter}${env[key] ?? ""}`;
-        env.VK_ADD_LAYER_PATH = path.join(sdk, "Bin");
-    }
-    return env;
-}
 
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
@@ -79,6 +52,7 @@ async function main() {
     const terrain = loadTerrain(readJson(sceneFile), path.dirname(sceneFile));
     const backend = args.backend === "command" ? createCommandBackend(args["backend-cmd"]) : createHeuristicBackend();
 
+    const sdk = resolveVulkanSdk(args["vulkan-sdk"]);
     const log = fs.createWriteStream(path.join(outDir, "player.log"));
     const engine = { errorLines: [], validationLayerLoaded: false, warningLines: 0 };
     const onLog = (line) => {
@@ -88,11 +62,11 @@ async function main() {
         else if (ERROR_LINE.test(line)) engine.errorLines.push(line);
     };
 
-    console.log(`[director] player=${exe}\n[director] engine=${engineRoot}\n[director] out=${outDir}`);
+    console.log(`[director] player=${exe}\n[director] engine=${engineRoot}\n[director] vulkan_sdk=${sdk ?? "(없음)"}\n[director] out=${outDir}`);
     // 두 인스턴스: client 는 검증 레이어를 켜고 촬영·Vulkan 오류를 보고, perf 는 끄고 프레임 예산을 잰다.
     // (검증 레이어가 CPU 프레임을 2배 안팎 늘려 60 FPS 판정을 왜곡한다. 두 수치 모두 기록한다.)
-    const client = new McpClient(exe, ["--project", projectDir, "--mcp"], { cwd: engineRoot, env: playerEnv(), onLog });
-    const perf = new McpClient(exe, ["--project", projectDir, "--mcp", "--no-validation"], { cwd: engineRoot, env: playerEnv(), onLog: (l) => ERROR_LINE.test(l) && !WARNING_ONLY.test(l) && engine.errorLines.push(`[perf] ${l}`) });
+    const client = new McpClient(exe, ["--project", projectDir, "--mcp"], { cwd: engineRoot, env: playerEnv(sdk), onLog });
+    const perf = new McpClient(exe, ["--project", projectDir, "--mcp", "--no-validation"], { cwd: engineRoot, env: playerEnv(sdk), onLog: (l) => ERROR_LINE.test(l) && !WARNING_ONLY.test(l) && engine.errorLines.push(`[perf] ${l}`) });
     const engines = [client, perf];
     const masks = new Map();
     const events = [];
@@ -105,18 +79,11 @@ async function main() {
 
         await perf.request("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "vlm-director-perf", version: "1" } });
 
-        // 라이브 씬 조회 도구가 없어 빈 패치를 쓴다. 돌려받은 문서의 인덱스는 다음 patch 한 번까지 유효하다.
-        const docs = new Map();
-        const patchScene = async (engineClient, patch) => {
-            const doc = await engineClient.call("scene.patch", { patch, atomic: true });
-            docs.set(engineClient, doc);
-            return doc;
-        };
-        const sceneDoc = async (engineClient = client) => docs.get(engineClient) ?? patchScene(engineClient, []);
+        const patchScene = (engineClient, patch) => engineClient.call("scene.patch", { patch, atomic: true });
+        const sceneDoc = (engineClient = client) => inspectScene(engineClient);
         const cameraId = target.capture.camera_entity_id;
         const first = await sceneDoc();
         if (!first.entities?.some((e) => e.id === cameraId)) throw new Error("라이브 씬에 협재 씬이 로드되지 않았습니다.");
-        const snapshot = (doc) => JSON.stringify(doc.entities.map((e) => [e.id, e.components]).sort((a, b) => a[0].localeCompare(b[0])));
 
         const moveCamera = async (engineClient, pose) => {
             const doc = await sceneDoc(engineClient);
@@ -143,31 +110,26 @@ async function main() {
         /** 멀티뷰 촬영 + 프로파일 + 측정 + 점수. 씬은 호출 전 상태 그대로 남는다. */
         const observe = async (tag) => {
             const dir = path.join(outDir, tag);
-            const { camera_entity_id: _id, views: names, ...capture } = target.capture;
-            const original = await sceneDoc();
-            const home = original.entities.find((e) => e.id === cameraId).components.Transform;
-            const perfHome = (await sceneDoc(perf)).entities.find((e) => e.id === cameraId).components.Transform;
-            const reportViews = [];
+            // 촬영은 엔진 정식 review pack 한 번. review_report.json 도 엔진이 쓴 것을 그대로 쓴다.
+            const report = await capturePack(client, target.capture, dir);
+            // profile_frame 은 카메라 인자가 없어, 프로파일만 보고된 포즈로 카메라를 옮겨 잰다.
+            const originals = new Map();
+            for (const engineClient of engines) originals.set(engineClient, await sceneDoc(engineClient));
             const profiles = [];
-            for (const name of names) {
-                const pose = reviewPose(capture.bounds_min, capture.bounds_max, name);
+            for (const { name, pose } of report.views) {
                 await moveCamera(client, pose);
-                const pack = await client.call("render.capture_review_pack", { ...capture, views: [name], output_dir: dir });
-                const view = pack.views[0];
-                if (view.pose.position.some((v, i) => Math.abs(v - pose.position[i]) > 0.01)) throw new Error(`${tag}/${name}: 포즈 공식이 엔진과 다릅니다.`);
-                reportViews.push(view);
                 const validated = await profileAt(client, 1); // 참고값 + validation_errors
                 await moveCamera(perf, pose);
                 const shipped = await profileAt(perf, target.performance.profile_samples);
                 profiles.push({ view: name, ...shipped, validated });
             }
-            await moveCamera(client, home);
-            await moveCamera(perf, perfHome);
-            const integrity = snapshot(await sceneDoc()) === snapshot(original);
-            if (!integrity) throw new Error(`${tag}: 촬영 후 씬이 원상 복구되지 않았습니다.`);
+            for (const engineClient of engines) {
+                const original = originals.get(engineClient);
+                await moveCamera(engineClient, original.entities.find((e) => e.id === cameraId).components.Transform);
+                const changed = changedEntities(original, await sceneDoc(engineClient));
+                if (changed.length) throw new Error(`${tag}: 프로파일 후 씬이 원상 복구되지 않았습니다: ${changed.join(", ")}`);
+            }
 
-            const report = { output_dir: dir, passed: reportViews.every((v) => v.exposure.warnings.length === 0), views: reportViews };
-            fs.writeFileSync(path.join(dir, "review_report.json"), JSON.stringify(report, null, 2));
             // 프레임 예산은 6뷰 중 가장 느린 뷰로 판정한다.
             const worst = (pick) => Math.max(...profiles.map(pick));
             const profile = {
@@ -196,6 +158,12 @@ async function main() {
                 frameMs: profile.frame_ms, validationErrors: profile.validation_errors,
             };
         };
+
+        // 본 루프 전에: review pack 2회 연속 호출이 라이브 씬을 건드리지 않는지 증거를 남긴다.
+        const invariance = await probeInvariance(client, target.capture, path.join(outDir, "invariance"), [cameraId, "jeju_wind"]);
+        fs.writeFileSync(path.join(outDir, "invariance.json"), JSON.stringify(invariance, null, 2));
+        if (!invariance.ok) throw new Error("review pack 라이브 씬 불변성 실패 (invariance.json)");
+        console.log(`[invariance] 2회 연속 호출 후 ${invariance.entity_count}개 엔티티 불변, camera_restored=${invariance.calls.map((c) => c.camera_restored).join(",")}`);
 
         const r0 = await observe("R0");
         const r0Repeat = await observe("R0_repeat"); // 같은 씬 재촬영: 측정 노이즈
@@ -238,7 +206,6 @@ async function main() {
                 if (!verdict.keep) {
                     await client.call("scene.rollback", { id: checkpoint.id });
                     await perf.call("scene.rollback", { id: perfCheckpoint.id });
-                    docs.clear(); // rollback 은 문서를 돌려주지 않는다
                     if (JSON.stringify(environmentState(await sceneDoc())) !== checkpointState) throw new Error(`${tag}: rollback 후 상태가 checkpoint 와 다릅니다.`);
                 }
                 Object.assign(event, { after, ...verdict });
@@ -249,7 +216,13 @@ async function main() {
 
         const final = await observe(`R${rounds}_final`);
         const finalState = environmentState(await sceneDoc());
-        const exitCode = (await client.close()) || (await perf.close());
+        // scene.load 로 다시 읽어 검증하므로 모든 측정이 끝난 뒤에 저장한다.
+        const saved = await saveFinalScene(client, { sceneFile, outDir, stamp });
+        fs.writeFileSync(path.join(outDir, "scene_save.json"), JSON.stringify(saved, null, 2));
+        console.log(`[scene.save] ok=${saved.ok} entities=${saved.entity_count} 원본 불변=${saved.original_unchanged} -> ${saved.path}`);
+        const clientExit = await client.close();
+        const perfExit = await perf.close();
+        const exitCode = clientExit || perfExit;
 
         const sheet = path.join(outDir, "compare_R0_vs_final.png");
         fs.writeFileSync(sheet, encodePng(contactSheet(r0.views.map((v, i) => [v.image, final.views[i].image]), 640, 360)));
@@ -262,7 +235,7 @@ async function main() {
 
         const run = {
             outDir: rel(outDir), backend: backend.name, target, noise, minGain, exitCode, engine, finalPatch,
-            r0, final, events, sheet: rel(sheet), rel,
+            r0, final, events, sheet: rel(sheet), rel, invariance, saved: { ...saved, path: rel(saved.path) },
         };
         const markdown = renderReport(run);
         fs.writeFileSync(path.join(outDir, "REPORT.md"), markdown.text);

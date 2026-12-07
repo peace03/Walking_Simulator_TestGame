@@ -1,0 +1,14 @@
+{
+  "zone": "협재 해변",
+  "prompt": "제주 협재 해변의 맑은 날. 얕은 바다는 에메랄드빛(청록), 먼 곳까지 대기가 맑게 원근을 만들고, 밝은 백사장과 검은 현무암의 대비가 자연스럽다. AgX 톤에서 흰색이 날아가거나 암부가 뭉개지지 않으며 60 FPS를 유지한다.",
+  "capture": {
+    "bounds_min": [-488.0, -3.0, 133.0],
+    "bounds_max": [-452.0, 5.0, 167.0],
+    "views": ["hero", "orbit_front", "orbit_right", "orbit_back", "orbit_left", "top_down"],
+    "width": 1280,
+    "height": 720,
+    "frames": 16,
+    "camera_entity_id": "main_camera"
+  },
+  "performance": { "frame_budget_ms": 16.67, "profile_frames": 10, "profile_samples": 3 }
+}

@@ -3,4 +3,6 @@ out/
 dist/
 # 파이썬 캐시
 __pycache__/
+# 디렉터 scene.save 임시 파일(비정상 종료 대비)
+scenes/*.tmp.yun.scene.json
 *.pyc

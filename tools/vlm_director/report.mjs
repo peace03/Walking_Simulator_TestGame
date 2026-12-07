@@ -14,12 +14,12 @@ const CATEGORY = {
     flat_sand_rock: ["에셋", "지형/히어로 패치 알베도와 현무암 소품 배치(후처리로는 대비를 만들 수 없음)"],
 };
 
-/** MCP 쪽 결손: 루프를 돌리며 우회해야 했던 항목(소스 확인 + 이번 실행에서 관측). */
+/** MCP 쪽 결손: 루프를 돌리며 남아 있는 제약(소스 확인 + 이번 실행에서 관측). */
 export const MCP_GAPS = [
-    "**결함** render.capture_review_pack(camera_transform_pointer): 뷰마다 월드를 재구성하며 엔티티 순서가 바뀌는데 인덱스를 고정 → 다른 엔티티(jeju_wind)가 옮겨지고 카메라는 top_down 에 남은 채 camera_restored=true. 우회: 카메라를 직접 옮기고 뷰 1개씩 호출",
     "render.capture_review_pack 은 영역 마스크(깊이·ID AOV)를 주지 않아 디렉터가 높이맵 광선 행진으로 직접 분할(소품 가림 미반영)",
-    "render.capture_review_pack/scene.patch 는 엔티티를 id 가 아닌 /entities/<index> 로만 지정",
-    "라이브 씬 문서를 읽는 전용 도구가 없어 빈 scene.patch([])로 조회(월드 재구성 발생)",
+    "render.profile_frame 은 카메라 인자가 없어 뷰별 프로파일은 scene.patch 로 카메라를 옮겨 측정",
+    "scene.patch 는 엔티티를 id 가 아닌 /entities/<index> 로만 지정",
+    "scene.save 는 엔진 작업 디렉터리·로드된 씬 폴더에만 저장(out/ 직접 저장 불가)하고, ScriptComponent.module_path 를 절대 경로로 기록",
     "scene.patch 는 settings(environment_hdri 등)를 바꿀 수 없음",
     "render.profile_frame 은 마지막 1프레임 값만 반환, vram_used_mb 는 사용량이 아닌 전체 VRAM",
 ];
@@ -32,19 +32,23 @@ export function remainingDefects(state) {
         .map((d) => ({ ...d, category: CATEGORY[d.id][0], why: CATEGORY[d.id][1] }));
 }
 
-export function judge({ r0, final, events, engine, exitCode, target }) {
+export function judge({ r0, final, events, engine, exitCode, target, invariance, saved }) {
     const states = [r0, ...events.flatMap((e) => [e.before, e.after]), final];
     const vkErrors = Math.max(...states.map((s) => s.validationErrors));
     const budget = target.performance.frame_budget_ms;
     const gain = final.score.total - r0.score.total;
+    const warnings = Math.max(...states.map((s) => s.warnings));
+    const worstMs = Math.max(...states.map((s) => s.frameMs));
     const criteria = [
         { id: "1. 5회전 완주·수동 개입 0·Vulkan 에러 0", ok: events.length >= 5 && vkErrors === 0 && engine.errorLines.length === 0 && engine.validationLayerLoaded && exitCode === 0,
           value: `${events.length}회전, validation_errors ${vkErrors}, 오류 로그 ${engine.errorLines.length}줄, 검증 레이어 ${engine.validationLayerLoaded ? "로드 확인" : "미확인"}, player exit ${exitCode}` },
-        { id: "2a. review_report 노출 경고 0", ok: final.warnings === 0, value: `R0 ${r0.warnings}건 → 최종 ${final.warnings}건` },
+        { id: "0. review pack 2회 연속 호출 라이브 씬 불변", ok: invariance.ok, value: "invariance.json" },
+        { id: "2a. 모든 촬영의 review_report 노출 경고 0", ok: warnings === 0, value: `R0 ${r0.warnings}건 → 최종 ${final.warnings}건, 전체 최대 ${warnings}건` },
         // 수치 문턱은 필요조건일 뿐이다. 시각 향상은 PNG 를 직접 보고 확정한다.
         { id: "2b. 목표 점수 향상(≥5점, 시각 확인 별도)", ok: gain >= 5, value: `${f(r0.score.total)} → ${f(final.score.total)} (+${f(gain)})` },
-        { id: `2c. 60 FPS (frame_ms ≤ ${budget})`, ok: final.frameMs <= budget && r0.frameMs <= budget,
-          value: `6뷰 중 최악: R0 ${f(r0.frameMs)}ms → 최종 ${f(final.frameMs)}ms @ ${final.profile.width}x${final.profile.height}, 검증 레이어 OFF (ON 에서는 ${f(r0.profile.validated_frame_ms)} → ${f(final.profile.validated_frame_ms)}ms)` },
+        { id: `2c. 60 FPS (frame_ms ≤ ${budget})`, ok: worstMs <= budget,
+          value: `전체 촬영 최악 ${f(worstMs)}ms · 6뷰 중 최악: R0 ${f(r0.frameMs)}ms → 최종 ${f(final.frameMs)}ms @ ${final.profile.width}x${final.profile.height}, 검증 레이어 OFF (ON 에서는 ${f(r0.profile.validated_frame_ms)} → ${f(final.profile.validated_frame_ms)}ms)` },
+        { id: "2d. scene.save 저장·재로드 일치·원본 불변", ok: saved.ok, value: "scene_save.json" },
         { id: "3. 미해결 결함 Top 3 정량 분류", ok: true, value: "아래 표" },
     ];
     return { pass: criteria.every((c) => c.ok), criteria };
@@ -67,6 +71,15 @@ export function renderReport(run) {
 
     lines.push("## 성공/킬 기준", "");
     table(["기준", "결과", "실측"], verdict.criteria.map((c) => [c.id, c.ok ? "통과" : "**실패**", c.value]));
+
+    lines.push("## review pack 2회 연속 호출 불변성", "");
+    table(["호출", "camera_entity", "camera_applied", "camera_restored", "변경된 엔티티", "main_camera 전→후", "jeju_wind 전→후", "서로 다른 뷰 이미지"],
+        run.invariance.calls.map((c) => {
+            const pose = (id) => `${JSON.stringify(c.before[id]?.position)}→${JSON.stringify(c.after[id]?.position)}`;
+            return [c.call, c.camera_entity, c.camera_applied, c.camera_restored, c.changed_entities.join(", ") || "없음", pose("main_camera"), pose("jeju_wind"), `${c.distinct_view_images}/${c.views}`];
+        }));
+
+    lines.push("## scene.save", "", `- 저장·재로드 검증 ${run.saved.ok ? "통과" : "**실패**"}: \`${run.saved.path}\`, 엔티티 ${run.saved.entity_count}/${run.saved.live_entity_count}, 재로드 불일치 ${run.saved.reload_mismatched_entities.length}개, 원본 씬 파일 ${run.saved.original_unchanged ? "불변" : "**변경됨**"}`, "");
 
     lines.push("## 라운드 요약", "");
     table(

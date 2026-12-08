@@ -1,20 +1,22 @@
 #!/usr/bin/env node
-// 실험 B 무인 파이프라인: Before 촬영 → 에셋 빌드·교체 → After 촬영 → 슬롯 프로브 → 전/후 프레임 측정 → 리포트.
+// 실험 C 무인 파이프라인: 기준점(실험 B) 재생성·촬영 → 에셋 빌드·교체 → 촬영 → 슬롯 프로브 → B/C 프레임 측정 → 리포트.
 //   node tools/asset_factory/run.mjs --engine-root <YunReal 루트>
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { capturePack, inspectScene, playerEnv, resolvePlayer, resolveVulkanSdk } from "../vlm_director/engine.mjs";
 import { McpClient } from "../vlm_director/mcp_client.mjs";
 import { decodePng, encodePng } from "../vlm_director/png.mjs";
-import { VIEWS, captureTargets, errorLine, evaluateProbe, footprint, frameSummary, materialWarning, probeDocument, PROBES } from "./lib.mjs";
+import { VIEWS, captureTargets, errorLine, evaluateProbe, footprint, frameSummary, isolateMeshPaths, materialWarning, probeDocument, profileView, withPoseCameras, PROBES } from "./lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../..");
 const CAMERA = "main_camera";
 const BUDGET_MS = 16.67;
+const BASELINE_COMMIT = "2f4fb14"; // 실험 B
 const GENERATED = ["assets/asset_factory", "assets/meshes/jeju_environment_af.gltf", "scenes/asset_factory.yun.scene.json"];
 
 const { values: args } = parseArgs({
@@ -26,6 +28,7 @@ const { values: args } = parseArgs({
         out: { type: "string" },
         samples: { type: "string", default: "30" },
         rounds: { type: "string", default: "2" },
+        "perf-only": { type: "string" }, // 기존 실행 폴더: 프레임 측정만 다시 하고 리포트를 갱신한다
     },
 });
 
@@ -53,25 +56,42 @@ function ensurePython() {
 
 const git = (dir, ...a) => execFileSync("git", ["-C", dir, ...a], { encoding: "utf8" }).trim();
 
+/** 기준점 에셋: 실험 B 커밋의 소스를 out/ 에 풀어 그 빌드 스크립트로 다시 만든다. */
+function ensureBaseline(python) {
+    const dir = path.join(ROOT, "out", `baseline_${BASELINE_COMMIT}`);
+    const scene = path.join(dir, "scenes", "asset_factory.yun.scene.json");
+    if (!fs.existsSync(scene)) {
+        fs.mkdirSync(dir, { recursive: true });
+        const tar = path.join(ROOT, "out", `baseline_${BASELINE_COMMIT}.tar`);
+        git(ROOT, "archive", "--format=tar", "-o", tar, BASELINE_COMMIT);
+        execFileSync("tar", ["-xf", path.relative(dir, tar)], { cwd: dir });
+        fs.rmSync(tar);
+        execFileSync(python, [path.join(dir, "tools", "asset_factory", "build.py")], { stdio: "inherit" });
+    }
+    fs.writeFileSync(scene, JSON.stringify(isolateMeshPaths(readJson(scene), path.basename(dir)), null, 2));
+    return { dir, scene };
+}
+
 async function main() {
     const t0 = Date.now();
     const { exe, engineRoot } = resolvePlayer(ROOT, { player: args.player, engineRoot: args["engine-root"] });
     const sdk = resolveVulkanSdk(args["vulkan-sdk"]);
     const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15);
-    const outDir = path.resolve(args.out ?? path.join(ROOT, "out", "asset_factory", stamp));
+    const outDir = path.resolve(args["perf-only"] ?? args.out ?? path.join(ROOT, "out", "asset_factory", stamp));
     fs.mkdirSync(outDir, { recursive: true });
     const mainScene = path.join(ROOT, "scenes", "main.yun.scene.json");
     const afterScene = path.join(ROOT, "scenes", "asset_factory.yun.scene.json");
     if (readJson(mainScene).entities.some((e) => e.id.startsWith("af_")))
         throw new Error("main 씬에 이미 교체가 적용돼 있어 Before 를 잴 수 없습니다. 원본 씬으로 되돌린 뒤 실행하세요.");
     const python = ensurePython();
-    GENERATED.forEach((p) => fs.rmSync(path.join(ROOT, p), { recursive: true, force: true })); // 매번 처음부터
+    const baseline = ensureBaseline(python);
+    if (!args["perf-only"]) GENERATED.forEach((p) => fs.rmSync(path.join(ROOT, p), { recursive: true, force: true })); // 매번 처음부터
 
     const env = readJson(path.join(ROOT, "assets", "meshes", "jeju_environment.gltf"));
     const { packs, eye } = captureTargets(env, readJson(mainScene).entities.find((e) => e.id === CAMERA));
 
     const engine = { errorLines: [], materialWarnings: [], validationLayerLoaded: false, warningLines: [] };
-    const log = fs.createWriteStream(path.join(outDir, "player.log"));
+    const log = fs.createWriteStream(path.join(outDir, "player.log"), { flags: args["perf-only"] ? "a" : "w" });
     const watch = (tag) => (line) => {
         log.write(`[${tag}] ${line}\n`);
         if (line.includes("VK_LAYER_KHRONOS_validation")) engine.validationLayerLoaded = true;
@@ -99,9 +119,94 @@ async function main() {
         return Object.fromEntries(aovs.map((a) => [a, path.join(dir, `${a}.png`)]));
     };
 
+    let perf;
+    const usesPoseCameras = async (engineClient) =>
+        "camera_entity" in ((await engineClient.request("tools/list", {})).tools.find((t) => t.name === "render.profile_frame")?.inputSchema?.properties ?? {});
+    /** 씬을 한 번 로드하고 시점마다 work(name, camera) 를 부른다. 엔진이 camera_entity 를 모르면 카메라를 패치로 옮긴다. */
+    const forEachPose = async (engineClient, scene, poses, byCamera, work) => {
+        const temp = path.join(path.dirname(scene), `asset_factory_perf.tmp.yun.scene.json`);
+        const { scene: doc, ids } = withPoseCameras(readJson(scene), poses.map((p) => p.pose), CAMERA);
+        try {
+            if (byCamera) writeJson(temp, doc);
+            await engineClient.call("scene.load", { scene_path: byCamera ? temp : scene });
+            await profileView(engineClient, 60); // 씬 로드 직후의 업로드·스트리밍은 표본에서 뺀다
+            for (const [i, { name, pose }] of poses.entries()) {
+                if (!byCamera) await moveCamera(engineClient, pose);
+                await work(name, byCamera ? ids[i] : undefined);
+            }
+        } finally {
+            fs.rmSync(temp, { force: true });
+        }
+    };
+    /** 검증 레이어를 끈 인스턴스에서 전/후를 번갈아 재서 호스트 부하 편향을 줄인다. 부하는 CPU 점유율로 함께 남긴다. */
+    async function measure(poses, scenes) {
+        const busy = () => os.cpus().reduce((t, c) => {
+            const total = Object.values(c.times).reduce((a, b) => a + b, 0);
+            return [t[0] + total - c.times.idle, t[1] + total];
+        }, [0, 0]);
+        const load0 = busy();
+        const perfStart = Date.now();
+        perf = await start("perf", ["--no-validation"]);
+        const tool = (await perf.request("tools/list", {})).tools.find((t) => t.name === "render.profile_frame");
+        const samples = { before: [], after: [] };
+        let size;
+        const byCamera = await usesPoseCameras(perf);
+        for (let round = 0; round < Number(args.rounds); round++) {
+            for (const [tag, scene] of Object.entries(scenes)) {
+                await forEachPose(perf, scene, poses, byCamera, async (name, camera) => {
+                    for (const group of await profileView(perf, Number(args.samples), camera)) {
+                        size = group.size;
+                        samples[tag].push({ round, view: name, ...group });
+                    }
+                });
+                console.log(`[perf] round ${round + 1} ${tag}: ${samples[tag].reduce((n, g) => n + g.n, 0)} samples`);
+            }
+        }
+        const perfSeconds = (Date.now() - perfStart) / 1000;
+        const load1 = busy();
+
+        // 프로파일링 시간 비교: 같은 시점·같은 표본 수를 다중 프레임 1회와 1프레임 반복으로 잰다.
+        await perf.call("scene.load", { scene_path: scenes.after });
+        await moveCamera(perf, poses[0].pose);
+        await profileView(perf, 120);
+        const timed = async (work) => {
+            const from = Date.now();
+            await work();
+            return (Date.now() - from) / 1000;
+        };
+        const count = Number(args.samples);
+        const multi = [], single = [];
+        for (let i = 0; i < 3; i++) {
+            multi.push(await timed(() => profileView(perf, count)));
+            single.push(await timed(async () => {
+                for (let k = 0; k < count; k++) await perf.call("render.profile_frame", { frames: 1 });
+            }));
+        }
+        const median = (v) => [...v].sort((a, b) => a - b)[1];
+        await perf.close();
+        return {
+            size,
+            performance: Object.fromEntries(Object.entries(samples).map(([tag, list]) => [tag, frameSummary(list, BUDGET_MS)])),
+            profiler: {
+                schema: tool?.inputSchema, perf_seconds: perfSeconds, view_switch: byCamera ? "camera_entity" : "scene.patch",
+                benchmark: { samples: count, repeats: 3, multi_seconds: median(multi), single_seconds: median(single) },
+                host_cpu_busy: (load1[0] - load0[0]) / (load1[1] - load0[1]),
+            },
+        };
+    }
+
+    const report = () => execFileSync(python, [path.join(HERE, "report.py"), path.join(outDir, "run.json")], { stdio: "inherit" });
+    if (args["perf-only"]) {
+        const previous = readJson(path.join(outDir, "run.json"));
+        const measured = await measure(previous.poses, previous.scenes);
+        writeJson(path.join(outDir, "run.json"), { ...previous, ...measured });
+        report();
+        log.end();
+        return;
+    }
+
     console.log(`[factory] player=${exe}\n[factory] vulkan_sdk=${sdk}\n[factory] out=${outDir}`);
     const client = await start("validated");
-    let perf;
     try {
         /** 대상별 6방위 review pack + 눈높이 촬영. */
         const shoot = async (tag) => {
@@ -113,13 +218,17 @@ async function main() {
             const original = (await inspectScene(client)).entities.find((e) => e.id === CAMERA).components.Transform;
             for (const view of eye) {
                 await moveCamera(client, view.pose);
-                result.eye[view.name] = (await aov(client, path.join(outDir, tag, "eye", view.name))).lit;
+                const aovs = view.name === "hareubang_eyes" ? ["lit", "albedo", "normal"] : ["lit"];
+                const files = await aov(client, path.join(outDir, tag, "eye", view.name), aovs);
+                result.eye[view.name] = files.lit;
+                if (files.albedo) result.eyes = { albedo: files.albedo, normal: files.normal };
             }
             await moveCamera(client, original);
             console.log(`[${tag}] 촬영 완료`);
             return result;
         };
 
+        await client.call("scene.load", { scene_path: baseline.scene });
         const before = await shoot("before");
 
         console.log("[build] 텍스처·메시·.yun.mat.json·교체 씬 생성");
@@ -132,9 +241,10 @@ async function main() {
         const afterRepeat = await shoot("after_repeat"); // 같은 씬 재촬영: 측정 노이즈
 
         // 교체 에셋을 숨긴 촬영: 전/후 화면에서 대상이 차지한 픽셀을 가려내는 기준.
-        const setVisible = async (visible) => {
+        const setVisible = async (visible, materials) => {
             const doc = await inspectScene(client);
-            await patch(client, doc.entities.flatMap((e, i) => (e.id.startsWith("af_") ? [{ op: "add", path: `/entities/${i}/components/MeshRenderer/visible`, value: visible }] : [])));
+            const wanted = (e) => e.id.startsWith("af_") && (!materials || materials.some((m) => e.components.MeshRenderer.material.endsWith(`/${m}.yun.mat.json`)));
+            await patch(client, doc.entities.flatMap((e, i) => (wanted(e) ? [{ op: "add", path: `/entities/${i}/components/MeshRenderer/visible`, value: visible }] : [])));
         };
         await setVisible(false);
         const hidden = await shoot("hidden");
@@ -158,12 +268,15 @@ async function main() {
         const probes = [];
         for (const name of Object.keys(manifest.materials)) {
             const view = eye.find((v) => v.materials.includes(name));
+            if (!view) throw new Error(`${name} 을 비추는 눈높이 시점이 없습니다.`);
             await moveCamera(client, view.pose);
             const dir = path.join(probeDir, name);
+            if (name === "choga_gap") await setVisible(false, ["choga_stone", "choga_stone_damp"]); // 속벽은 돌에 가려 있다
             const base = load(await aov(client, path.join(dir, "base"), AOVS));
             const repeat = load(await aov(client, path.join(dir, "base_repeat"), AOVS));
             let mask;
-            for (const slot of Object.keys(PROBES)) { // albedo 가 먼저: 재질 점유 픽셀을 정한다
+            const declared = readJson(matFile(name)).textures;
+            for (const slot of Object.keys(PROBES).filter((s) => s in declared)) { // albedo 가 먼저: 재질 점유 픽셀을 정한다
                 const doc = probeDocument(readJson(matFile(name)), slot, path.join(probeDir, `${slot}.png`).replaceAll("\\", "/"));
                 const file = path.join(dir, `${slot}.yun.mat.json`);
                 writeJson(file, doc);
@@ -173,7 +286,8 @@ async function main() {
                 mask ??= footprint(base.albedo, shot.albedo);
                 probes.push({ material: name, slot, ...evaluateProbe(slot, mask, base, shot, repeat) });
             }
-            console.log(`[probe] ${name}: ${probes.filter((p) => p.material === name && p.bound).length}/5 슬롯 반영 확인`);
+            if (name === "choga_gap") await setVisible(true, ["choga_stone", "choga_stone_damp"]);
+            console.log(`[probe] ${name}: ${probes.filter((p) => p.material === name && p.bound).length}/${Object.keys(declared).length} 슬롯 반영 확인`);
         }
 
         // 재질 경고는 --mcp 에서 안 보인다(로그 레벨이 Error). Info 로그가 나오는 --headless 로 확인하고,
@@ -211,42 +325,22 @@ async function main() {
             ...packs.flatMap((t) => after.packs[t.name].map((v) => ({ name: `${t.name}/${v.view}`, pose: v.pose }))),
             ...eye.map((v) => ({ name: `eye/${v.name}`, pose: v.pose })),
         ];
-        const scenes = { before: mainScene, after: afterScene };
+        const scenes = { before: baseline.scene, after: afterScene };
         const validation = {};
+        const byCamera = await usesPoseCameras(client);
         for (const [tag, scene] of Object.entries(scenes)) {
-            await client.call("scene.load", { scene_path: scene });
             let errors = 0;
-            for (const { pose } of poses) {
-                await moveCamera(client, pose);
-                errors = Math.max(errors, (await client.call("render.profile_frame", { frames: 4 })).validation_errors);
-            }
+            await forEachPose(client, scene, poses, byCamera, async (name, camera) => {
+                for (const group of await profileView(client, 4, camera)) errors = Math.max(errors, group.validation_errors);
+            });
             validation[tag] = errors;
         }
         await client.close();
 
         // 프레임 예산: 검증 레이어를 끈 인스턴스, 전/후를 번갈아 재서 호스트 부하 편향을 줄인다.
-        perf = await start("perf", ["--no-validation"]);
-        const samples = { before: [], after: [] };
-        let size;
-        for (let round = 0; round < Number(args.rounds); round++) {
-            for (const [tag, scene] of Object.entries(scenes)) {
-                await perf.call("scene.load", { scene_path: scene });
-                for (const { name, pose } of poses) {
-                    await moveCamera(perf, pose);
-                    for (let i = 0; i < Number(args.samples); i++) {
-                        const r = await perf.call("render.profile_frame", { frames: 1 });
-                        size = [r.width, r.height];
-                        samples[tag].push({ round, view: name, cpu: r.total_cpu_ms, gpu: r.total_gpu_ms, passes: r.passes });
-                    }
-                }
-                console.log(`[perf] round ${round + 1} ${tag}: ${samples[tag].length} samples`);
-            }
-        }
-        await perf.close();
-
-        const performance = Object.fromEntries(Object.entries(samples).map(([tag, list]) => [tag, frameSummary(list, BUDGET_MS)]));
+        const measured = await measure(poses, scenes);
         const result = {
-            stamp, outDir, budget_ms: BUDGET_MS, size, samples_per_view: Number(args.samples), rounds: Number(args.rounds),
+            stamp, outDir, budget_ms: BUDGET_MS, samples_per_view: Number(args.samples), rounds: Number(args.rounds), poses, scenes,
             engine_commit: git(engineRoot, "rev-parse", "--short", "HEAD"),
             engine_dirty: git(engineRoot, "status", "--porcelain", "--untracked-files=no") !== "",
             vulkan_sdk: path.basename(sdk ?? ""),
@@ -256,12 +350,13 @@ async function main() {
             warning_lines: [...new Set(engine.warningLines)],
             material_warnings: [...engine.materialWarnings, ...loaded.material_warnings],
             negative_control_warnings: negative.material_warnings,
-            probes, performance, manifest, packs, eye,
+            probes, manifest, packs, eye, ...measured,
+            baseline: { commit: BASELINE_COMMIT, dir: baseline.dir },
             captures: { before, after, after_repeat: afterRepeat, hidden },
             seconds: Math.round((Date.now() - t0) / 1000),
         };
         writeJson(path.join(outDir, "run.json"), result);
-        execFileSync(python, [path.join(HERE, "report.py"), path.join(outDir, "run.json")], { stdio: "inherit" });
+        report();
     } catch (error) {
         fs.writeFileSync(path.join(outDir, "FAILURE.txt"), `${error.stack}\n\n${engine.errorLines.join("\n")}\n`);
         client.child.kill();

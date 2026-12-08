@@ -20,10 +20,6 @@
       "path": "../assets/asset_factory/textures/choga_thatch_metallic_roughness.png",
       "color_space": "linear"
     },
-    "emissive": {
-      "path": "../assets/asset_factory/textures/choga_thatch_emissive.jpg",
-      "color_space": "srgb"
-    },
     "occlusion": {
       "path": "../assets/asset_factory/textures/choga_thatch_occlusion.jpg",
       "color_space": "linear"
@@ -31,9 +27,9 @@
   },
   "vectors": {
     "base_color": [
-      0.62,
-      0.56,
-      0.48,
+      0.66,
+      0.61,
+      0.54,
       1.0
     ]
   }

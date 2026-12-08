@@ -1,6 +1,6 @@
-# 에셋·재질 팩토리 (실험 B)
+# 에셋·재질 팩토리 (실험 B·C)
 
-돌하르방(`hareubang_0`, 7개)과 초가집(`house_0` 5개, `house_1` 4개)을 고해상 메시 + `.yun.mat.json` 5종 슬롯 PBR 재질로 교체하고, 실제 `yunreal_player.exe` 에서 전/후를 실측한다. 유료 API·비밀값을 쓰지 않는다. 결과: [REPORT.md](../../docs/experiments/exp_b_asset_factory/REPORT.md)
+돌하르방(`hareubang_0`, 7개)과 초가집(`house_0` 5개, `house_1` 4개)을 고해상 메시 + `.yun.mat.json` 5종 슬롯 PBR 재질로 교체하고, 실제 `yunreal_player.exe` 에서 기준점(실험 B, 커밋 `2f4fb14`) 대비 현재 에셋을 실측한다. 유료 API·비밀값을 쓰지 않는다. 결과: [실험 C](../../docs/experiments/exp_c_asset_polish/REPORT.md), [실험 B](../../docs/experiments/exp_b_asset_factory/REPORT.md)
 
 ## 실행
 
@@ -9,8 +9,10 @@ node tools/asset_factory/run.mjs --engine-root C:/project/game/YunReal
 ```
 
 - 선택 인자: `--player`, `--vulkan-sdk`, `--python`, `--out`, `--samples 30`, `--rounds 2`
+- `--perf-only <out/asset_factory/시각>`: 촬영은 두고 프레임 측정만 다시 해 리포트를 갱신한다(측정 때 PC 가 바빴을 때).
+- 기준점 에셋은 `out/baseline_2f4fb14/` 에 처음 한 번 다시 만든다.
 - Python 이 numpy·Pillow 를 못 찾으면 `out/venv` 를 만들어 `requirements.txt` 를 설치한다.
-- 전체 실행은 약 30분이다. 원본 캡처는 `out/asset_factory/<시각>/` (gitignore).
+- 원본 캡처는 `out/asset_factory/<시각>/` (gitignore).
 
 에셋만 만들 때:
 
@@ -22,7 +24,7 @@ out/venv/Scripts/python.exe tools/asset_factory/build.py
 
 | 경로 | 내용 | git |
 | --- | --- | --- |
-| `materials/asset_factory/*.yun.mat.json` | 재질 6종 | 커밋 |
+| `materials/asset_factory/*.yun.mat.json` | 재질 8종 | 커밋 |
 | `assets/asset_factory/` | 메시 glTF, PBR 텍스처 | 제외 (재생성) |
 | `assets/meshes/jeju_environment_af.gltf` | 대상 노드를 뺀 환경 | 제외 (재생성) |
 | `scenes/asset_factory.yun.scene.json` | 교체 적용 실험 씬 | 제외 (재생성) |
@@ -45,13 +47,21 @@ out/venv/Scripts/python.exe tools/asset_factory/build.py --scene-out scenes/main
 
 - 생성 에셋이 gitignore 상태라, 적용한 본편 씬을 커밋하면 다른 체크아웃에서는 먼저 `build.py` 를 돌려야 한다. 본편 채택 시에는 에셋 커밋(또는 LFS) 여부를 정해야 한다.
 - 충돌체는 바꾸지 않았다.
-- 적용된 상태에서는 `run.mjs` 가 전/후 비교를 거부한다.
+- 적용된 상태에서는 `run.mjs` 가 비교를 거부한다.
 
-## 재질 규약 (엔진 `0147455`)
+## 재질 규약 (엔진 `fd307a8`)
 
 - 슬롯: `albedo`(srgb), `normal`(linear), `metallic_roughness`(linear, G=roughness, B=metallic), `emissive`(srgb), `occlusion`(linear, R)
 - 텍스처 경로는 재질 파일이 아니라 **씬 폴더**(없으면 그 상위) 기준이다.
 - `MeshRenderer.material` 은 glTF 의 모든 프리미티브를 덮으므로 재질마다 glTF·엔티티를 나눴다.
+- 발광이 없는 재질은 `emissive` 슬롯을 쓰지 않는다(엔진은 재질 텍스처를 RGBA8 비압축으로 올린다).
+- `choga_stone_damp`·`choga_gap`·`choga_rope` 는 다른 재질의 텍스처에 `base_color` 틴트만 준다.
+
+## 엔진에서 확인한 주의점
+
+- 메시 캐시의 키는 `MeshRenderer.mesh` 문자열이다. 한 프로세스에서 같은 상대 경로를 쓰는 다른 폴더의 씬을 이어 로드하면 앞 씬의 메시가 재사용된다. 그래서 기준점 씬의 메시 경로를 고유 문자열로 바꾼다.
+- `scene.patch` 는 카메라만 옮겨도 다음 프레임에 수 초가 걸린다. 프로파일링은 `render.profile_frame` 의 `camera_entity` 로 시점을 고른다.
+- 부조처럼 급경사가 있는 격자는 삼각형마다 와인딩을 뒤집지 않는다. 뒤집힌 삼각형은 컬링돼 구멍이 된다.
 
 ## 소스·라이선스
 

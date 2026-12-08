@@ -29,13 +29,16 @@ MAT_DIR = "materials/asset_factory"
 MATERIALS = {
     "hareubang": {},
     "choga_stone": {},
+    # 젖고 이끼 낀 돌, 돌 틈 속 그늘: 같은 텍스처에 틴트만 준다(텍스처 메모리 추가 없음)
+    "choga_stone_damp": {"textures": "choga_stone", "vectors": {"base_color": [0.64, 0.66, 0.56, 1.0]}},
+    "choga_gap": {"textures": "choga_stone", "vectors": {"base_color": [0.26, 0.24, 0.21, 1.0]}},
     "choga_thatch": {"double_sided": True},
     "choga_wood": {},
-    # 집줄: 이엉 텍스처를 그대로 쓰고 base_color 틴트로 한 톤 어두운 새끼줄 색을 낸다
-    "choga_rope": {"textures": "choga_thatch", "vectors": {"base_color": [0.62, 0.56, 0.48, 1.0]}},
+    # 집줄: 이엉 텍스처에 틴트. 이엉과 대비가 크면 원경에서 유리온실 살처럼 보인다
+    "choga_rope": {"textures": "choga_thatch", "vectors": {"base_color": [0.66, 0.61, 0.54, 1.0]}},
     "choga_hanji": {"vectors": {"emissive": [1.5, 1.5, 1.5]}},
 }
-HOUSE_PARTS = ("thatch", "stone", "wood", "rope", "hanji")
+HOUSE_PARTS = ("thatch", "stone", "stone_damp", "gap", "wood", "rope", "hanji")
 # 환경 glTF 의 메시 이름 -> (파일 접두사, 파트 -> 머티리얼, 빌더)
 TARGETS = {
     "hareubang_0": ("hareubang", {"hareubang": "hareubang"}, lambda: geometry.hareubang()),
@@ -52,7 +55,8 @@ def material_doc(name: str) -> dict:
            "double_sided": extra.get("double_sided", False),
            "scalars": {"metallic": 1.0, "roughness": 1.0},
            "textures": {slot: {"path": f"../{TEX_DIR}/{extra.get('textures', name)}_{slot}.{swap.SLOT_EXT[slot]}", "color_space": space}
-                        for slot, space in swap.PRIMARY_SLOTS.items()}}
+                        for slot, space in swap.PRIMARY_SLOTS.items()
+                        if slot != "emissive" or "emissive" in extra.get("vectors", {})}}
     if "vectors" in extra:
         doc["vectors"] = extra["vectors"]
     return doc
@@ -115,6 +119,7 @@ def build(root: Path, scene_in: Path, scene_out: Path, texture_scale: float = 1.
         "placements": placements,
         "materials": {name: {slot: list(Image.open(scene_out.parent / ref["path"]).size)
                              for slot, ref in material_doc(name)["textures"].items()} for name in MATERIALS},
+        "texture_bytes": swap.texture_bytes([material_doc(name) for name in MATERIALS], scene_out.parent),
         "seconds": round(time.time() - started, 1),
     }
     return manifest

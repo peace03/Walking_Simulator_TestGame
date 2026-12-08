@@ -61,6 +61,31 @@ export function evaluateProbe(slot, mask, base, shot, repeat) {
 export const materialWarning = (line) => /\bMaterial '.*\.yun\.mat\.json'|Material texture (skipped|upload failed)/.test(line);
 export const errorLine = (line) => /Vulkan Validation:|NVRHI Error|VUID-|\[(error|critical)\]|Validation Error/i.test(line);
 
+/** 상대 메시 경로를 프로젝트 폴더 이름을 거치는 문자열로 바꿔, 다른 프로젝트 사본의 씬과 캐시 키가 겹치지 않게 한다. */
+export function isolateMeshPaths(scene, dirName) {
+    const out = structuredClone(scene);
+    for (const entity of out.entities) {
+        const renderer = entity.components.MeshRenderer;
+        if (renderer?.mesh?.startsWith("../assets/")) renderer.mesh = `../../${dirName}/${renderer.mesh.slice(3)}`;
+    }
+    return out;
+}
+
+/**
+ * 시점마다 카메라 엔티티를 하나씩 넣은 씬. render.profile_frame 의 camera_entity 로 고르면 시점을 바꿀 때
+ * scene.patch 가 필요 없다(패치는 카메라만 옮겨도 다음 프레임에 월드 에셋을 다시 올려 수 초가 걸린다).
+ */
+export function withPoseCameras(scene, poses, cameraId) {
+    const out = structuredClone(scene);
+    const { Transform, Camera } = out.entities.find((e) => e.id === cameraId).components;
+    const ids = poses.map(({ position, rotation_euler_deg }, i) => { // review pack 포즈의 다른 키는 씬 파서가 거부한다
+        const id = `perf_cam_${i}`;
+        out.entities.push({ id, name: id, tags: [], components: { Transform: { ...Transform, position, rotation_euler_deg }, Camera: { ...Camera, primary: false } } });
+        return id;
+    });
+    return { scene: out, ids };
+}
+
 /** 카메라(-Z 전방, euler YXZ)가 eye 에서 target 을 보는 포즈. */
 export function lookAt(eye, target) {
     const d = target.map((v, i) => v - eye[i]);
@@ -99,12 +124,16 @@ export function captureTargets(env, camera) {
         { name: "hareubang", ...box(statue, [0.65, 0.65], 2.5) },
         { name: "choga", ...box(house, [4.4, 4.0], 3.6) },
     ];
-    const houseMaterials = ["choga_thatch", "choga_stone", "choga_wood", "choga_rope", "choga_hanji"];
+    const houseMaterials = ["choga_thatch", "choga_stone", "choga_stone_damp", "choga_gap", "choga_wood", "choga_rope", "choga_hanji"];
     const { position, rotation_euler_deg } = camera.components.Transform;
     const eye = [
         { name: "hareubang_face", materials: ["hareubang"], pose: lookAt(toWorld(statue, [0, 1.7, 2.1]), toWorld(statue, [0, 1.25, 0])) },
         { name: "choga_front", materials: houseMaterials, pose: lookAt(toWorld(house, [1.8, 1.65, 6.4]), toWorld(house, [0, 1.35, 0])) },
         { name: "spawn", materials: [], pose: { position, rotation_euler_deg } },
+        // 실험 C: 눈 근접(밝은 점 확인), 초가 원경(지붕 줄 격자), 벽 근접(돌 쌓기)
+        { name: "hareubang_eyes", materials: [], pose: lookAt(toWorld(statue, [0, 1.57, 0.95]), toWorld(statue, [0, 1.53, 0])) },
+        { name: "choga_far", materials: [], pose: lookAt(toWorld(house, [9, 4.2, 24]), toWorld(house, [0, 1.6, 0])) },
+        { name: "choga_wall", materials: [], pose: lookAt(toWorld(house, [7.2, 1.5, 2.4]), toWorld(house, [3.3, 0.95, 0])) },
     ];
     return { packs, eye };
 }
@@ -117,26 +146,70 @@ export function percentile(values, q) {
 
 const stats = (v) => ({ p50: percentile(v, 0.5), p95: percentile(v, 0.95), max: Math.max(...v) });
 
-/** 표본 {view, cpu, gpu, passes} 요약. frame_ms = max(cpu, gpu). */
-export function frameSummary(samples, budgetMs) {
-    const frame = samples.map((s) => Math.max(s.cpu, s.gpu));
-    const views = [...new Set(samples.map((s) => s.view))].map((view) => {
-        const mine = samples.filter((s) => s.view === view);
-        return { view, ...stats(mine.map((s) => Math.max(s.cpu, s.gpu))), gpu_p50: percentile(mine.map((s) => s.gpu), 0.5) };
+/** 엔진 hitch_count 의 기준 (frame_report.hpp kHitchThresholdMs). 예산 16.67ms 보다 약간 엄격하다. */
+export const HITCH_MS = 16.6;
+const MAX_FRAMES_PER_CALL = 600;
+
+/**
+ * 현재 시점에서 frames 개 프레임 시간을 잰다. 결과는 표본 묶음 목록.
+ * render.profile_frame 의 다중 프레임(frames_sampled·p50_ms·p95_ms·max_ms·hitch_count)을 우선 쓰고,
+ * 응답에 frames_sampled 가 없거나 요청과 다르면(구버전 엔진) 1프레임 호출 반복으로 폴백한다.
+ * 두 방식의 프레임 시간 정의가 다르다: 다중 = 파이프라인 연속 프레임의 벽시계 시간, 단일 = max(cpu, gpu).
+ */
+export async function profileView(client, frames, camera) {
+    const view = camera ? { camera_entity: camera } : {};
+    const groups = [];
+    const exact = (r) => ({ cpu: r.total_cpu_ms, gpu: r.total_gpu_ms, passes: r.passes, size: [r.width, r.height], validation_errors: r.validation_errors });
+    for (let left = frames; left > 0; left -= MAX_FRAMES_PER_CALL) {
+        const n = Math.min(left, MAX_FRAMES_PER_CALL);
+        if (n > 1) {
+            const r = await client.call("render.profile_frame", { frames: n, ...view });
+            if (r.frames_sampled === n) {
+                groups.push({ mode: "multi", n, p50: r.p50_ms, p95: r.p95_ms, max: r.max_ms, over: r.hitch_count, ...exact(r) });
+                continue;
+            }
+        }
+        const times = [];
+        let last;
+        for (let i = 0; i < n; i++) {
+            last = await client.call("render.profile_frame", { frames: 1, ...view });
+            times.push(Math.max(last.total_cpu_ms, last.total_gpu_ms));
+        }
+        groups.push({ mode: "single", n, ...stats(times), over: times.filter((v) => v > HITCH_MS).length, ...exact(last) });
+    }
+    return groups;
+}
+
+/**
+ * 묶음 {view, n, p50, p95, max, over, gpu, passes} 요약. 원시 표본이 없으므로 전체 백분위는 범위로 말한다:
+ * 전체 p95 는 묶음 p95 의 최솟값과 최댓값 사이에 있다. 또 16.6ms 초과가 5% 이하면 전체 p95 ≤ 16.6ms 다.
+ */
+export function frameSummary(groups, budgetMs) {
+    const n = groups.reduce((s, g) => s + g.n, 0);
+    const over = groups.reduce((s, g) => s + g.over, 0);
+    const p50s = groups.map((g) => g.p50), p95s = groups.map((g) => g.p95);
+    const views = [...new Set(groups.map((g) => g.view))].map((view) => {
+        const mine = groups.filter((g) => g.view === view);
+        return {
+            view, p50: percentile(mine.map((g) => g.p50), 0.5), p95: Math.max(...mine.map((g) => g.p95)),
+            max: Math.max(...mine.map((g) => g.max)), over: mine.reduce((s, g) => s + g.over, 0),
+            gpu: percentile(mine.map((g) => g.gpu), 0.5),
+        };
     });
     const passes = {};
-    for (const s of samples)
-        for (const p of s.passes ?? []) {
-            const name = p.name ?? p.pass_name;
-            (passes[name] ??= []).push(p.gpu_ms ?? p.gpu_time_ms ?? 0);
-        }
+    for (const g of groups)
+        for (const p of g.passes ?? []) (passes[p.pass_name ?? p.name] ??= []).push(p.gpu_time_ms ?? p.gpu_ms ?? 0);
+    const frame_ms = {
+        p50: percentile(p50s, 0.5), p50_min: Math.min(...p50s), p50_max: Math.max(...p50s),
+        p95_median: percentile(p95s, 0.5), p95_min: Math.min(...p95s), p95_max: Math.max(...p95s),
+        max: Math.max(...groups.map((g) => g.max)),
+    };
     return {
-        n: samples.length,
-        frame_ms: stats(frame),
-        cpu_ms: stats(samples.map((s) => s.cpu)),
-        gpu_ms: stats(samples.map((s) => s.gpu)),
-        over_budget: frame.filter((v) => v > budgetMs).length,
+        n, frame_ms, over_budget: over,
+        pass: frame_ms.p95_max <= budgetMs || over / n <= 0.05,
         worst_view_p95: Math.max(...views.map((v) => v.p95)),
+        gpu_ms: stats(groups.map((g) => g.gpu)),   // 묶음마다 1프레임(대기열이 빈 상태의 패스 계측)
+        modes: [...new Set(groups.map((g) => g.mode))],
         views,
         passes: Object.fromEntries(Object.entries(passes).map(([k, v]) => [k, percentile(v, 0.5)])),
     };

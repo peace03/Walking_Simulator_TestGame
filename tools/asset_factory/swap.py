@@ -101,7 +101,9 @@ def validate_material(doc: dict, scene_dir: Path, require_primary: bool = True) 
             errors.append(f"vectors.{key} 는 길이 2~4 배열이어야 합니다")
     textures = doc.get("textures", {})
     if require_primary:
-        errors += [f"주 PBR 슬롯 누락: {s}" for s in PRIMARY_SLOTS if s not in textures]
+        # emissive 는 발광하는 재질(vectors.emissive)만 필요하다. 생략하면 glTF 의 발광 0 이 유지된다.
+        needed = [s for s in PRIMARY_SLOTS if s != "emissive" or "emissive" in doc.get("vectors", {})]
+        errors += [f"주 PBR 슬롯 누락: {s}" for s in needed if s not in textures]
     for slot, ref in textures.items():
         default = PRIMARY_SLOTS.get(slot) or OPTIONAL_SLOTS.get(slot)
         if default is None:
@@ -115,3 +117,18 @@ def validate_material(doc: dict, scene_dir: Path, require_primary: bool = True) 
         if resolve_asset(scene_dir, ref["path"]) is None:
             errors.append(f"{slot}: 파일을 찾지 못했습니다: {ref['path']}")
     return errors
+
+
+def texture_bytes(docs: list[dict], scene_dir: Path) -> int:
+    """재질들이 참조하는 고유 텍스처의 GPU 메모리 추정: 엔진은 RGBA8 비압축 + 전체 mip 으로 올린다."""
+    from PIL import Image
+    total = 0
+    for path in {resolve_asset(scene_dir, ref["path"]).resolve() for d in docs for ref in d.get("textures", {}).values()}:
+        with Image.open(path) as image:
+            w, h = image.size
+        while True:
+            total += w * h * 4
+            if w == h == 1:
+                break
+            w, h = max(1, w // 2), max(1, h // 2)
+    return total

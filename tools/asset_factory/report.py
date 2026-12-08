@@ -1,4 +1,4 @@
-"""run.json -> 전/후 몽타주, 화면 정량 지표, REPORT.md (docs/experiments/exp_b_asset_factory/)."""
+"""run.json -> 실험 B(기준점)/C 몽타주, 화면 정량 지표, REPORT.md (docs/experiments/exp_c_asset_polish/)."""
 from __future__ import annotations
 
 import json
@@ -10,7 +10,12 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
-DOCS = HERE.parents[1] / "docs" / "experiments" / "exp_b_asset_factory"
+sys.path.insert(0, str(HERE))
+import swap  # noqa: E402
+
+DOCS = HERE.parents[1] / "docs" / "experiments" / "exp_c_asset_polish"
+# 눈 근접 화면에서 석상 얼굴이 빈틈없이 덮는 사각형: 이 안에 뒤 배경이 보이면 메시의 구멍이다.
+FACE_RECT = (480, 240, 800, 620)
 FOV_DEG = 55.0  # scenes/main.yun.scene.json main_camera
 
 
@@ -44,9 +49,10 @@ def asset_metrics(img, hidden, box):
     gy, gx = np.gradient(y)
     grad = np.hypot(gx, gy)
     if mask.sum() < 50:
-        return {"pixels": int(mask.sum()), "gradient": 0.0, "edge_ratio": 0.0, "contrast": 0.0}
+        return {"pixels": int(mask.sum()), "gradient": 0.0, "edge_ratio": 0.0, "contrast": 0.0, "dark": 0.0, "mean": 0.0}
     return {"pixels": int(mask.sum()), "gradient": float(grad[mask].mean()),
-            "edge_ratio": float((grad[mask] > 12).mean()), "contrast": float(y[mask].std())}
+            "edge_ratio": float((grad[mask] > 12).mean()), "contrast": float(y[mask].std()),
+            "dark": float(np.percentile(y[mask], 10)), "mean": float(y[mask].mean())}
 
 
 def font(size):
@@ -58,13 +64,13 @@ def font(size):
     return ImageFont.load_default()
 
 
-def montage(rows, out, cell=(448, 252)):
+def montage(rows, out, cell=(448, 252), titles=("실험 B", "실험 C")):
     """rows: [(라벨, before 경로, after 경로)] -> 2열 비교 이미지."""
     w, h = cell
     sheet = Image.new("RGB", (w * 2 + 6, 26 + len(rows) * (h + 4)), (20, 20, 20))
     draw = ImageDraw.Draw(sheet)
-    draw.text((8, 4), "BEFORE", fill=(255, 255, 255), font=font(16))
-    draw.text((w + 14, 4), "AFTER", fill=(255, 255, 255), font=font(16))
+    draw.text((8, 3), titles[0], fill=(255, 255, 255), font=font(16))
+    draw.text((w + 14, 3), titles[1], fill=(255, 255, 255), font=font(16))
     for i, (label, before, after) in enumerate(rows):
         y = 26 + i * (h + 4)
         for k, path in enumerate((before, after)):
@@ -94,90 +100,134 @@ def collect_metrics(run):
     return rows
 
 
-def machine_checks(run):
+def see_through_pixels(shot, hidden, rect=FACE_RECT):
+    """얼굴 사각형 안에서 알베도와 노멀이 '석상을 숨긴 화면'과 모두 같은 픽셀 = 구멍으로 뒤가 비친 픽셀.
+    알베도만 보면 뒤의 어두운 나무줄기와 현무암 색이 우연히 같아 오탐이 난다. shot/hidden: {albedo, normal} 경로."""
+    x0, y0, x1, y1 = rect
+    same = True
+    for aov in ("albedo", "normal"):
+        a, b = (np.asarray(Image.open(p[aov]).convert("RGB"), np.float32)[y0:y1, x0:x1] for p in (shot, hidden))
+        same = same & (np.abs(a - b).max(-1) <= 4)
+    return int(same.sum())
+
+
+def eye_compare(before, after, out):
+    """눈 근접 B/C: 위는 화면 그대로, 아래는 실험 B 에서 밝은 점이 보인 자리의 8배 확대."""
+    sheet = Image.new("RGB", (1286, 26 + 360 + 6 + 360), (20, 20, 20))
+    draw = ImageDraw.Draw(sheet)
+    for k, (title, path) in enumerate((("실험 B", before), ("실험 C", after))):
+        img = Image.open(path).convert("RGB")
+        x = k * 646
+        draw.text((x + 8, 3), title, fill=(255, 255, 255), font=font(16))
+        sheet.paste(img.resize((640, 360), Image.LANCZOS), (x, 26))
+        sheet.paste(img.crop((560, 340, 640, 385)).resize((640, 360), Image.NEAREST), (x, 392))
+    sheet.save(out, optimize=True)
+
+
+def machine_checks(run, extra):
     bound = [p for p in run["probes"] if p["bound"]]
-    perf = run["performance"]["after"]
     return {
         "slots": len(bound) == len(run["probes"]) and not run["material_warnings"] and bool(run["negative_control_warnings"]),
-        "fps": perf["frame_ms"]["p95"] <= run["budget_ms"],                    # 과제 기준: 전체 표본 p95
-        "fps_every_view": perf["worst_view_p95"] <= run["budget_ms"],          # 보조(더 엄격): 모든 시점의 p95
+        "vram": extra["vram"]["after"] < extra["vram"]["before"],
+        "eye_hole": extra["holes"]["after"] == 0,
+        "fps": run["performance"]["after"]["pass"],
+        "fps_every_view": run["performance"]["after"]["worst_view_p95"] <= run["budget_ms"],
         "vulkan": run["validation_layer_loaded"] and max(run["validation_errors"].values()) == 0 and not run["error_lines"],
     }
 
 
-def render(run, metrics, checks, notes):
+def render(run, metrics, checks, extra, notes):
     ok = lambda v: "통과" if v else "**실패**"
     p = run["performance"]
-    f = lambda s: f"{s['p50']:.2f} / {s['p95']:.2f} / {s['max']:.2f}"
+    mib = lambda b: b / 2 ** 20
     bound = sum(x["bound"] for x in run["probes"])
+    vb, va = extra["vram"]["before"], extra["vram"]["after"]
+    prof = run["profiler"]
+    bench = prof["benchmark"]
+    after = p["after"]
     lines = [
-        "# 실험 B (경로 2): 에셋·재질 팩토리 — 돌하르방·초가집",
+        "# 실험 C: 제주 에셋 시각 결함 마감 — 돌하르방·초가집",
         "",
         "> `node tools/asset_factory/run.mjs --engine-root <YunReal>` 가 자동 생성한 리포트. "
-        "'육안 판정' 절만 `tools/asset_factory/review_notes.md` (사람/에이전트가 원본 PNG 를 보고 쓴 글)를 붙인 것이다.",
+        "'육안 판정' 이후만 `tools/asset_factory/review_notes.md` (에이전트가 원본 PNG 를 보고 쓴 글)를 붙인 것이다. "
+        f"'B' 는 커밋 `{run['baseline']['commit']}` 의 소스로 같은 실행에서 다시 만든 에셋이다.",
         "",
         f"엔진 `{run['engine_commit']}`{' (추적 파일 변경 있음)' if run['engine_dirty'] else ' (추적 파일 변경 0)'} Release, "
-        f"Vulkan SDK {run['vulkan_sdk']}, 실행 {run['stamp']} UTC, 소요 {run['seconds']}초.",
+        f"Vulkan SDK {run['vulkan_sdk']}, 실행 {run['stamp']} UTC, 전체 소요 {run['seconds']}초.",
         "",
         "## 기계 판정",
         "",
         "| 기준 | 결과 | 실측 |",
         "| --- | --- | --- |",
-        f"| `.yun.mat.json` 5종 슬롯 로드·반영 | {ok(checks['slots'])} | 슬롯 프로브 {bound}/{len(run['probes'])}, `--headless` 재질 경고 {len(run['material_warnings'])}건, 음성 대조군(없는 텍스처) 경고 {len(run['negative_control_warnings'])}건 |",
-        f"| 60 FPS (p95 ≤ {run['budget_ms']}ms) | {ok(checks['fps'])} | After 전체 p95 {p['after']['frame_ms']['p95']:.2f}ms (Before {p['before']['frame_ms']['p95']:.2f}), 초과 표본 {p['after']['over_budget']}/{p['after']['n']} (Before {p['before']['over_budget']}) |",
-        f"| (보조) 모든 시점이 각각 p95 ≤ {run['budget_ms']}ms | {ok(checks['fps_every_view'])} | 최악 시점 After {p['after']['worst_view_p95']:.2f}ms, Before {p['before']['worst_view_p95']:.2f}ms |",
-        f"| Vulkan 에러 0 | {ok(checks['vulkan'])} | validation_errors before {run['validation_errors']['before']} / after {run['validation_errors']['after']}, 오류 로그 {len(run['error_lines'])}줄, 검증 레이어 로드 {run['validation_layer_loaded']} |",
+        f"| 재질 슬롯 반영, `--headless` 재질 경고 0 | {ok(checks['slots'])} | 슬롯 프로브 {bound}/{len(run['probes'])}, 경고 {len(run['material_warnings'])}건, 음성 대조군(없는 텍스처) {len(run['negative_control_warnings'])}건 |",
+        f"| 검정 emissive 제거(VRAM 절감) | {ok(checks['vram'])} | 추정 {mib(vb):.1f} → {mib(va):.1f} MiB ({mib(va - vb):+.1f}) |",
+        f"| 눈 근접의 뚫린 픽셀 0 | {ok(checks['eye_hole'])} | 얼굴 영역에서 뒤 배경이 비친 픽셀 B {extra['holes']['before']} → C {extra['holes']['after']} |",
+        f"| 60 FPS (전체 p95 ≤ {run['budget_ms']}ms) | {ok(checks['fps'])} | C 16.6ms 초과 {after['over_budget']}/{after['n']} ({after['over_budget'] / after['n'] * 100:.1f}%, 5% 이하면 전체 p95 ≤ 16.6ms), 시점별 p95 최댓값 {after['frame_ms']['p95_max']:.2f}ms |",
+        f"| (보조) 모든 시점의 p95 ≤ {run['budget_ms']}ms | {ok(checks['fps_every_view'])} | 최악 시점 C {after['worst_view_p95']:.2f}ms, B {p['before']['worst_view_p95']:.2f}ms |",
+        f"| Vulkan 에러 0 | {ok(checks['vulkan'])} | validation_errors B {run['validation_errors']['before']} / C {run['validation_errors']['after']}, 오류 로그 {len(run['error_lines'])}줄, 검증 레이어 로드 {run['validation_layer_loaded']} |",
         "",
-        "## 스펙 전/후",
+        "## 스펙 B → C",
         "",
-        "| 에셋 | 배치 수 | 삼각형/개 before → after | 재질 |",
-        "| --- | --- | --- | --- |",
+        "| 에셋 | 배치 수 | 삼각형/개 B → C |",
+        "| --- | --- | --- |",
     ]
+    before_assets = extra["before_assets"]
     for name, a in run["manifest"]["assets"].items():
-        lines.append(f"| `{name}` | {a['instances']} | {a['triangles_before']:,} → {a['triangles_after']:,} | {', '.join(a['materials'])} |")
-    total = lambda k: sum(a[k] * a["instances"] for a in run["manifest"]["assets"].values())
-    lines += [f"| 합계(씬) | | {total('triangles_before'):,} → {total('triangles_after'):,} | |", "",
-              "Before 의 질감은 반복 타일 3종(albedo·normal·MR, glTF 내장)이고 AO·emissive 맵이 없다(창은 단색 발광 계수). "
-              "After 는 glTF 에 텍스처가 하나도 없고 전부 `.yun.mat.json` 에서 온다.", "",
-              "| 재질 | albedo | normal | metallic_roughness | emissive | occlusion | 슬롯 프로브 (아래 정의) |",
-              "| --- | --- | --- | --- | --- | --- | --- |"]
+        lines.append(f"| `{name}` | {a['instances']} | {before_assets[name]['triangles_after']:,} → {a['triangles_after']:,} |")
+    total = lambda assets: sum(a["triangles_after"] * a["instances"] for a in assets.values())
+    lines += [f"| 합계(씬) | | {total(before_assets):,} → {total(run['manifest']['assets']):,} |", "",
+              "텍스처 메모리는 엔진이 재질 텍스처를 RGBA8 비압축 + 전체 mip 으로 올리는 것(`runtime_renderer.cpp` "
+              "`create_texture_mips`)을 근거로 고유 파일마다 계산한 **추정치**다(VRAM 실측 아님).", "",
+              "| 재질 | 슬롯 수 | 슬롯 프로브 (albedo = 화면 점유, normal·MR·emissive = 점유 중 변한 비율, occlusion = 휘도 변화) |",
+              "| --- | --- | --- |"]
     def probe_text(x):
         label = x["slot"].replace("metallic_roughness", "MR")
         value = f"{x['value']:+.1f}" if x["slot"] == "occlusion" else f"{x['value'] * 100:.1f}%"
         return f"{label} {value}{'' if x['bound'] else ' ✗'}"
 
     for name, slots in run["manifest"]["materials"].items():
-        size = lambda s: "x".join(map(str, slots[s]))
         probe = ", ".join(probe_text(x) for x in run["probes"] if x["material"] == name)
-        lines.append(f"| {name} | {size('albedo')} | {size('normal')} | {size('metallic_roughness')} | {size('emissive')} | {size('occlusion')} | {probe} |")
-    lines += ["", "프로브는 재질의 한 슬롯만 극단값 텍스처로 바꾼다. albedo = 그 재질이 차지한 화면 비율(점유 픽셀), "
-              "normal·MR = 점유 픽셀 중 해당 AOV 가 변한 비율, emissive = 점유 픽셀 중 초록 발광 쪽으로 변한 비율, "
-              "occlusion = 점유 픽셀의 평균 휘도 변화(0~255, 음수 = 어두워짐). "
-              "`choga_rope` 는 `choga_thatch` 텍스처에 `base_color` 틴트를 준 재질이다. emissive 는 `choga_hanji` 외에는 검정(0)이다.",
-              "", "## 프레임 (검증 레이어 OFF 인스턴스, "
-              f"{run['size'][0]}x{run['size'][1]}, {len(p['after']['views'])}시점 × {run['samples_per_view']}표본 × {run['rounds']}회, 전/후 교차)",
-              "", "| | n | frame_ms p50 / p95 / max | CPU p50 / p95 / max | GPU p50 / p95 / max | 16.67ms 초과 | FPS (p50 / p95) |",
-              "| --- | --- | --- | --- | --- | --- | --- |"]
-    for tag in ("before", "after"):
-        s = p[tag]
-        lines.append(f"| {tag} | {s['n']} | {f(s['frame_ms'])} | {f(s['cpu_ms'])} | {f(s['gpu_ms'])} | {s['over_budget']} | "
-                     f"{1000 / s['frame_ms']['p50']:.0f} / {1000 / s['frame_ms']['p95']:.0f} |")
-    heavy = sorted(p["after"]["passes"].items(), key=lambda kv: -kv[1])[:8]
+        lines.append(f"| {name} | {len(slots)} | {probe} |")
+    lines += ["", f"## 프레임 (검증 레이어 OFF, {run['size'][0]}x{run['size'][1]}, {len(after['views'])}시점 × "
+              f"{run['samples_per_view']}프레임 × {run['rounds']}회, B/C 교차)", "",
+              "`render.profile_frame` 다중 프레임은 묶음별 p50/p95/max/초과 수만 돌려주고 원시 표본이 없다. 그래서 "
+              "p50 은 묶음 p50 의 중앙값, p95 는 묶음 p95 의 중앙값과 **상한**(전체 표본의 p95 는 이 값을 넘을 수 없다)이다. "
+              "프레임 시간은 파이프라인 연속 프레임의 벽시계 시간이라 실험 B 리포트의 값(1프레임 max(cpu,gpu))과 직접 비교할 수 없다. "
+              "B/C 는 같은 방식으로 같은 실행에서 쟀다.", "",
+              "| | n | p50 | p95 (중앙값 / 상한) | max | 16.6ms 초과 | FPS (p50 / p95 상한) | GPU p50 |",
+              "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for tag, label in (("before", "B"), ("after", "C")):
+        m = p[tag]["frame_ms"]
+        lines.append(f"| {label} | {p[tag]['n']} | {m['p50']:.2f} | {m['p95_median']:.2f} / {m['p95_max']:.2f} | {m['max']:.2f} | "
+                     f"{p[tag]['over_budget']} | {1000 / m['p50']:.0f} / {1000 / m['p95_max']:.0f} | {p[tag]['gpu_ms']['p50']:.2f} |")
+    worst = sorted(after["views"], key=lambda v: -v["p95"])[:3]
+    lines += ["", "C 에서 p95 가 큰 시점: " + ", ".join(f"`{v['view']}` {v['p95']:.2f}ms (GPU {v['gpu']:.2f})" for v in worst) + "."]
+    heavy = sorted(after["passes"].items(), key=lambda kv: -kv[1])[:8]
     if heavy:
-        lines += ["", "GPU 패스 중앙값(ms), 큰 순:", "", "| 패스 | before | after |", "| --- | --- | --- |"]
+        lines += ["", "GPU 패스 중앙값(ms), 큰 순:", "", "| 패스 | B | C |", "| --- | --- | --- |"]
         lines += [f"| {k} | {p['before']['passes'].get(k, 0):.3f} | {v:.3f} |" for k, v in heavy]
+    schema = (prof.get("schema") or {}).get("properties", {}).get("frames", {})
+    lines += ["", "## 프로파일링 시간", "",
+              f"`tools/list` 의 `render.profile_frame.frames`: 기본 {schema.get('default')}, 최대 {schema.get('maximum')}. "
+              f"사용한 방식: {', '.join(after['modes'])}.", "",
+              "| 항목 | 값 |", "| --- | --- |",
+              f"| 같은 시점 {bench['samples']}표본: 다중 프레임 1회 | {bench['multi_seconds']:.2f}초 |",
+              f"| 같은 시점 {bench['samples']}표본: 1프레임 × {bench['samples']}회(폴백 방식) | {bench['single_seconds']:.2f}초 ({bench['single_seconds'] / bench['multi_seconds']:.1f}배) |",
+              f"| 프레임 측정 단계 전체(B/C, {p['before']['n'] + after['n']}프레임, 시점 전환 `{prof['view_switch']}`) | {prof['perf_seconds']:.0f}초 |",
+              f"| 파이프라인 전체(촬영·빌드·프로브 포함) | {run['seconds']}초 (실험 B 리포트 1840초) |",
+              f"| 측정 중 호스트 CPU 점유율 | {prof['host_cpu_busy'] * 100:.0f}% |", "",
+              "전체 시간은 시점 수·촬영 구성·엔진 커밋이 실험 B 와 달라 참고값이다. 같은 조건의 비교는 위 두 행이다."]
     lines += ["", "## 6방위 정량 비교 (대상 투영 영역)", "",
-              "'변화'는 전/후 다른 픽셀 비율, '노이즈'는 같은 After 재촬영 차이. 디테일 지표는 대상 픽셀의 평균 휘도 기울기와 "
-              "경계 픽셀 비율이다. **지표는 디테일 양만 재고 아름다움은 판단하지 않는다.**", "",
-              "| 대상 | 시점 | 변화 / 노이즈 | 기울기 before → after | 경계 비율 before → after |", "| --- | --- | --- | --- | --- |"]
+              "'어두운 10%' 는 대상 픽셀 휘도의 10번째 백분위(0~255, 그늘면 지표). 기울기·경계는 디테일 **양**만 잰다.", "",
+              "| 대상 | 시점 | 변화 / 노이즈 | 어두운 10% B → C | 평균 휘도 B → C | 기울기 B → C |", "| --- | --- | --- | --- | --- | --- |"]
     for m in metrics:
+        b, a = m["before"], m["after"]
         lines.append(f"| {m['target']} | {m['view']} | {m['changed'] * 100:.1f}% / {m['noise'] * 100:.1f}% | "
-                     f"{m['before']['gradient']:.1f} → {m['after']['gradient']:.1f} | "
-                     f"{m['before']['edge_ratio'] * 100:.1f}% → {m['after']['edge_ratio'] * 100:.1f}% |")
+                     f"{b['dark']:.0f} → {a['dark']:.0f} | {b['mean']:.0f} → {a['mean']:.0f} | {b['gradient']:.1f} → {a['gradient']:.1f} |")
     warn = sum(len(v["warnings"]) for t in ("before", "after") for views in run["captures"][t]["packs"].values() for v in views)
-    lines += ["", f"review pack 노출 경고(전/후 합): {warn}건.", "",
-              "![돌하르방: 눈높이 + 6방위](compare_hareubang.png)", "", "![초가집: 눈높이 + 6방위](compare_choga.png)", "",
-              notes.strip(), ""]
+    lines += ["", f"review pack 노출 경고(B/C 합): {warn}건.", "",
+              "![눈 근접](compare_eyes.png)", "", "![돌하르방: 눈높이·스폰 + 6방위](compare_hareubang.png)", "",
+              "![초가집: 눈높이·원경·벽 + 6방위](compare_choga.png)", "", notes.strip(), ""]
     return "\n".join(lines)
 
 
@@ -185,19 +235,30 @@ def main(run_json):
     run = json.loads(Path(run_json).read_text(encoding="utf-8"))
     DOCS.mkdir(parents=True, exist_ok=True)
     cap = run["captures"]
-    for target, eye in (("hareubang", "hareubang_face"), ("choga", "choga_front")):
-        rows = [("눈높이", cap["before"]["eye"][eye], cap["after"]["eye"][eye])]
+    for target, eyes in (("hareubang", (("눈높이", "hareubang_face"), ("스폰", "spawn"))),
+                         ("choga", (("눈높이", "choga_front"), ("원경", "choga_far"), ("벽", "choga_wall")))):
+        rows = [(label, cap["before"]["eye"][e], cap["after"]["eye"][e]) for label, e in eyes]
         rows += [(b["view"], b["path"], a["path"])
                  for b, a in zip(cap["before"]["packs"][target], cap["after"]["packs"][target])]
         montage(rows, DOCS / f"compare_{target}.png")
+    eye_compare(cap["before"]["eye"]["hareubang_eyes"], cap["after"]["eye"]["hareubang_eyes"], DOCS / "compare_eyes.png")
+
+    base = Path(run["baseline"]["dir"])
+    base_docs = [swap.read_json(f) for f in sorted((base / "materials" / "asset_factory").glob("*.yun.mat.json"))]
+    extra = {
+        "vram": {"before": swap.texture_bytes(base_docs, base / "scenes"), "after": run["manifest"]["texture_bytes"]},
+        "holes": {tag: see_through_pixels(cap[tag]["eyes"], cap["hidden"]["eyes"]) for tag in ("before", "after")},
+        "before_assets": swap.read_json(base / "out" / "asset_factory" / "build_manifest.json")["assets"],
+    }
     metrics = collect_metrics(run)
-    checks = machine_checks(run)
+    checks = machine_checks(run, extra)
     notes_file = HERE / "review_notes.md"
     notes = notes_file.read_text(encoding="utf-8") if notes_file.exists() else "## 육안 판정\n\n(아직 작성하지 않았다.)"
-    text = render(run, metrics, checks, notes)
+    text = render(run, metrics, checks, extra, notes)
     (DOCS / "REPORT.md").write_text(text, encoding="utf-8", newline="\n")
     (Path(run_json).parent / "REPORT.md").write_text(text, encoding="utf-8", newline="\n")
-    (Path(run_json).parent / "metrics.json").write_text(json.dumps({"views": metrics, "checks": checks}, indent=2), encoding="utf-8")
+    (Path(run_json).parent / "metrics.json").write_text(
+        json.dumps({"views": metrics, "checks": checks, "vram": extra["vram"], "holes": extra["holes"]}, indent=2), encoding="utf-8")
     print(f"[report] {DOCS / 'REPORT.md'} checks={checks}")
 
 

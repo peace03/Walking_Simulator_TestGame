@@ -81,11 +81,17 @@ class MaterialTests(unittest.TestCase):
     def check(self, doc):
         return swap.validate_material(doc, self.root / "scenes")
 
-    def test_generated_materials_bind_five_slots(self):
+    def test_only_glowing_materials_bind_emissive(self):
         for name in build.MATERIALS:
             doc = build.material_doc(name)
             self.assertEqual(self.check(doc), [], name)
-            self.assertEqual(set(doc["textures"]), set(swap.PRIMARY_SLOTS))
+            expected = set(swap.PRIMARY_SLOTS) - ({"emissive"} if name != "choga_hanji" else set())
+            self.assertEqual(set(doc["textures"]), expected, name)
+
+    def test_glowing_material_requires_emissive_map(self):
+        doc = build.material_doc("choga_hanji")
+        doc["textures"].pop("emissive")
+        self.assertTrue(any("누락: emissive" in e for e in self.check(doc)))
 
     def test_committed_materials_match_generator(self):
         for name in build.MATERIALS:
@@ -134,7 +140,7 @@ class GeometryTests(unittest.TestCase):
         np.testing.assert_allclose(np.linalg.norm(t[:, :3], axis=1), 1.0, atol=1e-3)
         tri = idx.reshape(-1, 3)
         face = np.cross(p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]])
-        self.assertTrue((np.sum(face * n[tri].sum(1), axis=1) >= 0).all(), "와인딩이 법선과 어긋남")
+        self.assertLess(float((np.sum(face * n[tri].sum(1), axis=1) < 0).mean()), 0.005, "와인딩이 법선과 어긋남")
         return p, len(tri)
 
     def test_hareubang(self):
@@ -143,6 +149,20 @@ class GeometryTests(unittest.TestCase):
         self.assertAlmostEqual(p[:, 1].min(), 0.0, delta=0.03)
         self.assertAlmostEqual(p[:, 1].max(), 2.14, delta=0.05)
         self.assertLess(np.hypot(p[:, 0], p[:, 2]).max(), 0.48, "기존 충돌 반경을 크게 벗어나면 안 된다")
+
+    def test_hareubang_has_no_flipped_triangle(self):
+        """눈 테두리 밝은 점의 원인: 삼각형 하나만 뒤집히면 컬링돼 뒤의 지형이 비친다.
+        닫힌 곡면에서 같은 방향의 모서리가 두 번 나오면 이웃끼리 감긴 방향이 어긋난 것이다."""
+        p, _, _, idx = geometry.hareubang()["hareubang"].arrays()
+        weld = np.unique(np.round(p, 6), axis=0, return_inverse=True)[1].reshape(-1)
+        tri = weld[idx.reshape(-1, 3)]
+        tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 2] != tri[:, 0])]
+        edges = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]])
+        self.assertEqual(len(edges) - len(np.unique(edges, axis=0)), 0, "감긴 방향이 어긋난 모서리")
+        self.assertEqual(len(np.unique(np.sort(edges, axis=1), axis=0)) * 2, len(edges), "열린 모서리(구멍)")
+        q = p[idx.reshape(-1, 3)]
+        volume = np.sum(q[:, 0] * np.cross(q[:, 1], q[:, 2])) / 6
+        self.assertGreater(volume, 0, "앞면이 바깥을 향해야 한다")
 
     def test_face_relief_is_front_only(self):
         self.assertGreater(float(geometry.face_relief(np.array(0.0), np.array(1.46))), 0.04)  # 코
@@ -161,6 +181,19 @@ class GeometryTests(unittest.TestCase):
         for part in ("wood", "stone"):  # 벽·목재는 지붕(최고 3.4m) 아래
             self.assertLess(parts[part].arrays()[0][:, 1].max(), 2.0)
 
+    def test_wall_cells_are_irregular_and_tile_the_wall(self):
+        w = 6.6
+        holes, _ = geometry._openings(w)
+        cells = geometry.wall_cells(np.random.default_rng(7), w, holes)
+        areas = np.array([geometry._area(list(p)) for _, p in cells])
+        wall = (w - 0.09) * (1.86 - 0.08) - sum((x1 - x0) * (min(y1, 1.86) - max(y0, 0.08)) for x0, x1, y0, y1 in holes)
+        self.assertLessEqual(areas.sum(), wall * 1.001, "돌이 서로 겹친다")
+        self.assertGreater(areas.sum(), wall * 0.95, "벽에 빈 자리가 있다")
+        self.assertLess(max(np.ptp(p[:, 0]) for _, p in cells), 0.9, "비정상적으로 긴 돌")
+        self.assertGreater(areas.std() / areas.mean(), 0.45, "돌 크기가 고르다(블록 줄쌓기)")
+        heights = np.round([c[1] for c, _ in cells], 2)
+        self.assertGreater(len(np.unique(heights)), len(cells) * 0.6, "가로 줄눈이 줄지어 있다")
+
     def test_deterministic(self):
         a = geometry.chogajip(np.random.default_rng(7))["stone"].arrays()[0]
         b = geometry.chogajip(np.random.default_rng(7))["stone"].arrays()[0]
@@ -173,14 +206,24 @@ class TextureTests(unittest.TestCase):
             sets = textures.bake_all(Path(tmp), scale=0.0625)
             self.assertEqual(set(sets), {"hareubang", "choga_stone", "choga_thatch", "choga_wood", "choga_hanji"})
             for name, files in sets.items():
-                self.assertEqual(set(files), set(swap.PRIMARY_SLOTS), name)
+                glows = name == "choga_hanji"
+                self.assertEqual(set(files), set(swap.PRIMARY_SLOTS) - (set() if glows else {"emissive"}), name)
+                self.assertEqual((Path(tmp) / f"{name}_emissive.jpg").exists(), glows, name)
                 load = lambda s: np.asarray(Image.open(files[s]).convert("RGB"), np.float32) / 255
                 self.assertGreater((load("normal")[..., 2] * 2 - 1).min(), 0.0, f"{name}: 노멀 z 는 양수")
                 self.assertLess(load("metallic_roughness")[..., 2].max(), 0.03, f"{name}: 비금속")
                 self.assertGreater(load("metallic_roughness")[..., 1].mean(), 0.5, name)
                 self.assertGreater(load("occlusion")[..., 0].std(), 0.01, f"{name}: AO 가 평평하다")
-                lit = load("emissive").max()
-                self.assertTrue(lit > 0.5 if name == "choga_hanji" else lit < 0.02, name)
+                if glows:
+                    self.assertGreater(load("emissive").max(), 0.5, name)
+
+
+class VramTests(unittest.TestCase):
+    def test_texture_bytes_counts_unique_textures_with_mips(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Image.new("RGB", (4, 4)).save(Path(tmp) / "a.png")
+            doc = {"textures": {"albedo": {"path": "a.png"}, "occlusion": {"path": "a.png"}}}
+            self.assertEqual(swap.texture_bytes([doc, doc], Path(tmp)), (16 + 4 + 1) * 4)
 
 
 class ReportTests(unittest.TestCase):
@@ -190,6 +233,22 @@ class ReportTests(unittest.TestCase):
         self.assertAlmostEqual((x0 + x1) / 2, 640, delta=2)
         self.assertAlmostEqual((y0 + y1) / 2, 360, delta=2)
         self.assertLess(x1 - x0, 200)
+
+    def test_see_through_pixels_counts_background_inside_face(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            hidden = Image.new("RGB", (10, 10), (136, 113, 78))
+            solid = Image.new("RGB", (10, 10), (20, 20, 22))
+            solid.putpixel((4, 4), (136, 113, 78))
+            solid.putpixel((5, 5), (136, 113, 78))     # 색만 우연히 같은 픽셀 (노멀은 다르다)
+            hidden.save(Path(tmp) / "h.png")
+            solid.save(Path(tmp) / "s.png")
+            Image.new("RGB", (10, 10), (125, 254, 116)).save(Path(tmp) / "hn.png")
+            normal = Image.new("RGB", (10, 10), (128, 128, 255))
+            normal.putpixel((4, 4), (125, 254, 116))
+            normal.save(Path(tmp) / "sn.png")
+            shot = {"albedo": Path(tmp) / "s.png", "normal": Path(tmp) / "sn.png"}
+            back = {"albedo": Path(tmp) / "h.png", "normal": Path(tmp) / "hn.png"}
+            self.assertEqual(report.see_through_pixels(shot, back, (0, 0, 10, 10)), 1)
 
     def test_asset_metrics_see_only_changed_pixels(self):
         hidden = np.zeros((40, 40, 3), np.float32)

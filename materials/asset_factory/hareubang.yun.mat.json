@@ -20,10 +20,6 @@
       "path": "../assets/asset_factory/textures/hareubang_metallic_roughness.png",
       "color_space": "linear"
     },
-    "emissive": {
-      "path": "../assets/asset_factory/textures/hareubang_emissive.jpg",
-      "color_space": "srgb"
-    },
     "occlusion": {
       "path": "../assets/asset_factory/textures/hareubang_occlusion.jpg",
       "color_space": "linear"

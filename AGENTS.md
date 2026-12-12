@@ -47,13 +47,14 @@ node tools/engine_root.mjs --link   # 링크만 갱신 (tsconfig.json 이 .yunre
 ## 식생 (FoliageField)
 
 나무(감귤·동백·야자·곶자왈 활엽수)와 큰 억새 다발은 환경 glTF 가 아니라 `jeju_land` 의 `FoliageField` 종으로 그립니다
-(바람·그림자·LOD1·원경 임포스터). 엔진 산포는 지터 격자라 위치를 직접 줄 수 없어서, `tools/foliage_scatter.py` 가
-엔진과 같은 후보를 계산하고 생성기(`place_foliage`)가 레이아웃의 나무 자리마다 가장 가까운 후보 하나가 떨어지는
-`assets/foliage/placement0.png` 픽셀만 칠합니다(B = 감귤·동백, A = 야자·활엽수·억새 다발).
+(바람·그림자·LOD1·원경 임포스터). 레이아웃(`build_layout`)의 나무 자리·yaw·크기를 생성기(`place_foliage`)가
+종마다 `FoliageSpecies.placements` 로 그대로 넣습니다(`density_per_m2: 0`, y 0 = 지형 표면). 잔디·억새 산포만
+`assets/foliage/placement0.png`(R 잔디, G 억새) 마스크를 씁니다.
 
-- 종 표·거리·크기: `generate_jeju_world.py` 의 `FOL_TREES`. 종 순서가 엔진 난수 시드라 순서를 바꾸면 위치가 바뀝니다.
-- 충돌(줄기)과 감귤 열매 위치는 같은 계산 결과(`L.fol`)에서 나옵니다. 수관 모양을 바꾸면 열매 공식(`build_scene`)도 확인하십시오.
-- 후보 계산은 `out/foliage_cache/` 에 캐시됩니다(처음 약 30초).
+- 종 표·거리: `generate_jeju_world.py` 의 `FOL_TREES`. 변형은 레이아웃 순번 % 변형 수로 고릅니다.
+- 잎 반투과는 `part_materials` 로 잎 부분(glTF 재질 이름 `leaf_*`, `palm`)에만 `materials/foliage_leaf.yun.mat.json` 을 줍니다.
+  줄기는 glTF 재질 그대로입니다.
+- 충돌(줄기)과 감귤 열매 위치는 같은 자리(`L.fol`)에서 나옵니다. 수관 모양을 바꾸면 열매 공식(`build_scene`)도 확인하십시오.
 - 엔진과 맞는지: `capture_views.mjs` summary 의 `foliage.total_instances` = 잔디·억새 + 생성기가 출력한 나무 자리 합.
 
 ## 물 (바다·백록담)

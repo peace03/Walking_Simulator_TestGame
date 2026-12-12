@@ -3,6 +3,8 @@
 엔진 `C:/project/game/YunReal` `23f6405`(추적 파일 변경 0, 새 빌드·클론 없음) Release, RTX 3070 Laptop.
 `node tools/capture_views.mjs --out <dir> --compare <before> --perf 300 --rounds 3`.
 
+> 후속(엔진 43ea4db): 자리 우회·줄기 반투과 우회를 `placements`·`part_materials` 로 바꿨다 → `placements/REPORT.md`.
+
 ## 바뀐 점
 
 - 환경 glTF 의 정적 나무 680그루와 억새 1,620·풀 130 다발을 `jeju_land` FoliageField 종 12개로 옮겼다

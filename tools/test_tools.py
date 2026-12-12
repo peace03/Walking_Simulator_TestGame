@@ -17,7 +17,6 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import engine_root  # noqa: E402
-import foliage_scatter as FS  # noqa: E402
 import generate_jeju_world as W  # noqa: E402
 import prop_materials as PM  # noqa: E402
 from jeju_gltf import GltfBuilder  # noqa: E402
@@ -132,37 +131,49 @@ class PropMaterialsTest(unittest.TestCase):
                 self.assertLessEqual(set(entry), set(ref["properties"]))
 
 
-class FoliageScatterTest(unittest.TestCase):
-    """엔진 산포 거울. 엔진과의 일치는 엔진 instance 수로 확인했다(capture_views summary.foliage.total_instances
-    = 잔디·억새 + place_foliage 가 고른 수). 여기서는 거울이 바뀌지 않았는지와 생성물 사이의 일관성을 본다."""
+def _land_species():
+    scene = json.loads((ROOT / "scenes" / "main.yun.scene.json").read_text(encoding="utf-8"))
+    return next(e for e in scene["entities"] if e["id"] == "jeju_land")["components"]["FoliageField"]["species"]
 
-    def test_rng_matches_xoshiro256pp_reference(self):
-        # Rng(42) 의 처음 세 값 (SplitMix64 시드 + Xoshiro256++; 엔진 instance 수 일치로 검증된 구현의 고정값)
-        self.assertEqual([int(v) for v in FS.rng_stream(42, 3)],
-                         [15021278609987233951, 5881210131331364753, 18149643915985481100])
 
-    def test_candidates_stay_in_their_cells(self):
-        c = FS.candidates(11, 5, 0.25, (0.9, 1.15), (100.0, 60.0), 400000)
-        self.assertEqual((c["nx"], c["nz"], c["cell"]), (50, 30, 2.0))
-        iz, ix = np.divmod(np.arange(len(c["x"])), c["nx"])
-        self.assertTrue(np.all(np.floor(c["x"] / c["cell"]) == ix) and np.all(np.floor(c["z"] / c["cell"]) == iz))
-        self.assertTrue(np.all((c["scale"] >= np.float32(0.9)) & (c["scale"] <= np.float32(1.15))))
+class FoliagePlacementTest(unittest.TestCase):
+    """나무·큰 억새 다발은 FoliageSpecies.placements 로 레이아웃 자리를 그대로 받는다 (생성물 사이의 일관성)."""
 
-    def test_mask_tree_pixels_match_collision_trunks_and_scene_species(self):
-        """B 채널 픽셀 수 = 충돌 glTF 의 감귤·동백 줄기 수, A 채널 ≥ 야자·활엽수 줄기 수 (나머지는 억새 다발)."""
-        from PIL import Image
-        mask = np.asarray(Image.open(W.FOL / "placement0.png").convert("RGBA"))
+    def test_placements_match_collision_trunks(self):
         col = json.loads((W.MESHES / "jeju_collision.gltf").read_text(encoding="utf-8"))
-        names = [col["meshes"][n["mesh"]]["name"].rsplit("_", 1)[0] for n in col["nodes"]]
-        self.assertEqual(int((mask[..., 2] > 0).sum()), names.count("tangerine") + names.count("camellia"))
-        self.assertGreater(int((mask[..., 3] > 0).sum()), names.count("palm") + names.count("forest"))
-        scene = json.loads((ROOT / "scenes" / "main.yun.scene.json").read_text(encoding="utf-8"))
-        species = next(e for e in scene["entities"] if e["id"] == "jeju_land")["components"]["FoliageField"]["species"]
+        names = [col["meshes"][n["mesh"]]["name"] for n in col["nodes"]]
+        species = _land_species()
+        per_kind = {}
         for kind, v, si in W.fol_species_list():
             sp = species[si]
-            self.assertEqual((sp["splat_layer"], sp["density_per_m2"], sp["min_normal_y"]),
-                             (W.FOL_TREES[kind]["channel"], W.FOL_DENSITY, 0.0), f"{kind}_{v}")
+            self.assertEqual(sp["density_per_m2"], 0.0, f"{kind}_{v}")
+            self.assertTrue(0 < len(sp["placements"]) <= 65536, f"{kind}_{v}")
             self.assertTrue((ROOT / "scenes" / sp["mesh"]).is_file())
+            for pl in sp["placements"]:
+                self.assertEqual(pl["position"][1], 0.0)
+                self.assertGreater(pl["scale"], 0.0)
+            per_kind[kind] = per_kind.get(kind, 0) + len(sp["placements"])
+            if kind not in W.NO_COLLIDE_KINDS:  # 줄기 충돌 노드 = 자리 (변형별 메시 이름 kind_v)
+                self.assertEqual(names.count(f"{kind}_{v}"), len(sp["placements"]), f"{kind}_{v}")
+        self.assertEqual(set(per_kind), set(W.FOL_TREES))
+
+    def test_leaf_part_materials_match_gltf_material_names(self):
+        species = _land_species()
+        for kind, v, si in W.fol_species_list():
+            if W.FOL_TREES[kind]["fn"] is None:
+                continue
+            sp = species[si]
+            self.assertNotIn("material", sp, f"{kind}_{v}")  # 줄기는 glTF 재질 그대로
+            self.assertTrue((ROOT / "scenes" / W.FOL_LEAF_MAT).is_file())
+            for mesh in (sp["mesh"], sp["lod1_mesh"]):
+                doc = json.loads((ROOT / "scenes" / mesh).read_text(encoding="utf-8"))
+                leaves = {m["name"] for m in doc["materials"]} - {"bark"}
+                self.assertEqual({pm["part"] for pm in sp["part_materials"]}, leaves, mesh)
+                self.assertEqual({pm["material"] for pm in sp["part_materials"]}, {W.FOL_LEAF_MAT})
+                # 엔진은 파일의 모든 노드 변환을 굽는다: 노드 하나, 변환 없음(모양이 그대로)
+                self.assertEqual(len(doc["nodes"]), 1, mesh)
+                self.assertFalse({"rotation", "scale", "matrix"} & set(doc["nodes"][0]), mesh)
+                self.assertEqual(doc["nodes"][0].get("translation", [0, 0, 0]), [0, 0, 0], mesh)
 
     def test_tree_leaves_carry_wind_colors(self):
         doc = json.loads((W.MESHES / "foliage_tangerine_0.gltf").read_text(encoding="utf-8"))

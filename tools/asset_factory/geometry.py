@@ -207,11 +207,14 @@ def face_relief(x, y):
         cut += 0.007 * np.exp(-(np.hypot(x - sx * 0.030, y - 1.398) / 0.012) ** 2)
         # 광대
         up = smax(up, 0.012 * _soft(_oval(x, y, sx * 0.155, 1.430, 0.085, 0.070), 1.4), 0.02)
-        # 긴 귀: 머리에 붙은 납작한 판 + 얕은 귓구멍 + 도톰한 귓불
-        q = np.hypot(np.abs((x - sx * 0.455) / 0.052), np.abs((y - 1.475) / 0.150))
-        ear = 0.042 * ss(1.15, 0.55, q)
-        ear -= 0.022 * _soft(_oval(x, y, sx * 0.447, 1.495, 0.022, 0.078), 1.2)
-        up = smax(up, ear)
+        # 긴 귀: 뒤쪽 가장자리가 머리에서 들려 나온 귀바퀴(둥근 테) + 오목한 귓바퀴 안 + 도톰한 귓불.
+        # 실험 C 는 높이가 고른 판이라 옆에서 납작해 보였다.
+        q = np.hypot(np.abs((x - sx * 0.455) / 0.056), np.abs((y - 1.475) / 0.152))
+        back = np.clip((sx * x - 0.455) / 0.056, -1, 1)                  # -1 = 얼굴 쪽, +1 = 뒤통수 쪽
+        shell = ss(1.12, 0.78, q) * (0.030 + 0.030 * (back + 1) / 2)
+        rim = 0.016 * np.exp(-((q - 0.80) / 0.13) ** 2) * ss(-0.9, -0.2, back + 0.3 * (y - 1.475) / 0.15)
+        ear = shell + rim - 0.026 * _soft(_oval(x, y, sx * 0.452, 1.492, 0.026, 0.090), 1.1)
+        up = smax(up, ear, 0.006)
         up = smax(up, 0.046 * _soft(_oval(x, y, sx * 0.450, 1.355, 0.036, 0.044), 0.9), 0.012)
     # 콧대 → 넓적한 콧등 (주먹코)
     t = np.clip((1.615 - y) / 0.185, 0, 1)
@@ -381,6 +384,9 @@ class Roof:
 
         self.rope_x = spaced(self.rx * 0.88)
         self.rope_z = spaced(self.rz * 0.84)
+        # 줄마다 다른 기울기: 손으로 당겨 맨 줄은 축에 나란하지 않아 위에서 자로 그은 격자가 되지 않는다
+        self.rope_skew_x = rng.normal(0, 0.07, len(self.rope_x))
+        self.rope_skew_z = rng.normal(0, 0.07, len(self.rope_z))
 
     def base(self, th, ph):
         y = np.sin(ph)
@@ -402,9 +408,9 @@ class Roof:
         flow = b * np.array([1.0, 0.28, 1.0])
         d = d + 0.085 * (noise3(flow, 0.24, 26) - 0.5) + 0.035 * (noise3(flow, 0.08, 27) - 0.5)
         # 집줄이 살짝 누른 자리
-        press = np.maximum(np.max(np.exp(-((b[..., 0:1] - self.rope_x) / 0.05) ** 2), axis=-1),
-                           np.max(np.exp(-((b[..., 2:3] - self.rope_z) / 0.05) ** 2), axis=-1))
-        d = d - 0.010 * press + 0.09 * (noise3(b, 0.75, 23) - 0.5) + 0.02 * (noise3(b, 0.09, 24) - 0.5)
+        press = np.maximum(np.max(np.exp(-((b[..., 0:1] - self.rope_x - self.rope_skew_x * b[..., 2:3]) / 0.05) ** 2), axis=-1),
+                           np.max(np.exp(-((b[..., 2:3] - self.rope_z - self.rope_skew_z * b[..., 0:1]) / 0.05) ** 2), axis=-1))
+        d = d - 0.004 * press + 0.09 * (noise3(b, 0.75, 23) - 0.5) + 0.02 * (noise3(b, 0.09, 24) - 0.5)
         p = b + out * d[..., None]
         # 처마 선은 곧지 않고 처지고 뜯긴다
         eave = ss(0.30, 0.0, np.asarray(ph, float))
@@ -443,12 +449,12 @@ class Roof:
 
     def ropes(self, mesh, rng, radius=0.0145):
         """바람을 막는 집줄: 굽이치고, 이엉 속에 묻혔다 드러나기를 반복한다."""
-        def run(axis, value):
+        def run(axis, value, skew):
             span = self.rz if axis == "x" else self.rx
             phase = rng.uniform(0, 50)
             pars = []
             for t in np.linspace(-1, 1, 72):
-                wobble = 0.14 * (float(noise3(np.array([t * span, phase, value]), 0.55, 61)) - 0.5)
+                wobble = 0.30 * (float(noise3(np.array([t * span, phase, value]), 0.9, 61)) - 0.5) + skew * t * span
                 x, z = (value + wobble, t * span) if axis == "x" else (t * span, value + wobble)
                 par = self.params_at(x, z)
                 if par is not None:
@@ -459,14 +465,14 @@ class Roof:
             surf, out = self.displaced(th, ph)
             for _ in range(2):
                 surf[1:-1] = (surf[:-2] + surf[1:-1] * 2 + surf[2:]) / 4
-            sink = noise3(surf + phase, 0.45, 62) - 0.5          # + 드러남, - 묻힘
-            pts = surf + out * (radius * (0.75 + 2.2 * sink))[:, None]
+            sink = noise3(surf + phase, 0.45, 62) - 0.5          # + 드러남, - 묻힘 (위에서 줄이 끊겨 보인다)
+            pts = surf + out * (radius * (0.25 + 2.8 * sink))[:, None]
             tube(mesh, pts, radius * rng.uniform(0.8, 1.2), sides=4, uv_scale=3.0)
 
-        for x in self.rope_x:
-            run("x", x)
-        for z in self.rope_z:
-            run("z", z)
+        for x, skew in zip(self.rope_x, self.rope_skew_x):
+            run("x", x, skew)
+        for z, skew in zip(self.rope_z, self.rope_skew_z):
+            run("z", z, skew)
         th = np.linspace(0, 2 * math.pi, 193)                     # 처마를 두른 거스렁 줄
         p, out = self.displaced(th, 0.10 + 0.05 * (noise3(np.stack([np.cos(th), np.sin(th), th * 0], -1), 0.3, 63) - 0.5))
         tube(mesh, p + out * 0.008, radius * 1.3, sides=5, uv_scale=3.0)
@@ -599,7 +605,7 @@ def wall_cells(rng, length, holes, y0=0.08, y1=1.86, squash=1.35):
     return cells
 
 
-def wall_stone(mesh, rng, poly, ax, nrm, dist, m=15):
+def wall_stone(mesh, rng, poly, ax, nrm, dist, m=12):
     """다각형 윤곽을 따라 깎인 자연석 한 개: 뒤쪽 옆면 → 모서리 → 울퉁불퉁한 앞면."""
     closed = np.vstack([poly, poly[:1]])
     s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(closed, axis=0), axis=1))]
@@ -613,21 +619,32 @@ def wall_stone(mesh, rng, poly, ax, nrm, dist, m=15):
     reach = np.linalg.norm(outline - centre, axis=1, keepdims=True)
     outline = centre + (outline - centre) * np.maximum(1 - gap / np.maximum(reach, 1e-3), 0.5)
     outline += rng.normal(0, 0.007, outline.shape)
-    bulge = rng.uniform(0.030, 0.075) * min(1.4, 0.4 + 2.2 * size)
+    bulge = rng.uniform(0.028, 0.060) * min(1.4, 0.4 + 2.2 * size)
     tilt = rng.normal(0, 0.13, 2)
     shift = rng.uniform(-0.025, 0.02)
-    rings = ((1.00, -0.150), (1.04, -0.040), (0.99, -0.004), (0.84, 0.80), (0.45, 1.00), (0.0, 1.0))
+    # 앞면은 둥근 돔(호박돌)이 아니라 깨진 면 몇 개가 만나는 모난 덩이: 평면들의 최솟값
+    spread = float(np.mean(reach))
+    angles = rng.uniform(0, 2 * math.pi) + np.arange(5) * (2 * math.pi / 5) + rng.normal(0, 0.35, 5)
+    dirs = np.stack([np.cos(angles), np.sin(angles)], -1)
+    lift = 1.0 + rng.uniform(-0.12, 0.25, 5)
+    slope = rng.uniform(0.9, 1.5, 5)
+
+    def facets(pts):
+        h = np.min(lift[None] - slope[None] * ((pts - centre) @ dirs.T) / spread, axis=1)
+        return bulge * np.clip(h, 0.25, 1.0)
+
+    rings = ((1.00, -0.150), (1.04, -0.040), (0.99, -0.004), (0.94, None), (0.66, None), (0.33, None), (0.0, None))
     P = []
     for k, (scale, depth) in enumerate(rings):
         pts = centre + (outline - centre) * scale
         pts = np.vstack([pts, pts[:1]])
-        z = np.full(len(pts), depth * bulge if depth > 0 else depth)
+        z = facets(pts) if depth is None else np.full(len(pts), depth)
         world = ax * pts[:, :1] + np.array([0, 1.0, 0]) * pts[:, 1:]
         if k >= 1:                                   # 이웃 링이 함께 움직여야 면이 접히지 않는다
             z = z + (pts - centre) @ tilt * min(1.0, scale * 1.5)
         if k >= 2:
-            weight = 0.45 if k == 2 else 1.0
-            z += weight * (0.075 * (noise3(world, 0.13, seed) - 0.5) + 0.030 * (noise3(world, 0.05, seed + 1) - 0.5))
+            weight = 0.35 if k == 2 else 1.0
+            z += weight * (0.030 * (noise3(world, 0.13, seed) - 0.5) + 0.016 * (noise3(world, 0.05, seed + 1) - 0.5))
             if k == len(rings) - 1:
                 z[:] = z.mean()
         P.append(world + nrm * (dist + shift + z)[:, None])

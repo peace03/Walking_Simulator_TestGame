@@ -136,3 +136,63 @@ review pack 노출 경고(B/C 합): 0건.
 ## 최종 판정: 조건부 PASS
 
 필수 기준(눈에 띄는 개선 + 점 제거, 검정 emissive 제거 + 경고 0, 전체 p95 60 FPS + Vulkan 에러 0)은 충족했다. 조건은 위 잔여 결함, 특히 top_down 지붕 그물과 중거리 돌하르방 판독성, 그리고 부하 없는 장비에서의 프레임 재확인이다.
+
+---
+
+## 4단계: 잔여 결함 마감과 LOD, 프레임 재측정 (2026-12-11)
+
+엔진 `23f6405` Release(빌드 안 함, `yunreal.local.json` 의 기존 엔진). 전후 = 커밋 `29bf8a9` 소스로 만든 에셋 / 이 단계 에셋, 같은 `scenes/asset_factory.yun.scene.json`.
+
+### 바뀐 점
+
+| 잔여 결함 | 조치 (`tools/asset_factory/`) | 결과(육안, 작성 에이전트 자체 평가) |
+| --- | --- | --- |
+| 원경 지붕이 어둡고 평평 | 이엉 albedo 바탕을 밝히고 황금빛 채도를 올림, 밉에서도 남는 큰 얼룩, 구운 AO 하한 0.28 → 0.45 (`textures.bake_thatch`) | 원경 지붕 평균 휘도 67 → 79 (`eye/choga_far`), 근접은 덜 바랜 금색 |
+| top_down 의 가는 규칙 그물 | 줄마다 다른 기울기·큰 굽이, 이엉 속에 묻히는 구간을 늘림, 눌린 홈 10 → 4mm, 줄 틴트를 이엉에 가깝게 (`geometry.Roof`, `build.MATERIALS`) | 자로 그은 격자 대신 굽고 끊기는 줄. 격자 자체는 제주 집줄이라 남김 — **완화**이지 제거가 아님 |
+| 돌하르방 납작한 귀 | 뒤쪽이 머리에서 들린 귀바퀴, 둥근 테, 오목한 안쪽 (`geometry.face_relief`) | 옆·정면에서 테와 오목면이 보임 |
+| 목재 주황 얼룩 | 채도 낮은 회갈색 + 회색 풍화를 넓게 (`textures.bake_wood`) | 문 평균 색 (98,78,64) → (92,86,83) |
+| 벽 돌이 둥근 호박돌 | 앞면을 깨진 평면 5개의 최솟값으로(모난 면), 돌출 축소, 윤곽 15 → 12점 (`geometry.wall_stone`) | 덜 둥글고 모서리가 생김. 근접에서는 아직 매끈한 편 |
+| 밭담·석등과 질감 불일치 | 돌 albedo 를 밭담 현무암(`assets/textures/basalt_*`, 0.14~0.22)에 맞춰 약 30% 밝히고 푸른 기를 뺌 | 톤은 맞음. 밭담(기존 소품)의 큰 물방울 무늬 기공·저폴리 형태는 그대로라 근접 차이는 남음 |
+
+### 초가 LOD
+
+엔진은 이미 2000 삼각형 이상인 메시마다 meshoptimizer 로 LOD1·LOD2 를 자동으로 만든다(`engine/asset/src/mesh_lod.cpp`). 실험 C 리포트의 'LOD 없음' 은 틀렸다. 같은 설정(비율 0.5/0.2, 오차 0.01/0.05)을 오프라인으로 돌려 보면 초가 파트 모두 줄어든다.
+
+| `house_0` 1채 | LOD0 | LOD1 | LOD2 |
+| --- | --- | --- | --- |
+| 실험 C (`29bf8a9`) | 158,799 | 79,454 | 31,840 |
+| 4단계 | 155,280 | 77,696 | 31,136 |
+
+자동 전환 거리(경계구 반지름 × 10 / × 25)는 파트마다 47~58m / 116~144m 로 달라, 한 집의 지붕·벽이 따로 바뀌고 늦다. 초가 엔티티 전부에 `lod1_distance 24`, `lod2_distance 60` 을 준다(`build.CHOGA_LOD`). `eye/choga_far`(약 26m)는 LOD1 로 그려지고 육안 차이는 보이지 않았다. 벽 윤곽 점을 줄여 LOD0 도 실험 C 보다 2% 적다(`house_1` 167,270 → 163,412).
+
+### 측정 (검증 레이어 ON 촬영: 재질 경고 0, Vulkan 에러 0)
+
+```powershell
+node tools/capture_views.mjs --scene scenes/asset_factory.yun.scene.json --views all --out out/views/s4_after --compare out/views/s4_before
+node tools/capture_views.mjs --scene scenes/asset_factory.yun.scene.json --views all --out out/views/s4_perf --perf 300 --rounds 2 --perf-variants scene
+```
+
+시점 32개 = `defaultViews` 17(spawn, hareubang, choga, lighthouse, orchard, beacon, 식생 7, 물 4) + `assetViews` 15(`eye/` hareubang_face·choga_front·hareubang_eyes·choga_far·choga_wall, `hareubang/`·`choga/` orbit_front·right·back·left·top_down). 1280x720, 시점마다 300프레임 × 2회, 검증 레이어 OFF.
+
+**측정 당시 부하가 있었다 (유휴 재측정은 별도 작업).** 1시간 넘게 기다려도 유휴가 되지 않아 코디네이터 지시로 부하를 기록하고 쟀다. 측정 직전(17:18 KST): CPU 22~24%, GPU 10% / 658MiB, 다른 워크트리의 `yr_runtime_tests`(YunReal `exp-ff-rig`, "Runtime: Terrain G-Buffer…" 등 GPU 프레임 테스트), `yr_editor_tests`(YunReal `sauger`), 두 개의 `yr_test_launcher`, `ollama serve`(모델 미적재). 측정 직후(17:26): CPU 21~27%, GPU 39%, `yr_runtime_tests` 2개.
+
+| | n | p50 | p95 (묶음 중앙값) | 시점별 p95 최댓값 | 16.6ms 초과 | GPU p50 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4단계 (부하 중) | 19,200 | 8.38 | 11.03 | 270.19 | 3,111 (16%) | 약 3.8 |
+
+시점별 p95(ms, 두 회 중 큰 값): `choga/` orbit_front 10.59, orbit_right 11.10, orbit_back 10.41, orbit_left 11.05, top_down 11.52, `hareubang/top_down` 13.76, `spawn` 14.64 는 기준(16.67) 이내다. 나머지 25개는 20.6~270ms 로 실패했다. `eye/choga_front` 228.75(p50 8.44, GPU 3.90)다. 실패한 시점도 p50 7.4~8.7ms, GPU 3.0~6.0ms 였고, 100~900ms 의 긴 멈춤이 섞여 p95 를 올렸고, 순서상 마지막에 잰 초가 6방위는 멈춤이 없었다. 그래서 에셋 비용이 아니라 같은 GPU 를 쓰는 다른 테스트와의 경합으로 본다. 다만 **'모든 시점 p95 ≤ 16.67ms' 는 이번 측정에서 확인하지 못했다.**
+
+### 비교 이미지
+
+![초가 전후](stage4_compare_choga.jpg)
+
+![돌하르방 전후](stage4_compare_hareubang.jpg)
+
+원본: `out/views/s4_before/`, `out/views/s4_after/` (gitignore), 픽셀 차이는 `out/views/s4_after/summary.json`.
+
+### 남은 문제
+
+- 부하 없는 장비에서 32시점 p95 재측정(위 명령 그대로).
+- 집줄 격자는 완화됐을 뿐 위에서 여전히 격자로 읽힌다.
+- 벽 돌은 근접에서 아직 매끈한 편이다. 밭담·석등(기존 `jeju_props`)의 형태와 기공 무늬는 손대지 않았다.
+- 돌하르방 뒷면·윗면의 밋밋함, 중거리 이목구비 대비는 이번에 다루지 않았다.

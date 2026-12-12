@@ -138,6 +138,28 @@ export function captureTargets(env, camera) {
     return { packs, eye };
 }
 
+/**
+ * capture_views.mjs 의 에셋 시점(--views asset): 눈높이·근접 시점과, review pack 6방위를 대신하는 고정 궤도 시점.
+ * 실험 C 의 6방위는 엔진이 bounds 로 포즈를 정해 엔진마다 달라질 수 있어, 전후 비교는 고정 포즈로 한다.
+ */
+export function assetViews(env, camera) {
+    const { eye } = captureTargets(env, camera);
+    const statue = firstNode(env, "hareubang_0");
+    const house = firstNode(env, "house_0");
+    const orbit = (name, node, radius, height, focus, top) => [
+        ...[["orbit_front", 0], ["orbit_right", 90], ["orbit_back", 180], ["orbit_left", 270]].map(([view, deg]) => {
+            const a = (deg * Math.PI) / 180;
+            return { name: `${name}/${view}`, pose: lookAt(toWorld(node, [Math.sin(a) * radius, height, Math.cos(a) * radius]), toWorld(node, [0, focus, 0])) };
+        }),
+        { name: `${name}/top_down`, pose: lookAt(toWorld(node, [0, top, top * 0.12]), toWorld(node, [0, 0, 0])) },
+    ];
+    return [
+        ...eye.filter((v) => v.name !== "spawn").map((v) => ({ name: `eye/${v.name}`, pose: v.pose })),
+        ...orbit("hareubang", statue, 4.2, 2.0, 1.2, 6.5),
+        ...orbit("choga", house, 12.5, 4.5, 1.6, 15),
+    ];
+}
+
 export function percentile(values, q) {
     if (!values.length) throw new Error("표본이 없습니다.");
     const sorted = [...values].sort((a, b) => a - b);

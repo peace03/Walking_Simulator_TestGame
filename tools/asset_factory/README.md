@@ -68,6 +68,19 @@ out/venv/Scripts/python.exe tools/asset_factory/build.py --scene-out scenes/main
 - 메시: `geometry.py` 가 절차 생성.
 - 텍스처: `textures.py` 가 절차 생성하며, 현무암 계열은 Poly Haven "Seaside Rock" (CC0, `assets/terrain/layers/L5_basalt_*`, 출처는 [THIRD_PARTY.md](../../assets/terrain/THIRD_PARTY.md))을 바탕으로 쓴다.
 
+## 전후 비교·프레임 측정 (capture_views)
+
+```powershell
+node tools/capture_views.mjs --scene scenes/asset_factory.yun.scene.json --views all --out out/views/after --compare out/views/before
+node tools/capture_views.mjs --scene scenes/asset_factory.yun.scene.json --views asset --out out/views/perf --perf 300 --perf-variants scene
+```
+
+`--views asset` 은 눈높이 5시점(`eye/*`)과 돌하르방·초가의 고정 6방위(`hareubang/*`, `choga/*`)다. 프레임 수치는 호스트 부하에 민감하니 측정 직전에 다른 빌드·GPU 테스트가 없는지 확인한다.
+
+## LOD
+
+엔진이 2000 삼각형 이상 메시마다 meshoptimizer 로 LOD1(50%)·LOD2(20%)를 자동으로 만든다. 초가 엔티티는 `build.py` 의 `CHOGA_LOD` 로 전환 거리를 집 전체가 같게 24m / 60m 로 고정한다(자동이면 파트마다 47~58m / 116~144m).
+
 ## 테스트
 
 ```powershell

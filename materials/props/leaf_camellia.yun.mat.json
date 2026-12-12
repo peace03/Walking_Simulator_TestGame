@@ -1,0 +1,25 @@
+{
+  "version": "1.0",
+  "shader": "pbr_forward",
+  "alpha_mode": "mask",
+  "alpha_cutoff": 0.5,
+  "double_sided": true,
+  "scalars": {
+    "metallic": 0.0,
+    "roughness": 1.0
+  },
+  "textures": {
+    "albedo": {
+      "path": "../../assets/textures/leaf_camellia_albedo.png",
+      "color_space": "srgb"
+    },
+    "normal": {
+      "path": "../../assets/textures/leaf_camellia_normal.png",
+      "color_space": "linear"
+    },
+    "metallic_roughness": {
+      "path": "../../assets/textures/leaf_camellia_mr.png",
+      "color_space": "linear"
+    }
+  }
+}

@@ -21,6 +21,7 @@ import geometry  # noqa: E402
 import report  # noqa: E402
 import swap  # noqa: E402
 import textures  # noqa: E402
+from engine_root import resolve_engine_root  # noqa: E402
 from jeju_gltf import compute_tangents  # noqa: E402
 
 
@@ -100,9 +101,9 @@ class MaterialTests(unittest.TestCase):
 
     def test_generated_materials_obey_engine_schema_keys(self):
         schema = None
-        for candidate in (ROOT.parent / "YunReal", Path("C:/project/game/YunReal")):
-            if (candidate / "schemas/yun.mat.schema.json").is_file():
-                schema = json.loads((candidate / "schemas/yun.mat.schema.json").read_text(encoding="utf-8"))
+        candidate = resolve_engine_root(ROOT)[0]
+        if (candidate / "schemas/yun.mat.schema.json").is_file():
+            schema = json.loads((candidate / "schemas/yun.mat.schema.json").read_text(encoding="utf-8"))
         if schema is None:
             self.skipTest("YunReal 스키마가 없습니다")
         for name in build.MATERIALS:

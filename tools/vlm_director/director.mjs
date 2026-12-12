@@ -24,7 +24,7 @@ const { values: args } = parseArgs({
     options: {
         project: { type: "string", default: path.resolve(HERE, "../..") },
         player: { type: "string", default: process.env.YUNREAL_PLAYER },
-        "engine-root": { type: "string", default: process.env.YUNREAL_ENGINE_ROOT },
+        "engine-root": { type: "string" }, // 생략 시 tools/engine_root.mjs 규칙
         "vulkan-sdk": { type: "string" },
         target: { type: "string", default: path.join(HERE, "target.json") },
         rounds: { type: "string", default: "5" },

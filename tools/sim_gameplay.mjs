@@ -7,9 +7,10 @@ import { mkdirSync, readFileSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve, dirname } from "path";
 import { fileURLToPath, pathToFileURL } from "url";
+import { engineFile } from "./engine_root.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const esbuild = createRequire("C:/Project/YunReal/sdk/ts/package.json")("esbuild");
+const esbuild = createRequire(engineFile("sdk/ts/package.json"))("esbuild");
 const scene = JSON.parse(readFileSync(join(ROOT, "scenes/main.yun.scene.json"), "utf8"));
 const OUT = join(tmpdir(), "jeju_sim_bundles");
 mkdirSync(OUT, { recursive: true });
@@ -20,7 +21,7 @@ async function loadModule(rel) {
     const outfile = join(OUT, `${rel.replace(/[\\/]/g, "_")}.${bundleSeq++}.mjs`);
     esbuild.buildSync({
         entryPoints: [join(ROOT, rel)], bundle: true, format: "esm", platform: "neutral",
-        target: "es2020", outfile, alias: { "@yunreal/sdk": "C:/Project/YunReal/sdk/ts/src/index.ts" }, logLevel: "error",
+        target: "es2020", outfile, alias: { "@yunreal/sdk": engineFile("sdk/ts/src/index.ts") }, logLevel: "error",
     });
     return import(pathToFileURL(outfile).href);
 }

@@ -53,7 +53,7 @@ YunReal 엔진으로 만든 **실사 PBR 제주도 오픈월드 워킹 시뮬레
 
 진행 상황과 안내는 엔진 로그(`[yr_script]`)에 나옵니다. 네 미니게임을 모두 마치면 피날레 메시지가 출력됩니다.
 
-## 실행 방법 (엔진 루트 `C:\Project\YunReal` 에서)
+## 실행 방법 (엔진 루트에서, 엔진 위치 설정은 AGENTS.md "엔진 경로")
 
 ```powershell
 # 플레이어
@@ -61,7 +61,7 @@ powershell -ExecutionPolicy Bypass -File scripts/run.ps1 -App player -Project C:
 # 에디터
 powershell -ExecutionPolicy Bypass -File scripts/run.ps1 -App editor -Project C:\Project\Walking_Simulator_TestGame
 # 헤드리스 검증 + 스크린샷 (lit / albedo / normal AOV)
-C:\Project\YunReal\build\windows-msvc-release\apps\yunreal_player\yunreal_player.exe --project C:\Project\Walking_Simulator_TestGame --headless --frames 15 --width 1600 --height 900 --aov lit,albedo,normal --out C:\Project\Walking_Simulator_TestGame\out\verify_hero
+build\windows-msvc-release\apps\yunreal_player\yunreal_player.exe --project C:\Project\Walking_Simulator_TestGame --headless --frames 15 --width 1600 --height 900 --aov lit,albedo,normal --out C:\Project\Walking_Simulator_TestGame\out\verify_hero
 ```
 
 프로젝트 폴더의 `PlayGame.bat`, `OpenEditor.bat`으로도 실행할 수 있습니다.
@@ -81,7 +81,7 @@ node tools/sim_gameplay.mjs                  # 미니게임 4종 헤드리스 �
 TypeScript 타입 체크:
 
 ```powershell
-C:\Project\YunReal\sdk\ts\node_modules\.bin\tsc -p tsconfig.json --noEmit
+node tools/engine_root.mjs tsc   # 엔진 SDK 의 tsc, .yunreal-engine 링크 사용
 ```
 
 ## 패키징 (엔진 루트에서)
@@ -99,9 +99,10 @@ powershell -ExecutionPolicy Bypass -File scripts/package.ps1 -Project C:\Project
 assets/env/        jeju_golden_sky.hdr (2048x1024 RGBE HDRI)
 assets/textures/   지형·히어로 패치·현무암·초가·회반죽·목재·수피·잎(RGBA)·야자수·억새·감귤·진주·올레 리본·바다 노멀 PNG
 assets/meshes/     jeju_terrain / jeju_ocean / jeju_environment + 인터랙티브 glTF 11종 (+ .bin)
+materials/props/   소품 재질 원본 .yun.mat.json 30종 (생성기가 glTF 에 굽는다)
 scenes/            main.yun.scene.json (생성됨)
 scripts/           jeju_terrain, game_state, walker_camera, time_of_day, minigame_* 4종, ambient_life, jeju_director
-tools/             jeju_terrain.py, jeju_gltf.py, jeju_textures.py, jeju_props.py, generate_jeju_world.py, sim_gameplay.mjs
+tools/             jeju_terrain.py, jeju_gltf.py, jeju_textures.py, jeju_props.py, generate_jeju_world.py, sim_gameplay.mjs, prop_materials.py, engine_root.mjs, capture_views.mjs
 ```
 
 ## 알려진 제약

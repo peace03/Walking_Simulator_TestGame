@@ -1,0 +1,23 @@
+{
+  "version": "1.0",
+  "shader": "pbr_forward",
+  "alpha_mode": "opaque",
+  "double_sided": false,
+  "scalars": {
+    "metallic": 0.0,
+    "roughness": 1.0
+  },
+  "vectors": {
+    "base_color": [
+      1.0,
+      0.5,
+      0.1,
+      1.0
+    ],
+    "emissive": [
+      22.0,
+      9.24,
+      1.76
+    ]
+  }
+}

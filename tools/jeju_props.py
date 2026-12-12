@@ -167,70 +167,103 @@ def soft_normals(m: Mesh, center, radii=(1.0, 1.0, 1.0), up_bias=0.35):
     return Mesh().add(p, sn, uv, idx)
 
 
-def _canopy(rng, center, radii, count, size, tilt=45.0):
-    m = Mesh()
+def _crown(rng, center, radii, count, size, tilt=32.0, inner=0.22, lod1_keep=0.55, lod1_grow=1.5):
+    """수관 잎 카드 (LOD0, LOD1). FoliageField 근경에서 평평한 원판처럼 보이지 않게:
+    - 대부분(1 - inner)의 카드는 수관 껍질(반경 0.72~1.0)에 두고 앞면을 바깥으로 돌려(± tilt) 옆으로 선 얇은 카드를 줄인다.
+    - 카드마다 면 안에서 무작위로 돌리고(roll) 휘게 해 같은 텍스처 반복과 직선 테두리를 깬다.
+    - 안쪽 카드(inner)는 크게 두어 수관 속이 비쳐 보이지 않게 한다.
+    - 법선 = 구형(soft_normals) 70% + 바깥을 향한 카드 법선 30%: 덩어리 음영은 유지하고 카드마다 약한 면 변화를 준다.
+    LOD1 은 껍질 카드 lod1_keep 만 남겨 lod1_grow 배로 키운다(같은 난수로 만든 LOD0 의 부분집합이라 모양이 같다)."""
+    center = np.asarray(center, float)
+    radii = np.asarray(radii, float)
+    lod0, lod1 = Mesh(), Mesh()
     for _ in range(count):
         d = normalize(rng.normal(size=3))
-        rad = rng.uniform(0.35, 1.0) ** 0.5
-        p = np.asarray(center) + d * np.asarray(radii) * rad
-        s = size * rng.uniform(0.75, 1.2)
-        c = card(s, s, bend=rng.uniform(-0.15, 0.15) * s, segs=2)
-        m.extend(c, chain(m_translate(*p), m_rot_y(rng.uniform(0, 360)), m_rot_x(rng.uniform(-tilt, tilt)),
-                          m_translate(0, -s / 2, 0)))
-    return soft_normals(m, center, radii)
+        shell = rng.random() >= inner
+        rad = rng.uniform(0.72, 1.0) if shell else rng.uniform(0.2, 0.6)
+        pos = center + d * radii * rad
+        s = size * rng.uniform(0.75, 1.2) * (1.0 if shell else 1.3)
+        yaw = math.degrees(math.atan2(d[0], d[2])) + rng.uniform(-tilt, tilt)
+        pitch = -math.degrees(math.asin(np.clip(d[1], -1, 1))) * 0.7 + rng.uniform(-tilt, tilt)
+        roll = rng.uniform(0, 360)
+        bend = rng.uniform(-0.22, 0.22) * s
+        keep = shell and rng.random() < lod1_keep
+        for m, sc in ((lod0, 1.0), (lod1, lod1_grow)) if keep else ((lod0, 1.0),):
+            m.extend(card(s * sc, s * sc, bend=bend * sc, segs=2),
+                     chain(m_translate(*pos), m_rot_y(yaw), m_rot_x(pitch), m_rot_z(roll), m_translate(0, -s * sc / 2, 0)))
+    return _crown_normals(lod0, center, radii), _crown_normals(lod1, center, radii)
+
+
+def _crown_normals(m: Mesh, center, radii, card_weight=0.3):
+    if m.empty:
+        return m
+    p, n, uv, idx = m.arrays()
+    sn = soft_normals(m, center, radii).arrays()[1]
+    n = normalize(n) * np.sign(np.sum(n * sn, axis=1, keepdims=True) + 1e-9)  # 카드 법선을 바깥 반구로
+    return Mesh().add(p, normalize((1 - card_weight) * sn + card_weight * n), uv, idx)
+
+
+def _tree(bark: Mesh, key, crowns):
+    """(LOD0 parts, LOD1 parts). crowns = [(lod0, lod1), ...] 를 잎 재질 하나로 합친다."""
+    l0, l1 = Mesh(), Mesh()
+    for a, b in crowns:
+        l0.extend(a)
+        l1.extend(b)
+    return {"bark": bark, key: l0}, {"bark": bark, key: l1}
 
 
 def tangerine_tree(rng):
-    parts = {"bark": _trunk(rng, 1.0, 0.09, 0.06)}
+    """(LOD0, LOD1) parts. 수관 타원체(중심 1.75, 반경 1.15/0.85)는 감귤 미니게임 열매 위치 계산과 같다."""
+    bark = _trunk(rng, 1.0, 0.09, 0.06)
     for k in range(3):
         b, mm = _branch(0.9, 0.05, rng.uniform(35, 55), k * 120 + rng.uniform(-20, 20), 0.8)
-        parts["bark"].extend(b, mm)
-    parts["leaf_tangerine"] = _canopy(rng, (0, 1.75, 0), (1.15, 0.85, 1.15), 26, 1.05)
-    return parts
+        bark.extend(b, mm)
+    return _tree(bark, "leaf_tangerine", [_crown(rng, (0, 1.75, 0), (1.15, 0.85, 1.15), 64, 0.68)])
 
 
 def camellia_tree(rng):
-    parts = {"bark": _trunk(rng, 1.5, 0.11, 0.07, bend=rng.uniform(-0.2, 0.2))}
+    bark = _trunk(rng, 1.5, 0.11, 0.07, bend=rng.uniform(-0.2, 0.2))
     for k in range(3):
         b, mm = _branch(1.1, 0.06, rng.uniform(30, 50), k * 120 + rng.uniform(-30, 30), 1.2)
-        parts["bark"].extend(b, mm)
-    parts["leaf_camellia"] = _canopy(rng, (0, 2.6, 0), (1.35, 1.6, 1.35), 34, 1.25)
-    return parts
+        bark.extend(b, mm)
+    return _tree(bark, "leaf_camellia", [_crown(rng, (0, 2.6, 0), (1.35, 1.6, 1.35), 80, 0.8)])
 
 
 def forest_tree(rng):
     h = rng.uniform(4.0, 5.5)
-    parts = {"bark": _trunk(rng, h, 0.19, 0.08, bend=rng.uniform(-0.6, 0.6))}
-    leaves = Mesh()
+    bark = _trunk(rng, h, 0.19, 0.08, bend=rng.uniform(-0.6, 0.6))
+    crowns = []
     for k in range(4):
         yaw = k * 90 + rng.uniform(-30, 30)
         tilt = rng.uniform(30, 55)
         y0 = h * rng.uniform(0.45, 0.75)
         b, mm = _branch(2.0, 0.08, tilt, yaw, y0)
-        parts["bark"].extend(b, mm)
+        bark.extend(b, mm)
         tip = mm @ np.array([0, 2.0, 0, 1.0])
-        leaves.extend(_canopy(rng, tip[:3] + [0, 0.3, 0], (1.3, 0.9, 1.3), 12, 1.6))
-    leaves.extend(_canopy(rng, (0, h + 0.6, 0), (1.6, 1.0, 1.6), 16, 1.7))
-    parts["leaf_forest"] = leaves
-    return parts
+        crowns.append(_crown(rng, tip[:3] + [0, 0.3, 0], (1.3, 0.9, 1.3), 26, 1.05))
+    crowns.append(_crown(rng, (0, h + 0.6, 0), (1.6, 1.0, 1.6), 34, 1.1))
+    return _tree(bark, "leaf_forest", crowns)
 
 
 def palm_tree(rng):
+    """(LOD0, LOD1) parts. LOD1 은 잎 카드의 세로 분할을 6 -> 3 으로 줄인다."""
     h = rng.uniform(6.5, 8.5)
     bend = rng.uniform(0.4, 1.3)
-    parts = {"bark": _trunk(rng, h, 0.24, 0.17, bend=bend, segs=12)}
-    crown = Mesh()
+    bark = _trunk(rng, h, 0.24, 0.17, bend=bend, segs=12)
+    crown0, crown1 = Mesh(), Mesh()
     top = np.array([bend, h, 0.0])
     n = 18
     for k in range(n):
         yaw = k * 360 / n + rng.uniform(-8, 8)
         pitch = rng.uniform(45, 95)
         L = rng.uniform(2.6, 3.4)
-        c = card(1.05, L, bend=rng.uniform(0.6, 1.2), segs=6)
-        crown.extend(c, chain(m_translate(*top), m_rot_y(yaw), m_rot_x(pitch), m_rot_x(0)))
-    parts["palm"] = soft_normals(crown, top - [0, 0.8, 0], up_bias=0.8)
-    parts["bark"].extend(ellipsoid(0.35, 0.45, 0.35, 6, 8), m_translate(bend, h - 0.15, 0))
-    return parts
+        fb = rng.uniform(0.6, 1.2)
+        m4 = chain(m_translate(*top), m_rot_y(yaw), m_rot_x(pitch), m_rot_x(0))
+        crown0.extend(card(1.05, L, bend=fb, segs=6), m4)
+        crown1.extend(card(1.05, L, bend=fb, segs=3), m4)
+    bark.extend(ellipsoid(0.35, 0.45, 0.35, 6, 8), m_translate(bend, h - 0.15, 0))
+    return ({"bark": bark, "palm": soft_normals(crown0, top - [0, 0.8, 0], up_bias=0.8)},
+            {"bark": bark, "palm": soft_normals(crown1, top - [0, 0.8, 0], up_bias=0.8)})
 
 
 def eulalia_clump(rng, n=14):

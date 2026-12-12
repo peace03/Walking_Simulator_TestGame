@@ -31,6 +31,7 @@ class Mesh:
         self.n: list[np.ndarray] = []
         self.uv: list[np.ndarray] = []
         self.i: list[np.ndarray] = []
+        self.c: np.ndarray | None = None  # 선택: 정점별 RGBA (COLOR_0, 식생 바람 가중치). set_colors 로 통째로 단다
         self._count = 0
 
     def add(self, p, n, uv, idx):
@@ -43,6 +44,7 @@ class Mesh:
         self.uv.append(uv)
         self.i.append(idx + self._count)
         self._count += len(p)
+        self.c = None
         return self
 
     def extend(self, other: "Mesh", m4=None):
@@ -62,6 +64,13 @@ class Mesh:
     @property
     def empty(self):
         return self._count == 0
+
+    def set_colors(self, rgba):
+        """정점 전체의 COLOR_0 (N x 4, 0~1). 이후 add/extend 하면 지워진다."""
+        rgba = np.asarray(rgba, np.float64).reshape(-1, 4)
+        assert len(rgba) == self._count, "COLOR_0 개수가 정점 수와 다릅니다"
+        self.c = rgba
+        return self
 
 
 def compute_tangents(p, n, uv, idx):
@@ -428,6 +437,8 @@ class GltfBuilder:
                 "TANGENT": self._accessor(t, "VEC4", ARRAY_BUFFER),
                 "TEXCOORD_0": self._accessor(uv, "VEC2", ARRAY_BUFFER),
             }
+            if m.c is not None:
+                attrs["COLOR_0"] = self._accessor(m.c, "VEC4", ARRAY_BUFFER)
             prims.append({"attributes": attrs, "indices": self._accessor(idx, "SCALAR", ELEMENT_ARRAY_BUFFER),
                           "material": mat, "mode": 4})
         assert prims, f"empty mesh {name}"

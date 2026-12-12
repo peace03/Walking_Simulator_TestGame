@@ -1,0 +1,5 @@
+{
+  "version": "1.0",
+  "shader": "pbr_forward",
+  "scalars": { "translucency": 0.45 }
+}

@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import foliage_scatter as FS  # noqa: E402
 import jeju_props as P  # noqa: E402
 import prop_materials as PM  # noqa: E402
 import jeju_textures as T  # noqa: E402
@@ -579,6 +580,8 @@ class Layout:
         self.rng = np.random.default_rng(seed)
         self.inst: dict[str, list] = {}
         self.blocked: list[tuple[float, float, float]] = []  # (x, z, r) 건물·구조물 점유
+        self.fol: dict[str, list] = {}  # FoliageField 나무 (place_foliage)
+        self.fol_pixels: list[tuple[int, int, int]] = []
 
     def free(self, x, z, r):
         for bx, bz, br in self.blocked:
@@ -887,12 +890,6 @@ def build_environment(L: Layout):
         "wall": [P.wall_segment(rng) for _ in range(3)],
         "lighthouse": [P.lighthouse(rng)],
         "columns": [P.columnar_joints(rng) for _ in range(2)],
-        "tangerine": [P.tangerine_tree(rng) for _ in range(3)],
-        "camellia": [P.camellia_tree(rng) for _ in range(2)],
-        "palm": [P.palm_tree(rng) for _ in range(3)],
-        "forest": [P.forest_tree(rng) for _ in range(3)],
-        "eulalia": [P.eulalia_clump(rng) for _ in range(2)],
-        "grass": [P.grass_tuft(rng)],
         "rock": [P.coastal_rock(rng) for _ in range(3)],
         "pier": [P.pier()],
         "deck": [P.view_deck()],
@@ -904,6 +901,8 @@ def build_environment(L: Layout):
     }
     stats = {}
     for kind, insts in L.inst.items():
+        if kind in FOL_KINDS:  # 나무·억새·풀은 FoliageField (build_land)
+            continue
         meshes = [add_prop(g, M, f"{kind}_{k}", parts) for k, parts in enumerate(variants[kind])]
         for n, (t, q, s) in enumerate(insts):
             g.node(meshes[n % len(meshes)], t=t, r=q, s=s)
@@ -941,7 +940,7 @@ def build_collision(L: Layout, variants):
     g = GltfBuilder("jeju_collision")
     mat = g.material("collision")
     for kind, insts in L.inst.items():
-        if kind in NO_COLLIDE_KINDS:
+        if kind in NO_COLLIDE_KINDS or kind in FOL_KINDS:
             continue
         meshes = []
         for k, parts in enumerate(variants[kind]):
@@ -951,6 +950,14 @@ def build_collision(L: Layout, variants):
             meshes.append(g.mesh(f"{kind}_{k}", solid))
         for n, (t, q, s) in enumerate(insts):
             g.node(meshes[n % len(meshes)], t=t, r=q, s=s)
+    # FoliageField 나무: 엔진이 뿌릴 자리(place_foliage)에 줄기·가지만
+    for kind, picks in L.fol.items():
+        if kind in NO_COLLIDE_KINDS:
+            continue
+        meshes = [g.mesh(f"{kind}_{k}", [(m, mat) for key, m in lod0.items() if key not in NO_COLLIDE_PARTS])
+                  for k, (lod0, _) in enumerate(tree_variants()[kind])]
+        for t, q, s, v in picks:
+            g.node(meshes[v], t=t, r=q, s=s)
     return g.save(MESHES / "jeju_collision.gltf")
 
 
@@ -1047,7 +1054,8 @@ def fol_rules(cx, cz, L: Layout, ents):
 
 def fol_mask(L: Layout, ents):
     """식생 배치 마스크 assets/foliage/placement0.png (FoliageField.placement_masks, 0.5m 셀 = 바이옴 스플랫 격자).
-    R = 잔디 다발 허용(fol_rules 그대로, 바이옴 무관 -> 옛 mask.png 와 같은 규칙), G = 억새 허용(fol_rules ∩ 바이옴 L1 ≥ 0.5).
+    R = 잔디 다발 허용(fol_rules 그대로, 바이옴 무관 -> 옛 mask.png 와 같은 규칙), G = 억새 허용(fol_rules ∩ 바이옴 L1 ≥ 0.5),
+    B = 감귤·동백, A = 야자·활엽수·큰 억새 다발: 남길 후보 하나가 떨어지는 픽셀만 255 (place_foliage).
     값은 0/255. 엔진은 종의 splat_layer 채널을 렌더 스플랫 대신 이 마스크에서 최근접으로 읽어 min_splat_weight 와 비교한다."""
     from PIL import Image
     l1 = np.asarray(Image.open(TERRAIN_DIR / "splat0.png").convert("RGBA"))[..., 1]
@@ -1060,6 +1068,8 @@ def fol_mask(L: Layout, ents):
         grass, eul = fol_rules(cx, cz, L, ents)
         out[rows, :, 0] = grass * 255
         out[rows, :, 1] = (eul & (l1[rows] >= 128)) * 255
+    for ch, py, px in L.fol_pixels:  # B/A: FoliageField 나무·억새 다발이 남을 후보 픽셀 (place_foliage)
+        out[py, px, ch] = 255
     FOL.mkdir(parents=True, exist_ok=True)
     Image.fromarray(out, "RGBA").save(FOL / "placement0.png", optimize=False, compress_level=9)
     return {"grass": float((out[..., 0] > 0).sum() * sp * sp), "eulalia": float((out[..., 1] > 0).sum() * sp * sp)}  # m^2
@@ -1100,6 +1110,193 @@ def shore_foam_mask(L: Layout):
     return float((v > 127).sum() * SHORE_FOAM_PX_M ** 2)  # m^2 (마스크 ≥ 0.5)
 
 
+# ---- FoliageField 나무·억새 (감귤·동백·야자·곶자왈 활엽수·정적 억새) ----
+# 엔진 산포는 지터 격자라 위치를 직접 줄 수 없다. 대신 foliage_scatter 가 엔진과 같은 후보를 미리 계산하고,
+# 레이아웃(build_layout)의 나무 자리마다 가장 가까운 후보(FOL_PICK_M 이내) 하나를 골라 그 후보가 떨어지는
+# 배치 마스크 픽셀만 칠한다(placement0 B/A 채널). 같은 채널을 읽는 다른 후보가 그 픽셀에 있으면 다음 후보를 쓴다.
+# 그래서 엔진이 그리는 나무 = L.fol 이고, 충돌(줄기)과 감귤 열매 위치도 L.fol 에서 나온다.
+FOL_SEED = 11
+FOL_MAX = 400000
+FOL_PICK_M = 2.0
+FOL_BASE_SPECIES = 2  # 0 잔디, 1 억새(바이옴 마스크) 다음부터 나무 종
+# kind: 소품 함수(-> (LOD0, LOD1) parts), 변형 수, 후보 밀도(/m², 2m 격자), 마스크 채널, 크기, 박는 깊이(m, 메시에 굽는다),
+#       LOD1·임포스터·컬 거리(m), 그림자. 임포스터는 원경 전용으로 멀리 둔다: 엔진 임포스터(8x8 아틀라스, 해시 알파
+#       테스트)는 수관이 메시 LOD 보다 작고 성기게 그려져 한라산 데크 같은 중경 조망에서 숲이 비어 보였다.
+FOL_TREES = {
+    "tangerine": dict(fn=P.tangerine_tree, variants=2, channel=2, scale=(0.9, 1.15), sink=0.10,
+                      lod1=22.0, impostor=160.0, cull=500.0, shadows=True),
+    "camellia": dict(fn=P.camellia_tree, variants=2, channel=2, scale=(0.85, 1.2), sink=0.08,
+                     lod1=25.0, impostor=160.0, cull=600.0, shadows=True),
+    "palm": dict(fn=P.palm_tree, variants=2, channel=3, scale=(0.9, 1.15), sink=0.20,
+                 lod1=35.0, impostor=260.0, cull=900.0, shadows=True),
+    "forest": dict(fn=P.forest_tree, variants=3, channel=3, scale=(0.85, 1.3), sink=0.15,
+                   lod1=30.0, impostor=260.0, cull=900.0, shadows=True),
+    # 새별오름·섬 전역의 큰 억새 다발(옛 정적 메시). 메시는 foliage_eulalia_clump.gltf 그대로
+    "eulalia": dict(fn=None, variants=1, channel=3, scale=(1.0, 1.6), sink=0.0,
+                    lod1=0.0, impostor=70.0, cull=300.0, shadows=False),
+}
+FOL_DENSITY = 0.25
+FOL_KINDS = set(FOL_TREES) | {"grass"}  # 환경·충돌 glTF 에서 빠지는 종류 (작은 풀은 FoliageField 잔디가 대신)
+FOL_CACHE = ROOT / "out" / "foliage_cache"
+
+
+def tree_variants():
+    """kind -> [(LOD0 parts, LOD1 parts)] (박는 깊이 적용 전). 결정론적이라 매번 같다."""
+    global _TREE_VARIANTS
+    if "_TREE_VARIANTS" not in globals():
+        out = {}
+        for kind, cfg in FOL_TREES.items():
+            if cfg["fn"] is None:
+                continue
+            rng = np.random.default_rng(sum(map(ord, kind)) * 7 + 99)
+            out[kind] = [cfg["fn"](rng) for _ in range(cfg["variants"])]
+        _TREE_VARIANTS = out
+    return _TREE_VARIANTS
+
+
+def fol_species_list():
+    """FoliageField 나무 종 [(kind, variant, 종 번호)] (씬 species 순서와 같다)."""
+    out = []
+    for kind, cfg in FOL_TREES.items():
+        for v in range(cfg["variants"]):
+            out.append((kind, v, FOL_BASE_SPECIES + len(out)))
+    return out
+
+
+def _fol_candidates(si, cfg, extent):
+    key = f"s{FOL_SEED}_i{si}_d{FOL_DENSITY}_sc{cfg['scale'][0]}-{cfg['scale'][1]}_e{extent[0]}x{extent[1]}_m{FOL_MAX}"
+    f = FOL_CACHE / f"{key}.npz"
+    if f.exists():
+        z = np.load(f)
+        return {k: (z[k].item() if z[k].ndim == 0 else z[k]) for k in z.files}
+    c = FS.candidates(FOL_SEED, si, FOL_DENSITY, cfg["scale"], extent, FOL_MAX)
+    FOL_CACHE.mkdir(parents=True, exist_ok=True)
+    np.savez(f, **c)
+    return c
+
+
+def terrain_heights():
+    tj = json.loads((TERRAIN_DIR / "terrain.json").read_text(encoding="utf-8"))
+    t = tj["Terrain"]
+    raw = np.fromfile(TERRAIN_DIR / Path(t["heightmap"]).name, "<u2").reshape(t["heightmap_height"], t["heightmap_width"])
+    h = np.float32(t["height_offset"]) + np.float32(t["height_scale"]) * (raw.astype(np.float32) / np.float32(65535.0))
+    return tj, h.astype(np.float32)
+
+
+def sample_heights(h, spacing, x, z):
+    """엔진 sample_heightfield (삼각형 보간, f32) 거울."""
+    hh, ww = h.shape
+    sp = np.float32(spacing)
+    u = np.clip(np.asarray(x, np.float32) / sp, 0, np.float32(ww - 1))
+    v = np.clip(np.asarray(z, np.float32) / sp, 0, np.float32(hh - 1))
+    i = np.minimum(u.astype(np.int64), ww - 2)
+    j = np.minimum(v.astype(np.int64), hh - 2)
+    fx, fz = u - i.astype(np.float32), v - j.astype(np.float32)
+    h00, h10, h01, h11 = h[j, i], h[j, i + 1], h[j + 1, i], h[j + 1, i + 1]
+    return np.where(fz >= fx, h00 + fz * (h01 - h00) + fx * (h11 - h01), h00 + fx * (h10 - h00) + fz * (h11 - h10))
+
+
+def place_foliage(L: Layout):
+    """L.fol[kind] = [(위치, 회전, 크기, 변형)] 엔진이 그릴 나무, L.fol_pixels = 마스크에 칠할 (채널, py, px).
+    나무 종류의 L.inst 는 실제 자리(박는 깊이를 뺀 메시 원점)로 바뀐다(감귤 열매 등이 쓴다)."""
+    from PIL import Image
+    tj, heights = terrain_heights()
+    t = tj["Terrain"]
+    ox, oy, oz = (np.float32(v) for v in tj["transform_position"])
+    sp = t["sample_spacing_m"]
+    extent = (float(np.float32(t["heightmap_width"] - 1) * np.float32(sp)), float(np.float32(t["heightmap_height"] - 1) * np.float32(sp)))
+    mw, mh = Image.open(TERRAIN_DIR / "splat0.png").size
+    species = []
+    for kind, v, si in fol_species_list():
+        cfg = FOL_TREES[kind]
+        c = _fol_candidates(si, cfg, extent)
+        px, py, edge = FS.mask_pixel(c["x"], c["z"], extent, (mw, mh))
+        c["pix"], c["edge"] = py * mw + px, edge
+        species.append({"kind": kind, "variant": v, "cand": c, "used": np.zeros(len(c["x"]), bool)})
+    occ = {}
+    for s_ in species:
+        c, ch = s_["cand"], FOL_TREES[s_["kind"]]["channel"]
+        occ[ch] = occ.get(ch, 0) + np.bincount(c["pix"][c["valid"]], minlength=mw * mh)
+    L.fol, L.fol_pixels, missed = {}, [], {}
+    for kind, cfg in FOL_TREES.items():
+        group = [s_ for s_ in species if s_["kind"] == kind]
+        picks = []
+        for n, (pos, _, _) in enumerate(L.inst.get(kind, [])):
+            s_ = group[n % len(group)]
+            c = s_["cand"]
+            lx, lz = pos[0] - float(ox), pos[2] - float(oz)
+            ix, iz = int(lx // c["cell"]), int(lz // c["cell"])
+            ids = np.array([b * c["nx"] + a for b in range(iz - 1, iz + 2) for a in range(ix - 1, ix + 2)
+                            if 0 <= a < c["nx"] and 0 <= b < c["nz"]], np.int64)
+            ids = ids[c["valid"][ids]]
+            d = np.hypot(c["x"][ids] - lx, c["z"][ids] - lz)
+            ok = [i for i, di in zip(ids[np.argsort(d)], np.sort(d)) if di <= FOL_PICK_M and not s_["used"][i]
+                  and c["edge"][i] >= 1e-3 and occ[cfg["channel"]][c["pix"][i]] == 1]
+            if ok:
+                s_["used"][ok[0]] = True
+                picks.append((s_, ok[0]))
+            else:
+                missed[kind] = missed.get(kind, 0) + 1
+        fol, inst = [], []
+        for s_, i in picks:
+            c = s_["cand"]
+            y = oy + sample_heights(heights, sp, c["x"][i], c["z"][i])
+            wx, wz = ox + c["x"][i], oz + c["z"][i]
+            yaw, sc = float(c["yaw"][i]), float(c["scale"][i])
+            q = (0.0, math.sin(yaw / 2), 0.0, math.cos(yaw / 2))  # 엔진 instance_local_to_world 와 같은 +Y 회전
+            fol.append(((float(wx), float(y), float(wz)), q, (sc, sc, sc), s_["variant"]))
+            inst.append(((float(wx), float(y) - cfg["sink"] * sc, float(wz)), q, (sc, sc, sc)))
+            L.fol_pixels.append((cfg["channel"], int(c["pix"][i] // mw), int(c["pix"][i] % mw)))
+        L.fol[kind] = fol
+        L.inst[kind] = inst
+    L.fol_missed = missed
+    return {k: len(v) for k, v in L.fol.items()}, missed
+
+
+def wind_colors(parts, height):
+    """COLOR_0 바람 가중치 (R 가지 흔들림, G 잎 떨림, B 위상, A 얇음 = 반투과 배수).
+    줄기: 흔들림 약하게·떨림 0·반투과 0. 잎: 줄기 축에서 멀수록 크게 흔들리고 반투과 1. 위상은 위치의 느린 함수라
+    한 카드 안에서 거의 같다(카드가 찢어지지 않음)."""
+    for key, m in parts.items():
+        p = m.arrays()[0]
+        r = np.hypot(p[:, 0], p[:, 2])
+        phase = np.mod(0.37 * p[:, 0] + 0.21 * p[:, 1] + 0.53 * p[:, 2], 1.0)
+        if key == "bark":
+            rgba = np.c_[np.clip(r / (0.5 * height), 0, 1) * 0.5, np.zeros_like(r), phase, np.zeros_like(r)]
+        else:
+            rgba = np.c_[np.clip(0.3 + 0.7 * r / max(r.max(), 1e-3), 0, 1), np.ones_like(r), phase, np.ones_like(r)]
+        m.set_colors(rgba)
+    return parts
+
+
+def build_foliage_meshes():
+    """나무 종 glTF (LOD0, LOD1) 를 쓰고 FoliageField species 항목을 돌려준다."""
+    out = []
+    for kind, v, _ in fol_species_list():
+        cfg = FOL_TREES[kind]
+        entry = {"density_per_m2": FOL_DENSITY, "splat_layer": cfg["channel"], "min_splat_weight": 0.5,
+                 "min_normal_y": 0.0, "min_scale": cfg["scale"][0], "max_scale": cfg["scale"][1],
+                 "impostor_distance_m": cfg["impostor"], "cull_distance_m": cfg["cull"], "fade_width_m": 6.0,
+                 "cast_shadows": cfg["shadows"]}
+        if cfg["fn"] is None:  # 억새 다발
+            out.append({"mesh": "../assets/meshes/foliage_eulalia_clump.gltf", "material": FOL_MAT.format("eulalia"), **entry})
+            continue
+        files = {}
+        for lod, parts in zip(("", "_lod1"), tree_variants()[kind][v]):
+            sunk = {k: Mesh().extend(m, np.array([[1, 0, 0, 0], [0, 1, 0, -cfg["sink"]], [0, 0, 1, 0], [0, 0, 0, 1.0]]))
+                    for k, m in parts.items()}
+            height = max(float(m.arrays()[0][:, 1].max()) for m in sunk.values())
+            wind_colors(sunk, height)
+            name = f"foliage_{kind}_{v}{lod}"
+            g = GltfBuilder(name)
+            g.node(g.mesh(name, [(m, g.material(k, **PM.load(STD_MATERIALS[k]))) for k, m in sunk.items()]), name=name)
+            g.save(MESHES / f"{name}.gltf")
+            files[lod] = f"../assets/meshes/{name}.gltf"
+        out.append({"mesh": files[""], "lod1_mesh": files["_lod1"], "lod1_distance_m": cfg["lod1"],
+                    "material": FOL_MAT.format("tree"), **entry})
+    return out
+
+
 def build_land(L: Layout, ents):
     """본 Terrain + FoliageField 엔티티. 식생 glTF 도 쓴다."""
     tj = json.loads((TERRAIN_DIR / "terrain.json").read_text(encoding="utf-8"))
@@ -1131,7 +1328,8 @@ def build_land(L: Layout, ents):
             {"mesh": "../assets/meshes/foliage_eulalia_clump.gltf", "material": FOL_MAT.format("eulalia"),
              "density_per_m2": 0.15, "splat_layer": 1,
              "min_splat_weight": 0.5, "min_normal_y": 0.8, "min_scale": 0.8, "max_scale": 1.2,
-             "impostor_distance_m": 70.0, "cull_distance_m": 300.0, "fade_width_m": 12.0, "cast_shadows": False}]}}}
+             "impostor_distance_m": 70.0, "cull_distance_m": 300.0, "fade_width_m": 12.0, "cast_shadows": False},
+            *build_foliage_meshes()]}}}
 
 
 def tf(pos, rot=(0.0, 0.0, 0.0), scale=(1.0, 1.0, 1.0)):
@@ -1404,6 +1602,8 @@ def main():
         make_hdri()
         print(f"[4/6] HDRI jeju_golden_sky.hdr ({time.time() - t0:.1f}s)")
     L = build_layout()
+    placed, missed = place_foliage(L)
+    print(f"      FoliageField 나무 자리: {placed} (후보 없음: {missed})")
     infos = [build_terrain(), build_ocean(), *build_environment(L)] + build_interactives()
     for i in infos:
         print(f"[5/6] {i['file']:28s} nodes={i['nodes']:5d} meshes={i['meshes']:3d} tris={i['triangles']:7d} "

@@ -2,14 +2,16 @@
 // 대표 시점 헤드리스 촬영과 전후 비교. 엔진·생성기 변경의 회귀 확인용 (실제 yunreal_player --mcp, 검증 레이어 켬).
 //   node tools/capture_views.mjs --out out/views/before
 //   node tools/capture_views.mjs --out out/views/after --compare out/views/before
-// 결과: <out>/<시점>/lit.png, <out>/summary.json (재질 경고·Vulkan 에러·검증 레이어 로드 여부, --compare 시 픽셀 차이).
+//   node tools/capture_views.mjs --out out/views/after --perf 300   (시점마다 300프레임 프로파일, 검증 레이어 끈 별도 인스턴스)
+// 결과: <out>/<시점>/lit.png, <out>/summary.json (재질 경고·Vulkan 에러·검증 레이어 로드 여부, --compare 시 픽셀 차이,
+// --perf 시 프레임 시간·패스별 GPU·식생 카운터, 그리고 식생 그림자를 끈 같은 씬과의 차이 = 식생 그림자 비용).
 // 엔진 루트는 tools/engine_root.mjs 규칙(--engine-root > YUNREAL_ROOT > yunreal.local.json > yunreal.project.json).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { errorLine, lookAt, materialWarning } from "./asset_factory/lib.mjs";
-import { inspectScene, playerEnv, resolvePlayer, resolveVulkanSdk } from "./vlm_director/engine.mjs";
+import { HITCH_MS, errorLine, frameSummary, lookAt, materialWarning, withPoseCameras } from "./asset_factory/lib.mjs";
+import { playerEnv, resolvePlayer, resolveVulkanSdk } from "./vlm_director/engine.mjs";
 import { McpClient } from "./vlm_director/mcp_client.mjs";
 import { decodePng } from "./vlm_director/png.mjs";
 
@@ -25,7 +27,8 @@ function near(env, meshName, eye, target) {
     return lookAt(at(eye), at(target));
 }
 
-/** 소품 재질이 고르게 보이는 기본 시점. 다른 작업은 자기 시점을 덧붙여 쓴다. */
+/** 소품 재질이 고르게 보이는 기본 시점. 다른 작업은 자기 시점을 덧붙여 쓴다.
+ * 식생은 FoliageField 로 옮겨 환경 glTF 에 없으므로 식생 시점은 월드 좌표로 고정한다(전후 비교가 같은 자리를 본다). */
 export function defaultViews(env, camera) {
     const { position, rotation_euler_deg } = camera.components.Transform;
     return [
@@ -33,10 +36,22 @@ export function defaultViews(env, camera) {
         { name: "hareubang", pose: near(env, "hareubang_0", [1.2, 1.8, 3.0], [0, 1.2, 0]) },
         { name: "choga", pose: near(env, "house_0", [4, 2.2, 11], [0, 1.6, 0]) },
         { name: "lighthouse", pose: near(env, "lighthouse_0", [20, 6, 20], [0, 7, 0]) },
-        { name: "orchard", pose: near(env, "tangerine_0", [5, 2.4, 5], [0, 1.5, 0]) },
+        { name: "orchard", pose: lookAt([-166.4, 21.3, 243.8], [-171.4, 20.4, 238.8]) },
         { name: "beacon", pose: near(env, "beacon_0", [5, 2.5, 5], [0, 1.2, 0]) },
+        ...FOLIAGE_VIEWS,
     ];
 }
+
+/** 식생 대표 시점 (eye, target 월드 좌표; 지면 높이는 generate_jeju_world.H 로 구함). */
+export const FOLIAGE_VIEWS = [
+    { name: "orchard_rows", pose: lookAt([-118, 28.0, 224], [-130, 18.6, 262]) },      // 과수원 입구에서 감귤 열
+    { name: "orchard_close", pose: lookAt([-168.6, 20.5, 241.6], [-171.4, 20.6, 238.8]) }, // 감귤 수관 근경
+    { name: "camellia", pose: lookAt([-455, 3.9, 188], [-459.3, 4.4, 183.9]) },         // 협재 마을 동백
+    { name: "palm_beach", pose: lookAt([-548, 5.0, 180], [-542.5, 7.0, 168.2]) },       // 협재 야자수
+    { name: "gotjawal", pose: lookAt([-360, 10.3, 50], [-380, 9.5, 20]) },              // 서쪽 곶자왈 활엽수
+    { name: "saebyeol", pose: lookAt([-236, 37.2, 124], [-255, 44.0, 75]) },            // 새별오름 억새
+    { name: "halla_forest", pose: lookAt([7, 143.0, 38], [10, 70, 140]) },              // 한라산 전망 데크에서 숲 띠
+];
 
 /** 같은 크기 RGBA 두 장의 차이: 채널 최대·평균 절대 차, 어느 채널이든 threshold 를 넘는 픽셀 비율. */
 export function diffImages(a, b, threshold = 2) {
@@ -56,13 +71,85 @@ export function diffImages(a, b, threshold = 2) {
     return { max_abs: max, mean_abs: sum / (pixels * 3), over_threshold_ratio: over / pixels, threshold };
 }
 
+export const TEMP_SCENE = "capture_views.tmp.yun.scene.json"; // scenes/*.tmp.yun.scene.json 는 git 무시
+
+/** 시점마다 카메라 엔티티를 넣은 임시 씬(같은 폴더라 상대 경로 유지). mutate(doc) 로 변형본도 만든다. */
+function poseScene(scene, views, suffix = "", mutate = (d) => d) {
+    const { scene: doc, ids } = withPoseCameras(readJson(scene), views.map((v) => v.pose), CAMERA);
+    const file = path.join(path.dirname(scene), suffix ? TEMP_SCENE.replace(".tmp.", `.${suffix}.tmp.`) : TEMP_SCENE);
+    fs.writeFileSync(file, JSON.stringify(mutate(doc), null, 2));
+    return { file, ids };
+}
+
+/** FoliageField 종의 그림자를 모두 끈 씬 (식생 그림자 비용 = 원본 - 이 씬). */
+export function withoutFoliageShadows(doc) {
+    for (const e of doc.entities) for (const sp of e.components.FoliageField?.species ?? []) sp.cast_shadows = false;
+    return doc;
+}
+
+const isShadowPass = (name) => /shadow|csm|cascade/i.test(name);
+
+async function profile(client, views, ids, frames) {
+    const groups = [];
+    for (const [i, view] of views.entries()) {
+        const r = await client.call("render.profile_frame", { frames, camera_entity: ids[i] });
+        const passes = r.passes ?? [];
+        groups.push({
+            view: view.name, mode: "multi", n: r.frames_sampled, p50: r.p50_ms, p95: r.p95_ms, max: r.max_ms, over: r.hitch_count,
+            gpu: r.total_gpu_ms, cpu: r.total_cpu_ms, passes,
+            shadow_gpu_ms: passes.filter((p) => isShadowPass(p.pass_name)).reduce((t, p) => t + p.gpu_time_ms, 0),
+            foliage: r.foliage,
+        });
+    }
+    return groups;
+}
+
+/** 검증 레이어 끈 인스턴스에서 원본·식생 그림자 끔 씬을 번갈아 rounds 번 잰다. */
+export async function measure({ exe, engineRoot, sdk, scene, views, frames, rounds, onLog,
+    mutations = { scene: (d) => d, no_foliage_shadow: withoutFoliageShadows } }) {
+    const variants = Object.fromEntries(Object.entries(mutations).map(([tag, fn]) => [tag, poseScene(scene, views, tag.replace(/_/g, ""), fn)]));
+    const client = new McpClient(exe, ["--project", ROOT, "--mcp", "--no-validation"], { cwd: engineRoot, env: playerEnv(sdk), onLog });
+    const samples = Object.fromEntries(Object.keys(variants).map((k) => [k, []]));
+    try {
+        await client.request("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "capture-views-perf", version: "1" } });
+        for (let round = 0; round < rounds; round++) {
+            for (const [tag, { file, ids }] of Object.entries(variants)) {
+                await client.call("scene.load", { scene_path: file });
+                await profile(client, views.slice(0, 1), ids, 120); // 로드 직후 업로드·식생 빌드는 표본에서 뺀다
+                samples[tag].push(...(await profile(client, views, ids, frames)).map((g) => ({ round, ...g })));
+                console.log(`[perf] round ${round + 1} ${tag}`);
+            }
+        }
+    } finally {
+        await client.close();
+        for (const { file } of Object.values(variants)) fs.rmSync(file, { force: true });
+    }
+    const out = {};
+    for (const [tag, groups] of Object.entries(samples)) {
+        const median = (v) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)];
+        out[tag] = {
+            ...frameSummary(groups, 16.67),
+            shadow_gpu_ms: Object.fromEntries(views.map((v) => [v.name, median(groups.filter((g) => g.view === v.name).map((g) => g.shadow_gpu_ms))])),
+            foliage: Object.fromEntries(views.map((v) => [v.name, groups.find((g) => g.view === v.name)?.foliage])),
+        };
+    }
+    if (!out.scene || !out.no_foliage_shadow) return out;
+    out.foliage_shadow_cost = Object.fromEntries(views.map((v) => [v.name, {
+        shadow_gpu_ms: +(out.scene.shadow_gpu_ms[v.name] - out.no_foliage_shadow.shadow_gpu_ms[v.name]).toFixed(3),
+        frame_p95_ms: +((out.scene.views.find((x) => x.view === v.name)?.p95 ?? 0) - (out.no_foliage_shadow.views.find((x) => x.view === v.name)?.p95 ?? 0)).toFixed(3),
+    }]));
+    out.hitch_ms = HITCH_MS;
+    return out;
+}
+
 async function main() {
     const { values: args } = parseArgs({
         options: {
             out: { type: "string" }, compare: { type: "string" }, scene: { type: "string" },
             player: { type: "string" }, "engine-root": { type: "string" }, "vulkan-sdk": { type: "string" },
             width: { type: "string", default: "1280" }, height: { type: "string", default: "720" },
-            frames: { type: "string", default: "16" },
+            frames: { type: "string", default: "16" }, only: { type: "string" },
+            perf: { type: "string" }, rounds: { type: "string", default: "2" },
         },
     });
     const outDir = path.resolve(args.out ?? path.join(ROOT, "out", "views", new Date().toISOString().replace(/[:.]/g, "-")));
@@ -71,51 +158,55 @@ async function main() {
     const { exe, engineRoot } = resolvePlayer(ROOT, { player: args.player, engineRoot: args["engine-root"] });
     const sdk = resolveVulkanSdk(args["vulkan-sdk"]);
     const env = readJson(path.join(ROOT, "assets", "meshes", "jeju_environment.gltf"));
-    const views = defaultViews(env, readJson(scene).entities.find((e) => e.id === CAMERA));
+    let views = defaultViews(env, readJson(scene).entities.find((e) => e.id === CAMERA));
+    if (args.only) views = views.filter((v) => args.only.split(",").includes(v.name));
 
     const engine = { validation_layer_loaded: false, material_warnings: [], error_lines: [] };
     const log = fs.createWriteStream(path.join(outDir, "player.log"));
-    const client = new McpClient(exe, ["--project", ROOT, "--mcp"], {
-        cwd: engineRoot, env: playerEnv(sdk), onLog: (line) => {
-            log.write(`${line}\n`);
-            if (line.includes("VK_LAYER_KHRONOS_validation")) engine.validation_layer_loaded = true;
-            if (materialWarning(line)) engine.material_warnings.push(line);
-            if (!/\[warn(ing)?\]/i.test(line) && errorLine(line)) engine.error_lines.push(line);
-        },
-    });
+    const onLog = (line) => {
+        log.write(`${line}\n`);
+        if (line.includes("VK_LAYER_KHRONOS_validation")) engine.validation_layer_loaded = true;
+        if (materialWarning(line)) engine.material_warnings.push(line);
+        if (!/\[warn(ing)?\]/i.test(line) && errorLine(line)) engine.error_lines.push(line);
+    };
+    const client = new McpClient(exe, ["--project", ROOT, "--mcp"], { cwd: engineRoot, env: playerEnv(sdk), onLog });
     const shots = {};
+    const { file: temp, ids } = poseScene(scene, views);
+    let foliage;
     try {
         await client.request("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "capture-views", version: "1" } });
-        await client.call("scene.load", { scene_path: scene });
-        const index = (await inspectScene(client)).entities.findIndex((e) => e.id === CAMERA);
-        const base = `/entities/${index}/components/Transform`;
-        for (const view of views) {
-            await client.call("scene.patch", { atomic: true, patch: [
-                { op: "replace", path: `${base}/position`, value: view.pose.position },
-                { op: "replace", path: `${base}/rotation_euler_deg`, value: view.pose.rotation_euler_deg },
-            ] });
+        await client.call("scene.load", { scene_path: temp });
+        for (const [i, view] of views.entries()) {
             const dir = path.join(outDir, view.name);
-            await client.call("render.capture_aov", { output_dir: dir, aovs: ["lit"], width: Number(args.width), height: Number(args.height), frames: Number(args.frames) });
+            await client.call("render.capture_aov", { output_dir: dir, aovs: ["lit"], camera_entity: ids[i], width: Number(args.width), height: Number(args.height), frames: Number(args.frames) });
             shots[view.name] = path.join(dir, "lit.png");
             console.log(`[capture] ${view.name}`);
         }
+        foliage = (await client.call("render.profile_frame", { frames: 1, camera_entity: ids[0] })).foliage;
     } finally {
         await client.close();
-        log.end();
+        fs.rmSync(temp, { force: true });
     }
     const summary = {
         player: exe, engine_root: engineRoot, scene, views,
         validation_layer_loaded: engine.validation_layer_loaded,
         material_warnings: engine.material_warnings.length, vulkan_errors: engine.error_lines.length,
-        material_warning_lines: engine.material_warnings, error_lines: engine.error_lines, shots,
+        material_warning_lines: engine.material_warnings, error_lines: engine.error_lines, shots, foliage,
     };
     if (args.compare) {
         summary.compare_to = path.resolve(args.compare);
-        summary.diff = Object.fromEntries(Object.entries(shots).map(([name, file]) => [name,
+        summary.diff = Object.fromEntries(Object.entries(shots).filter(([name]) => fs.existsSync(path.join(summary.compare_to, name, "lit.png"))).map(([name, file]) => [name,
             diffImages(decodePng(fs.readFileSync(file)), decodePng(fs.readFileSync(path.join(summary.compare_to, name, "lit.png"))))]));
     }
+    if (args.perf) {
+        summary.perf = await measure({ exe, engineRoot, sdk, scene, views, frames: Number(args.perf), rounds: Number(args.rounds), onLog });
+        summary.vulkan_errors = engine.error_lines.length;
+        summary.error_lines = engine.error_lines;
+    }
+    log.end();
     fs.writeFileSync(path.join(outDir, "summary.json"), JSON.stringify(summary, null, 2) + "\n");
-    console.log(JSON.stringify({ out: outDir, validation_layer_loaded: summary.validation_layer_loaded, material_warnings: summary.material_warnings, vulkan_errors: summary.vulkan_errors, diff: summary.diff }, null, 2));
+    const perf = summary.perf && Object.fromEntries(["scene", "no_foliage_shadow"].map((k) => [k, { pass: summary.perf[k].pass, n: summary.perf[k].n, over: summary.perf[k].over_budget, ...summary.perf[k].frame_ms }]));
+    console.log(JSON.stringify({ out: outDir, validation_layer_loaded: summary.validation_layer_loaded, material_warnings: summary.material_warnings, vulkan_errors: summary.vulkan_errors, foliage, perf, diff: summary.diff }, null, 2));
     if (summary.material_warnings || summary.vulkan_errors) process.exitCode = 1;
 }
 

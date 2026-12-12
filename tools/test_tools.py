@@ -11,10 +11,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import engine_root  # noqa: E402
+import foliage_scatter as FS  # noqa: E402
 import generate_jeju_world as W  # noqa: E402
 import prop_materials as PM  # noqa: E402
 from jeju_gltf import GltfBuilder  # noqa: E402
@@ -98,6 +101,11 @@ class PropMaterialsTest(unittest.TestCase):
             expect[gl] = {part: file for part, file in mats.items()}
         expect["foliage_grass_tuft"] = {"grass": "grass"}
         expect["foliage_eulalia_clump"] = {"eulalia": "eulalia"}
+        for kind, v, _ in W.fol_species_list():
+            if W.FOL_TREES[kind]["fn"] is not None:
+                parts = W.tree_variants()[kind][v][0]
+                for lod in ("", "_lod1"):
+                    expect[f"foliage_{kind}_{v}{lod}"] = {k: W.STD_MATERIALS[k] for k in parts}
         for gl, by_name in expect.items():
             doc = json.loads((W.MESHES / f"{gl}.gltf").read_text(encoding="utf-8"))
             self.assertEqual(sorted(m["name"] for m in doc["materials"]), sorted(by_name), gl)
@@ -122,6 +130,45 @@ class PropMaterialsTest(unittest.TestCase):
             for entry in doc.get("textures", {}).values():
                 self.assertLessEqual(set(ref["required"]), set(entry))
                 self.assertLessEqual(set(entry), set(ref["properties"]))
+
+
+class FoliageScatterTest(unittest.TestCase):
+    """엔진 산포 거울. 엔진과의 일치는 엔진 instance 수로 확인했다(capture_views summary.foliage.total_instances
+    = 잔디·억새 + place_foliage 가 고른 수). 여기서는 거울이 바뀌지 않았는지와 생성물 사이의 일관성을 본다."""
+
+    def test_rng_matches_xoshiro256pp_reference(self):
+        # Rng(42) 의 처음 세 값 (SplitMix64 시드 + Xoshiro256++; 엔진 instance 수 일치로 검증된 구현의 고정값)
+        self.assertEqual([int(v) for v in FS.rng_stream(42, 3)],
+                         [15021278609987233951, 5881210131331364753, 18149643915985481100])
+
+    def test_candidates_stay_in_their_cells(self):
+        c = FS.candidates(11, 5, 0.25, (0.9, 1.15), (100.0, 60.0), 400000)
+        self.assertEqual((c["nx"], c["nz"], c["cell"]), (50, 30, 2.0))
+        iz, ix = np.divmod(np.arange(len(c["x"])), c["nx"])
+        self.assertTrue(np.all(np.floor(c["x"] / c["cell"]) == ix) and np.all(np.floor(c["z"] / c["cell"]) == iz))
+        self.assertTrue(np.all((c["scale"] >= np.float32(0.9)) & (c["scale"] <= np.float32(1.15))))
+
+    def test_mask_tree_pixels_match_collision_trunks_and_scene_species(self):
+        """B 채널 픽셀 수 = 충돌 glTF 의 감귤·동백 줄기 수, A 채널 ≥ 야자·활엽수 줄기 수 (나머지는 억새 다발)."""
+        from PIL import Image
+        mask = np.asarray(Image.open(W.FOL / "placement0.png").convert("RGBA"))
+        col = json.loads((W.MESHES / "jeju_collision.gltf").read_text(encoding="utf-8"))
+        names = [col["meshes"][n["mesh"]]["name"].rsplit("_", 1)[0] for n in col["nodes"]]
+        self.assertEqual(int((mask[..., 2] > 0).sum()), names.count("tangerine") + names.count("camellia"))
+        self.assertGreater(int((mask[..., 3] > 0).sum()), names.count("palm") + names.count("forest"))
+        scene = json.loads((ROOT / "scenes" / "main.yun.scene.json").read_text(encoding="utf-8"))
+        species = next(e for e in scene["entities"] if e["id"] == "jeju_land")["components"]["FoliageField"]["species"]
+        for kind, v, si in W.fol_species_list():
+            sp = species[si]
+            self.assertEqual((sp["splat_layer"], sp["density_per_m2"], sp["min_normal_y"]),
+                             (W.FOL_TREES[kind]["channel"], W.FOL_DENSITY, 0.0), f"{kind}_{v}")
+            self.assertTrue((ROOT / "scenes" / sp["mesh"]).is_file())
+
+    def test_tree_leaves_carry_wind_colors(self):
+        doc = json.loads((W.MESHES / "foliage_tangerine_0.gltf").read_text(encoding="utf-8"))
+        prims = {doc["materials"][p["material"]]["name"]: p for p in doc["meshes"][0]["primitives"]}
+        self.assertIn("COLOR_0", prims["leaf_tangerine"]["attributes"])
+        self.assertIn("COLOR_0", prims["bark"]["attributes"])
 
 
 if __name__ == "__main__":

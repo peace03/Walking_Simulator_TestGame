@@ -298,18 +298,38 @@ def _cutout(size, draw, seed):
     return draw(rng, size)
 
 
-def _leaf_blobs(rng, size, count, rmin, rmax, colors, flower=None, fruit=None):
-    """잎 클러스터 카드: 타원형 잎을 무작위로 흩뿌린 알파 컷아웃."""
+def _leaf_blobs(rng, size, count, rmin, rmax, colors, flower=None, fruit=None, clusters=5):
+    """잎 클러스터 카드: 잔가지에서 갈라진 잎 뭉치(clusters 개)의 알파 컷아웃. (alpha, albedo, normal) 을 돌려준다.
+    근경에서 원판처럼 평평해 보이지 않게
+    - 외곽선이 뭉치마다 불룩한 불규칙 윤곽이고 뭉치 사이로 하늘이 비친다,
+    - 먼저 그린(아래) 잎일수록 어둡다(카드 안 자기 그늘),
+    - 잎마다 기울기와 잎맥을 따라 접힌 법선(V 자)을 준다(높이 차분 대신 잎 단위 법선)."""
     alpha = np.zeros((size, size), np.float32)
     alb = np.zeros((size, size, 3), np.float32)
-    hgt = np.zeros((size, size), np.float32)
+    nrm = np.zeros((size, size, 3), np.float32)
+    nrm[..., 2] = 1.0
     Y, X = np.mgrid[0:size, 0:size].astype(np.float32)
-    cx0, cy0 = size / 2, size / 2
-    for _ in range(count):
-        # 카드 중심부에 몰리도록 (가장자리는 성기게)
-        r = (rng.random() ** 0.7) * size * 0.43
-        a = rng.random() * 2 * np.pi
-        cx, cy = cx0 + r * np.cos(a), cy0 + r * np.sin(a)
+    c0 = np.array([size / 2, size / 2], np.float32)
+    hubs = []
+    for k in range(clusters):
+        a = 2 * np.pi * (k + rng.uniform(-0.3, 0.3)) / clusters
+        hubs.append(c0 + size * rng.uniform(0.15, 0.3) * np.array([np.cos(a), np.sin(a)], np.float32))
+    twig = col(0.16, 0.11, 0.06)
+    for h in hubs:  # 잔가지 (가운데 -> 뭉치)
+        d = h - c0
+        L = float(np.linalg.norm(d))
+        t = np.clip(((X - c0[0]) * d[0] + (Y - c0[1]) * d[1]) / (L * L), 0, 1)
+        dist = np.hypot(X - (c0[0] + t * d[0]), Y - (c0[1] + t * d[1]))
+        m = dist < size * (0.006 + 0.004 * (1 - t))
+        alb[m] = twig
+        alpha[m] = 1.0
+    for i in range(count):
+        if rng.random() < 0.15:
+            cx, cy = c0 + rng.normal(0, size * 0.07, 2)
+        else:
+            cx, cy = hubs[rng.integers(clusters)] + rng.normal(0, size * 0.07, 2)
+        if np.hypot(cx - c0[0], cy - c0[1]) > size * 0.42:  # 카드 테두리에 잘린 잎 방지
+            continue
         L = rng.uniform(rmin, rmax) * size
         W = L * rng.uniform(0.32, 0.45)
         ang = rng.random() * np.pi
@@ -318,60 +338,70 @@ def _leaf_blobs(rng, size, count, rmin, rmax, colors, flower=None, fruit=None):
         if x1 <= x0 or y1 <= y0:
             continue
         dx, dy = X[y0:y1, x0:x1] - cx, Y[y0:y1, x0:x1] - cy
-        u = (dx * np.cos(ang) + dy * np.sin(ang)) / L
-        v = (-dx * np.sin(ang) + dy * np.cos(ang)) / W
+        ca, sa = np.cos(ang), np.sin(ang)
+        u = (dx * ca + dy * sa) / L
+        v = (-dx * sa + dy * ca) / W
         shape = (u * u + v * v * (1 + 0.6 * u)) < 1.0
         if not shape.any():
             continue
-        tone = colors[rng.integers(len(colors))] * rng.uniform(0.8, 1.15)
+        layer = 0.62 + 0.38 * i / max(count - 1, 1)  # 아래 잎은 위 잎 그늘
+        tone = colors[rng.integers(len(colors))] * rng.uniform(0.8, 1.15) * layer
         vein = 1.0 - 0.25 * ss(0.08, 0.0, np.abs(v))
-        shade = (0.75 + 0.25 * (1 - np.abs(v))) * vein
-        reg = alb[y0:y1, x0:x1]
-        reg[shape] = (tone[None, :] * shade[shape][:, None])
+        shade = (0.78 + 0.22 * (1 - np.abs(v))) * vein
+        alb[y0:y1, x0:x1][shape] = tone[None, :] * shade[shape][:, None]
         alpha[y0:y1, x0:x1][shape] = 1.0
-        hgt[y0:y1, x0:x1][shape] = (1 - u * u - v * v)[shape] * 3 + rng.random() * 2
+        tilt = rng.normal(0, 0.28, 2)
+        fold = 0.38 * np.sign(v)  # 잎맥 양쪽이 바깥으로 기운다
+        curl = 0.3 * u            # 끝으로 갈수록 휜다
+        nx = tilt[0] + fold * -sa + curl * ca
+        ny = tilt[1] + fold * ca + curl * sa
+        n = np.stack([nx, ny, np.ones_like(nx)], -1)
+        n /= np.linalg.norm(n, axis=-1, keepdims=True)
+        nrm[y0:y1, x0:x1][shape] = n[shape]
     for spec in (flower, fruit):
         if spec is None:
             continue
         color, n, rad = spec
         for _ in range(n):
-            r = (rng.random() ** 0.8) * size * 0.4
-            a = rng.random() * 2 * np.pi
-            cx, cy = cx0 + r * np.cos(a), cy0 + r * np.sin(a)
+            cx, cy = hubs[rng.integers(clusters)] + rng.normal(0, size * 0.05, 2)
             R = rad * size * rng.uniform(0.8, 1.2)
             x0, x1 = int(max(cx - R, 0)), int(min(cx + R + 1, size))
             y0, y1 = int(max(cy - R, 0)), int(min(cy + R + 1, size))
-            d = np.sqrt((X[y0:y1, x0:x1] - cx) ** 2 + (Y[y0:y1, x0:x1] - cy) ** 2) / R
+            if x1 <= x0 or y1 <= y0:
+                continue
+            ddx, ddy = (X[y0:y1, x0:x1] - cx) / R, (Y[y0:y1, x0:x1] - cy) / R
+            d = np.sqrt(ddx ** 2 + ddy ** 2)
             m = d < 1
             shade = (1.05 - 0.45 * d)[m]
             alb[y0:y1, x0:x1][m] = color[None, :] * shade[:, None]
             alpha[y0:y1, x0:x1][m] = 1.0
-            hgt[y0:y1, x0:x1][m] = 6 * (1 - d[m] ** 2)
-    return alpha, alb, hgt
+            dome = np.stack([ddx, ddy, np.sqrt(np.clip(1 - d * d, 0.05, 1))], -1)
+            nrm[y0:y1, x0:x1][m] = (dome / np.linalg.norm(dome, axis=-1, keepdims=True))[m]
+    return alpha, alb, nrm
 
 
 def tex_foliage(out, size=512):
     files = []
     sets = {
         # 감귤나무 잎 (짙은 광택 + 작은 감귤)
-        "leaf_tangerine": dict(count=420, rmin=0.035, rmax=0.06,
+        "leaf_tangerine": dict(count=560, rmin=0.035, rmax=0.06,
                                colors=[col(0.09, 0.24, 0.05), col(0.13, 0.31, 0.06), col(0.07, 0.19, 0.04)],
                                fruit=(col(0.95, 0.40, 0.02), 26, 0.028), seed=21),
         # 동백 (짙은 녹색 + 붉은 꽃)
-        "leaf_camellia": dict(count=460, rmin=0.03, rmax=0.055,
+        "leaf_camellia": dict(count=680, rmin=0.03, rmax=0.055,
                               colors=[col(0.06, 0.19, 0.05), col(0.09, 0.25, 0.06), col(0.05, 0.15, 0.04)],
                               flower=(col(0.62, 0.02, 0.05), 30, 0.03), seed=22),
         # 곶자왈 활엽수 (밝은 연두 ~ 짙은 녹색)
-        "leaf_forest": dict(count=520, rmin=0.03, rmax=0.07,
+        "leaf_forest": dict(count=680, rmin=0.03, rmax=0.07,
                             colors=[col(0.14, 0.30, 0.06), col(0.22, 0.38, 0.08), col(0.10, 0.23, 0.05)],
                             seed=23),
     }
     for name, cfg in sets.items():
         rng = np.random.default_rng(cfg.pop("seed"))
-        a, alb, h = _leaf_blobs(rng, size, **cfg)
+        a, alb, nrm = _leaf_blobs(rng, size, **cfg)
         # 잎 카드는 뒷면에서 볼 때 NdotV~0 이라 거칠기가 낮으면 그레이징 프레넬로 하늘(청회색)을 반사한다 -> 0.88
         rough = np.where(a > 0, 0.88, 1.0).astype(np.float32)
-        files += save_set(out, name, alb, height_to_normal(h, 0.6, wrap=False), rough, alpha=a)
+        files += save_set(out, name, alb, nrm, rough, alpha=a)
     files += tex_palm(out, size)
     files += tex_eulalia(out, size)
     files += tex_grass(out, size)

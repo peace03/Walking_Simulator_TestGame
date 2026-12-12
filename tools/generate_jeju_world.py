@@ -48,6 +48,21 @@ HERO_TEX = (4096, 2048)
 # 패치 알베도 알파(MASK)가 경계 HERO_FEATHER_M 띠에서 노이즈로 0 -> 1 이 되어 밑의 Terrain 과 섞인다.
 # HERO_LIFT 는 띠에서 두 면이 겹칠 때 패치가 위에 오게 한다(out/hero_boundary/REPORT.md §4).
 HERO_FEATHER_M = 6.0
+# 백록담 화구호. 수면 LAKE_LEVEL(jeju_terrain), 실제 물가는 r ≈ 17.5m(수심 최대 약 2.4m).
+# 수면·반경을 바꾸면 이 표 하나만 고친다: 메시 원반(build_ocean), 호수 바닥 색(bake_region), 식생 제외(scatter·fol_rules),
+# 호수 WaterSurface(build_scene)가 모두 여기서 읽는다.
+LAKE_DISK_R = 27.0                 # 수면 원반 반경(화구벽 속으로 묻힌다)
+LAKE_BED_R = 30.0                  # 호수 바닥 색을 칠하는 반경(수면 아래만)
+LAKE_CLEAR_SCATTER = (34.0, 0.4)   # 소품·옛 식생 scatter 제외: (반경 m, 수면 위 여유 m)
+LAKE_CLEAR_FOLIAGE = (36.0, 0.6)   # FoliageField 잔디·억새 마스크(fol_rules) 제외
+# 엔진이 WaterSurface 여러 개를 그리면 True: 호수 WaterSurface 를 보이게 하고 메시 호수(baengnokdam_lake)를 뺀다.
+# 지금 엔진(update_water_render)은 첫 visible WaterSurface 하나만, 그것도 무한 평면으로 그리므로 False.
+LAKE_WATER_SURFACE = False
+
+
+def in_lake(x, z, h, clear):
+    """(x, z) 가 백록담 제외 구역인지. clear = (반경 m, 수면 위 여유 m). 스칼라·배열 모두."""
+    return (np.hypot(x - HALLA[0], z - HALLA[1]) < clear[0]) & (h < LAKE_LEVEL + clear[1])
 HERO_LIFT = 0.02
 
 # 황금빛 오후 태양: 방위 205°(남남서), 고도 24°
@@ -290,7 +305,7 @@ def bake_region(name, x0, x1, z0, z1, NX, NZ, hero=False):
         weed = T.ss(0.55, 0.75, wfbm(X, Z, 25.0, 4, 9)) * T.ss(2.0, 4.0, depth)
         bed = T.lerp(bed, bed * 0.72, weed)
         # 백록담 호수 바닥
-        lake = (r0d < 30) & (h < LAKE_LEVEL)
+        lake = (r0d < LAKE_BED_R) & (h < LAKE_LEVEL)
         bed = np.where(lake[..., None], T.lerp(C(0.14, 0.32, 0.26), C(0.05, 0.16, 0.14),
                                                T.ss(0, 2.5, LAKE_LEVEL - h))[...], bed)
         sea_m = np.where(lake, T.ss(LAKE_LEVEL - 0.1, LAKE_LEVEL - 0.6, h), sea_m)
@@ -539,7 +554,7 @@ def build_ocean():
                       roughness=0.04, metallic=0.0, alpha="BLEND", transmission=0.90, ior=1.333,
                       attenuation=5.5, attenuation_color=(0.14, 0.74, 0.52))
     seg = 96  # 백록담 원반: 다각형 모서리가 보이지 않게
-    R = 27.0
+    R = LAKE_DISK_R
     pts = [[0, LAKE_LEVEL, 0]] + [[R * math.cos(2 * math.pi * k / seg), LAKE_LEVEL, R * math.sin(2 * math.pi * k / seg)]
                                   for k in range(seg)]
     luv = [[p_[0] / 9.0, p_[2] / 9.0] for p_ in pts]
@@ -624,7 +639,7 @@ def scatter(L: Layout, kind, n, region_fn, min_h, max_h=999.0, max_slope=0.7, tr
         if not L.free(x, z, 1.5):
             continue
         # 백록담 호수(수면 아래·호수 반경 내)는 식생 배치에서 제외
-        if math.hypot(x - HALLA[0], z - HALLA[1]) < 34.0 and h < LAKE_LEVEL + 0.4:
+        if in_lake(x, z, h, LAKE_CLEAR_SCATTER):
             continue
         L.add(kind, x, z, yaw=rng.uniform(0, 360) if rotate else 0.0, scale=rng.uniform(*scale), sink=sink,
               foot=foot, block=block)
@@ -1027,7 +1042,7 @@ def fol_rules(cx, cz, L: Layout, ents):
     sand = (beach_weight(cx, cz) * 1.6 - 0.25 > 0.2) & (h < 3.6)  # 지형 텍스처의 모래밭(bake_region 과 같은 경계)
     td = trail_dist(cx, cz)
     ok = (h > 2.2) & ~sand & (td > 1.6)
-    ok &= ~((np.hypot(cx - HALLA[0], cz - HALLA[1]) < 36.0) & (h < LAKE_LEVEL + 0.6))
+    ok &= ~in_lake(cx, cz, h, LAKE_CLEAR_FOLIAGE)
     holes = [(x, z, r + 0.5) for x, z, r in L.blocked]
     holes += [(t[0], t[2], FOL_CLEAR[k]) for k, insts in L.inst.items() if k in FOL_CLEAR for t, _, _ in insts]
     for e in ents:  # 미니게임·연출 소품(땅 위에 있는 것만)
@@ -1077,18 +1092,23 @@ def fol_mask(L: Layout, ents):
 
 SHORE_FOAM_MASK = TERRAIN_DIR / "shore_foam_mask.png"
 SHORE_FOAM_PX_M = 2.0     # 마스크 해상도(m/px). 포말 띠(수심 0~1.2m)는 해저 경사 1:6 에서 폭 약 7m
-SHORE_FOAM_HERO_RAMP_M = 30.0                 # 히어로 패치 밖으로 0 -> 1 이 되는 거리(직선 경계가 보이지 않게)
+# 협재 히어로 패치: 안쪽은 구운 포말(bake_region)이 있어 동적 포말을 SHORE_FOAM_HERO_IN 으로 낮추고, 패치 알파가 섞이는
+# 경계 띠(안쪽 HERO_FEATHER_M)에서 시작해 바깥 SHORE_FOAM_HERO_RAMP_M 까지 1 로 올린다. 옛 규칙(안 0, 밖 30m 에 걸쳐
+# 0 -> 1)은 경계 밖 약 15m 가 구운 포말도 동적 포말도 없는 맨물이었다.
+SHORE_FOAM_HERO_IN = 0.55
+SHORE_FOAM_HERO_RAMP_M = 12.0
 SHORE_FOAM_COLUMNS_R = (14.0, 26.0)           # 주상절리 기둥 중심에서 0 -> 1 (기둥 밑동 흰 테 방지)
-# 해저 경사 0 -> 1. 협재 만 같은 완경사(포말 띠 경사 중앙값 0.05)는 띠가 수십 m 로 넓어져 물결 무늬가 되고,
-# 열린 해안(중앙값 0.13)은 그대로 둔다
+# 해저 경사 SHORE_FOAM_GENTLE -> 1. 협재 만 같은 완경사(포말 띠 경사 중앙값 0.05~0.07)는 띠가 수십 m 로 넓어져
+# 강하면 물결 무늬가 되므로 낮추되, 0 으로 끄면 만 둘레 물가가 통째로 맨물이 된다. 열린 해안(중앙값 0.13)은 그대로
 SHORE_FOAM_SLOPE = (0.06, 0.10)
+SHORE_FOAM_GENTLE = 0.45
 
 
 def shore_foam_mask(L: Layout):
     """WaterSurface.shore_foam_mask (R = 해안 포말 강도 배수, UV = Terrain.splatmaps / placement_masks 와 같음).
     엔진 포말은 수심만 보므로 물을 뚫는 메시 둘레에도 흰 테가 생긴다. 그래서 해안선(해저가 -3m 보다 얕은 곳)만 1로 두고,
-    - 협재 히어로 패치(포말이 텍스처에 구워져 있음, 진주 해변 직선 경계) 안은 0, 밖으로 SHORE_FOAM_HERO_RAMP_M 에 걸쳐 1,
-    - 주상절리 기둥 둘레와 완경사 해저(SHORE_FOAM_SLOPE)는 0 으로 칠한다."""
+    - 협재 히어로 패치(포말이 텍스처에 구워져 있음) 안은 SHORE_FOAM_HERO_IN, 경계 띠부터 밖 SHORE_FOAM_HERO_RAMP_M 까지 1,
+    - 완경사 해저(SHORE_FOAM_SLOPE)는 SHORE_FOAM_GENTLE 로 낮추고, 주상절리 기둥 둘레는 0 으로 칠한다."""
     from PIL import Image
     nw, nh = int(round((TX1 - TX0) / SHORE_FOAM_PX_M)), int(round((TZ1 - TZ0) / SHORE_FOAM_PX_M))
     # 엔진은 텍셀 중심 정렬 선형 필터: 텍셀 i 의 중심 u = (i + 0.5) / nw
@@ -1096,10 +1116,11 @@ def shore_foam_mask(L: Layout):
     h = jeju_height(cx, cz)
     m = T.ss(-6.0, -3.0, h)  # 깊은 바다의 배·부표 둘레는 0
     gz, gx = np.gradient(h, SHORE_FOAM_PX_M)
-    m = m * T.ss(*SHORE_FOAM_SLOPE, np.hypot(gx, gz))
+    m = m * T.lerp(SHORE_FOAM_GENTLE, 1.0, T.ss(*SHORE_FOAM_SLOPE, np.hypot(gx, gz)))
     x0, x1, z0, z1 = HERO_BOUNDS
-    d = np.hypot(np.maximum(np.maximum(x0 - cx, cx - x1), 0), np.maximum(np.maximum(z0 - cz, cz - z1), 0))
-    m = m * T.ss(0.0, SHORE_FOAM_HERO_RAMP_M, d)
+    ex, ez = np.maximum(x0 - cx, cx - x1), np.maximum(z0 - cz, cz - z1)  # 부호 거리: 밖 +, 안 -
+    d = np.where((ex > 0) | (ez > 0), np.hypot(np.maximum(ex, 0), np.maximum(ez, 0)), np.maximum(ex, ez))
+    m = m * T.lerp(SHORE_FOAM_HERO_IN, 1.0, T.ss(-HERO_FEATHER_M, SHORE_FOAM_HERO_RAMP_M, d))
     for t, _, _ in L.inst.get("columns", []):
         m = m * T.ss(*SHORE_FOAM_COLUMNS_R, np.hypot(cx - t[0], cz - t[2]))
     v = np.round(np.clip(m, 0, 1) * 255).astype(np.uint8)
@@ -1394,7 +1415,7 @@ def build_scene(L: Layout):
                               "auto_exposure_enabled": True}}})
     ents.append({"id": "jeju_terrain", "name": "JejuTerrain", "tags": ["static", "ground"], "components": {
         "Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_terrain.gltf")}})
-    # ECR-G05: 엔진 WaterSurface 바다(수심 흡수색·해안 포말·파도). 백록담 호수(해발 128.5m)는 메시로 둔다.
+    # ECR-G05: 엔진 WaterSurface 바다(수심 흡수색·해안 포말·파도). 백록담 호수는 아래 baengnokdam_water / _lake.
     foam_area = shore_foam_mask(L)
     print(f"      해안 포말 마스크 ≥0.5 면적: {foam_area:.0f} m²")
     ents.append({"id": "jeju_ocean", "name": "EmeraldOcean", "tags": ["static", "water"], "components": {
@@ -1402,14 +1423,32 @@ def build_scene(L: Layout):
         # 클립맵 기본 6단은 투어·빠른 이동 고도(100m+)에서 수평선 앞에서 끊겨 9단으로 넓힌다
         "WaterSurface": {"sea_level_y": SEA_LEVEL, "wave_mode": "gerstner", "clipmap_levels": 9,
                          # 지형 전환으로 사라진 해안 포말을 엔진 포말로 되살린다. 마스크(shore_foam_mask)가 협재 히어로
-                         # 패치(포말이 구워져 있어 겹치면 진주 해변에 직선 경계)와 주상절리 기둥 둘레를 0 으로 끈다
+                         # 패치 안(포말이 구워져 있음)과 완경사 만은 낮추고, 주상절리 기둥 둘레는 0 으로 끈다
                          "shore_foam_intensity": 1.0,
                          "shore_foam_mask": "../assets/terrain/shore_foam_mask.png",
                          # ECR-G06: SSR 반사(가장 쌈), 얕은 물 코스틱, 해안 젖음 띠
                          "reflection_mode": "ssr", "caustics_intensity": 1.0,
                          "wet_darken": 0.5, "wet_roughness_drop": 0.7}}})
-    ents.append({"id": "baengnokdam_lake", "name": "BaengnokdamLake", "tags": ["static", "water"], "components": {
-        "Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_ocean.gltf", cast=False)}})
+    # 백록담 화구호 WaterSurface: 잔잔한 물결·짙은 녹색 흡수·얕은 물가 포말. 바다 뒤에 둬야 엔진이 바다를 '첫' 물로 고른다.
+    # 지금 엔진은 하나만(무한 평면) 그려서 LAKE_WATER_SURFACE 가 켜질 때까지 숨기고 메시 호수가 대신 그린다
+    ents.append({"id": "baengnokdam_water", "name": "BaengnokdamWater", "tags": ["static", "water"], "components": {
+        "Transform": tf((HALLA[0], 0, HALLA[1])),
+        "WaterSurface": {"visible": LAKE_WATER_SURFACE, "sea_level_y": LAKE_LEVEL, "wave_mode": "gerstner",
+                         "wave_height_m": 0.05, "wave_length_m": 3.0, "wind_speed_mps": 3.0, "choppiness": 0.3,
+                         # 화구호 녹색: 적·청을 빨리 먹고 녹색을 남긴다(메시 재질 attenuation_color 0.14/0.74/0.52 와 비슷)
+                         "absorption_rgb": [0.9, 0.12, 0.35], "scatter_color": [0.02, 0.22, 0.14],
+                         "max_depth_m": 6.0, "shore_foam_depth_m": 0.3, "shore_foam_intensity": 0.5,
+                         "crest_foam_intensity": 0.0,
+                         # 반경 약 18m 호수: 클립맵은 4단·25cm 셀이면 화구벽까지 덮는다
+                         "clipmap_levels": 4, "clipmap_cell_m": 0.25,
+                         "reflection_mode": "ssr", "caustics_intensity": 0.6, "caustics_max_depth_m": 3.0,
+                         "wet_band_m": 0.15, "wet_runup_m": 0.1, "wet_darken": 0.4, "wet_roughness_drop": 0.6}}})
+    if not LAKE_WATER_SURFACE:
+        # 메시 호수: glTF 투과 재질 + 물 재질 파일(노멀 스크롤·물가 포말, 엔진 투명 패스의 water_* 스칼라)
+        ents.append({"id": "baengnokdam_lake", "name": "BaengnokdamLake", "tags": ["static", "water"], "components": {
+            "Transform": tf((0, 0, 0)),
+            "MeshRenderer": {**mesh_r("jeju_ocean.gltf", cast=False),
+                             "material": "../materials/baengnokdam_lake.yun.mat.json"}}})
     ents.append({"id": "jeju_environment", "name": "JejuEnvironment", "tags": ["static", "instanced"],
                  "components": {"Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_environment.gltf")}})
 

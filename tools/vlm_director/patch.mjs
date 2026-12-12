@@ -24,14 +24,18 @@ export const ALLOWED = {
     "WaterSurface.wave_height_m": [0.05, 1.5],
 };
 
+/** 컴포넌트의 편집 대상 엔티티: 보이는 것(visible 이 false 가 아닌 것) 중 첫째. 엔진도 보이는 첫 WaterSurface 만
+ * 그리므로, 숨겨 둔 백록담 WaterSurface 가 엔티티 순서에 따라 대상이 되는 일이 없다. */
+const editTarget = (sceneDoc, name) => sceneDoc.entities.findIndex((e) => e.components[name] && e.components[name].visible !== false);
+
 /** 현재 씬에서 편집 대상 컴포넌트 값만 뽑는다 (진단기 입력). */
 export function environmentState(sceneDoc) {
     const state = {};
     const components = new Set(Object.keys(ALLOWED).map((k) => k.split(".")[0]));
     // 엔진은 재구성 때 엔티티 순서를 바꾸므로 키 순서는 컴포넌트 목록 기준으로 고정한다.
     for (const name of components) {
-        const entity = sceneDoc.entities.find((e) => e.components[name]);
-        if (entity) state[name] = structuredClone(entity.components[name]);
+        const index = editTarget(sceneDoc, name);
+        if (index >= 0) state[name] = structuredClone(sceneDoc.entities[index].components[name]);
     }
     return state;
 }
@@ -61,7 +65,7 @@ export function sanitizeChanges(changes, state) {
 /** entities 인덱스는 월드 재구성마다 바뀔 수 있으므로 적용 직전의 씬 문서로 계산한다. */
 export function toJsonPatch(changes, sceneDoc) {
     return changes.map(({ component, field, value }) => {
-        const index = sceneDoc.entities.findIndex((e) => e.components[component]);
+        const index = editTarget(sceneDoc, component);
         if (index < 0) throw new Error(`씬에 ${component} 컴포넌트가 없습니다.`);
         return { op: "replace", path: `/entities/${index}/components/${component}/${field}`, value };
     });

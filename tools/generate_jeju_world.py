@@ -49,15 +49,14 @@ HERO_TEX = (4096, 2048)
 # HERO_LIFT 는 띠에서 두 면이 겹칠 때 패치가 위에 오게 한다(out/hero_boundary/REPORT.md §4).
 HERO_FEATHER_M = 6.0
 # 백록담 화구호. 수면 LAKE_LEVEL(jeju_terrain), 실제 물가는 r ≈ 17.5m(수심 최대 약 2.4m).
-# 수면·반경을 바꾸면 이 표 하나만 고친다: 메시 원반(build_ocean), 호수 바닥 색(bake_region), 식생 제외(scatter·fol_rules),
-# 호수 WaterSurface(build_scene)가 모두 여기서 읽는다.
-LAKE_DISK_R = 27.0                 # 수면 원반 반경(화구벽 속으로 묻힌다)
+# 수면·반경을 바꾸면 이 표 하나만 고친다: 호수 WaterSurface(build_scene), 호수 바닥 색(bake_region), 식생 제외(scatter·fol_rules)
+# 가 모두 여기서 읽는다. 걷기 높이는 scripts/jeju_terrain.ts 의 LAKE_LEVEL·'r < 40m 이면 호수' 규칙이므로 반경은 40m 미만.
+# 물가는 방향마다 r 16~18m 이고 r 18.5m 부터는 사방 지형이 수면 위라, 원판 가장자리 페이드(18.5~20m)는 화구벽 속에 묻힌다.
+LAKE_RADIUS = 20.0                 # WaterSurface radius_m(호수 중심 HALLA)
+LAKE_EDGE_SOFT = 1.5               # WaterSurface edge_softness_m
 LAKE_BED_R = 30.0                  # 호수 바닥 색을 칠하는 반경(수면 아래만)
 LAKE_CLEAR_SCATTER = (34.0, 0.4)   # 소품·옛 식생 scatter 제외: (반경 m, 수면 위 여유 m)
 LAKE_CLEAR_FOLIAGE = (36.0, 0.6)   # FoliageField 잔디·억새 마스크(fol_rules) 제외
-# 엔진이 WaterSurface 여러 개를 그리면 True: 호수 WaterSurface 를 보이게 하고 메시 호수(baengnokdam_lake)를 뺀다.
-# 지금 엔진(update_water_render)은 첫 visible WaterSurface 하나만, 그것도 무한 평면으로 그리므로 False.
-LAKE_WATER_SURFACE = False
 
 
 def in_lake(x, z, h, clear):
@@ -546,25 +545,6 @@ def build_terrain():
     mi = g.mesh("seabed_skirt", [(seabed_skirt(), mat)])
     g.node(mi, name="seabed_skirt")
     return g.save(MESHES / "jeju_terrain.gltf")
-
-
-def build_ocean():
-    g = GltfBuilder("jeju_ocean")
-    lake = g.material("baengnokdam_lake", normal=TEXURI + "ocean_normal.png", color=(0.14, 0.74, 0.52, 1.0),
-                      roughness=0.04, metallic=0.0, alpha="BLEND", transmission=0.90, ior=1.333,
-                      attenuation=5.5, attenuation_color=(0.14, 0.74, 0.52))
-    seg = 96  # 백록담 원반: 다각형 모서리가 보이지 않게
-    R = LAKE_DISK_R
-    pts = [[0, LAKE_LEVEL, 0]] + [[R * math.cos(2 * math.pi * k / seg), LAKE_LEVEL, R * math.sin(2 * math.pi * k / seg)]
-                                  for k in range(seg)]
-    luv = [[p_[0] / 9.0, p_[2] / 9.0] for p_ in pts]
-    lidx = []
-    for k in range(seg):
-        lidx += [0, 1 + (k + 1) % seg, 1 + k]
-    lake_mesh = Mesh().add(pts, [[0, 1.0, 0]] * len(pts), luv, lidx)
-    # ECR-G05: 바다는 WaterSurface 컴포넌트가 그린다(수심 색·포말). 이 glTF 에는 백록담 호수만 남긴다.
-    g.node(g.mesh("baengnokdam", [(lake_mesh, lake)]), name="baengnokdam_lake")
-    return g.save(MESHES / "jeju_ocean.gltf")
 
 
 # ======================================================================================
@@ -1415,7 +1395,7 @@ def build_scene(L: Layout):
                               "auto_exposure_enabled": True}}})
     ents.append({"id": "jeju_terrain", "name": "JejuTerrain", "tags": ["static", "ground"], "components": {
         "Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_terrain.gltf")}})
-    # ECR-G05: 엔진 WaterSurface 바다(수심 흡수색·해안 포말·파도). 백록담 호수는 아래 baengnokdam_water / _lake.
+    # ECR-G05: 엔진 WaterSurface 바다(수심 흡수색·해안 포말·파도). 백록담 호수는 아래 baengnokdam_water.
     foam_area = shore_foam_mask(L)
     print(f"      해안 포말 마스크 ≥0.5 면적: {foam_area:.0f} m²")
     ents.append({"id": "jeju_ocean", "name": "EmeraldOcean", "tags": ["static", "water"], "components": {
@@ -1429,26 +1409,25 @@ def build_scene(L: Layout):
                          # ECR-G06: SSR 반사(가장 쌈), 얕은 물 코스틱, 해안 젖음 띠
                          "reflection_mode": "ssr", "caustics_intensity": 1.0,
                          "wet_darken": 0.5, "wet_roughness_drop": 0.7}}})
-    # 백록담 화구호 WaterSurface: 잔잔한 물결·짙은 녹색 흡수·얕은 물가 포말. 바다 뒤에 둬야 엔진이 바다를 '첫' 물로 고른다.
-    # 지금 엔진은 하나만(무한 평면) 그려서 LAKE_WATER_SURFACE 가 켜질 때까지 숨기고 메시 호수가 대신 그린다
+    # 백록담 화구호 WaterSurface: 호수 중심 원판(radius_m), 잔잔한 물결·짙은 녹색 흡수. 무한 바다를 먼저 그리고
+    # 범위 수면을 그리므로 순서는 상관없지만, 젖은 해안선·shore_foam_mask 는 첫 수면(바다)만 쓴다.
     ents.append({"id": "baengnokdam_water", "name": "BaengnokdamWater", "tags": ["static", "water"], "components": {
-        "Transform": tf((HALLA[0], 0, HALLA[1])),
-        "WaterSurface": {"visible": LAKE_WATER_SURFACE, "sea_level_y": LAKE_LEVEL, "wave_mode": "gerstner",
-                         "wave_height_m": 0.05, "wave_length_m": 3.0, "wind_speed_mps": 3.0, "choppiness": 0.3,
-                         # 화구호 녹색: 적·청을 빨리 먹고 녹색을 남긴다(메시 재질 attenuation_color 0.14/0.74/0.52 와 비슷)
+        "Transform": tf((HALLA[0], LAKE_LEVEL, HALLA[1])),
+        "WaterSurface": {"sea_level_y": LAKE_LEVEL, "radius_m": LAKE_RADIUS, "edge_softness_m": LAKE_EDGE_SOFT,
+                         "wave_mode": "gerstner", "wave_height_m": 0.02, "wave_length_m": 2.5, "wind_dir_deg": 35.0,
+                         "choppiness": 0.3,
+                         # 화구호 녹색: 적·청을 빨리 먹고 녹색을 남긴다. 수심 최대 약 2.4m 라 경로 상한도 짧게
                          "absorption_rgb": [0.9, 0.12, 0.35], "scatter_color": [0.02, 0.22, 0.14],
-                         "max_depth_m": 6.0, "shore_foam_depth_m": 0.3, "shore_foam_intensity": 0.5,
-                         "crest_foam_intensity": 0.0,
-                         # 반경 약 18m 호수: 클립맵은 4단·25cm 셀이면 화구벽까지 덮는다
+                         "max_depth_m": 4.0,
+                         # 물가 포말: 위에서 보면 도달선이 가는 흰 테두리로 보여서(메시 호수·0.15 모두) 거의 끈다.
+                         # edge_fade_m 은 물이 지형에 닿는 선 자체를 알파로 풀어 흰 선 대신 젖은 경계로 보이게 한다
+                         "shore_foam_depth_m": 0.6, "shore_foam_intensity": 0.05, "crest_foam_intensity": 0.0,
+                         "edge_fade_m": 0.4,
+                         # 반경 20m 호수: 클립맵 4단·25cm 셀이면 화구벽까지 덮는다(밖 패치는 그리지 않음)
                          "clipmap_levels": 4, "clipmap_cell_m": 0.25,
-                         "reflection_mode": "ssr", "caustics_intensity": 0.6, "caustics_max_depth_m": 3.0,
-                         "wet_band_m": 0.15, "wet_runup_m": 0.1, "wet_darken": 0.4, "wet_roughness_drop": 0.6}}})
-    if not LAKE_WATER_SURFACE:
-        # 메시 호수: glTF 투과 재질 + 물 재질 파일(노멀 스크롤·물가 포말, 엔진 투명 패스의 water_* 스칼라)
-        ents.append({"id": "baengnokdam_lake", "name": "BaengnokdamLake", "tags": ["static", "water"], "components": {
-            "Transform": tf((0, 0, 0)),
-            "MeshRenderer": {**mesh_r("jeju_ocean.gltf", cast=False),
-                             "material": "../materials/baengnokdam_lake.yun.mat.json"}}})
+                         # 반사: ssr 은 눈높이에서 레이 적중·미스 경계가 세로 띠로 갈라지고, ibl 은 화구 안에 하늘을 비춘다.
+                         # planar 는 화구벽을 거울상으로 비춘다(파고 0.04m 이면 빈 픽셀이 흰 점으로 남아 0.02m 로 낮춤)
+                         "reflection_mode": "planar", "caustics_intensity": 0.5, "caustics_max_depth_m": 2.5}}})
     ents.append({"id": "jeju_environment", "name": "JejuEnvironment", "tags": ["static", "instanced"],
                  "components": {"Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_environment.gltf")}})
 
@@ -1633,7 +1612,6 @@ def main():
         files += T.tex_pearl(TEX)
         files += T.tex_olle_ribbon(TEX)
         files += T.tex_foliage(TEX)
-        files += T.tex_ocean_normal(TEX)
         files += T.tex_misc(TEX)
         print(f"[2/6] 재질 텍스처 {len(files)}장 ({time.time() - t0:.1f}s)")
         files += bake_terrain_textures()
@@ -1643,11 +1621,11 @@ def main():
     L = build_layout()
     placed, missed = place_foliage(L)
     print(f"      FoliageField 나무 자리: {placed} (후보 없음: {missed})")
-    infos = [build_terrain(), build_ocean(), *build_environment(L)] + build_interactives()
+    infos = [build_terrain(), *build_environment(L)] + build_interactives()
     for i in infos:
         print(f"[5/6] {i['file']:28s} nodes={i['nodes']:5d} meshes={i['meshes']:3d} tris={i['triangles']:7d} "
               f"bin={i['bytes'] / 1e6:6.2f}MB")
-    print("      인스턴스:", infos[2]["instances"])
+    print("      인스턴스:", infos[1]["instances"])
     n = build_scene(L)
     print(f"[6/6] scenes/main.yun.scene.json 엔티티 {n}개 ({time.time() - t0:.1f}s)")
     (ROOT / "out").mkdir(exist_ok=True)

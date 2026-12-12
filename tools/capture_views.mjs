@@ -4,6 +4,7 @@
 //   node tools/capture_views.mjs --out out/views/after --compare out/views/before
 //   node tools/capture_views.mjs --out out/views/after --perf 300   (시점마다 300프레임 프로파일, 검증 레이어 끈 별도 인스턴스)
 //   node tools/capture_views.mjs --scene scenes/asset_factory.yun.scene.json --views asset --perf 300 --perf-variants scene
+//   node tools/capture_views.mjs --out out/views/lake --only spawn,baengnokdam_shore --perf 300 --perf-variants scene,no_lake
 //     (돌하르방·초가 눈높이·근접·6방위 시점, 식생 그림자 비교 씬 없이)
 // 결과: <out>/<시점>/lit.png, <out>/summary.json (재질 경고·Vulkan 에러·검증 레이어 로드 여부, --compare 시 픽셀 차이,
 // --perf 시 프레임 시간·패스별 GPU·식생 카운터, 그리고 식생 그림자를 끈 같은 씬과의 차이 = 식생 그림자 비용).
@@ -51,6 +52,7 @@ export const WATER_VIEWS = [
     { name: "hyeopjae_bay", pose: lookAt([-560, 16.0, 200], [-585, 0.0, 150]) },     // 경계 위 내려다보기
     { name: "baengnokdam_rim", pose: lookAt([28, 149.5, 6], [-4, 128.5, -2]) },     // 화구 테두리에서 호수
     { name: "baengnokdam_shore", pose: lookAt([17.5, 130.6, 3], [-10, 128.4, -4]) }, // 호숫가 눈높이
+    { name: "baengnokdam_top", pose: lookAt([0, 185, 22], [0, 128.5, 0]) },          // 위에서 호수 전체(물가 포말 테두리)
 ];
 
 /** 식생 대표 시점 (eye, target 월드 좌표; 지면 높이는 generate_jeju_world.H 로 구함). */
@@ -214,7 +216,9 @@ async function main() {
             diffImages(decodePng(fs.readFileSync(file)), decodePng(fs.readFileSync(path.join(summary.compare_to, name, "lit.png"))))]));
     }
     if (args.perf) {
-        const all = { scene: (d) => d, no_foliage_shadow: withoutFoliageShadows };
+        // no_lake: 백록담 WaterSurface 를 숨긴 같은 씬(같은 부하에서 호수 수면 비용 짝 비교)
+        const noLake = (d) => (d.entities.forEach((e) => e.id === "baengnokdam_water" && (e.components.WaterSurface.visible = false)), d);
+        const all = { scene: (d) => d, no_foliage_shadow: withoutFoliageShadows, no_lake: noLake };
         const mutations = Object.fromEntries(args["perf-variants"].split(",").map((k) => [k, all[k]]));
         summary.perf = await measure({ exe, engineRoot, sdk, scene, views, frames: Number(args.perf), rounds: Number(args.rounds), onLog, mutations });
         summary.vulkan_errors = engine.error_lines.length;

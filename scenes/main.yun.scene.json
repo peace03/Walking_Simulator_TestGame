@@ -221,7 +221,7 @@
         "Transform": {
           "position": [
             0.0,
-            0.0,
+            128.5,
             0.0
           ],
           "rotation_euler_deg": [
@@ -236,12 +236,13 @@
           ]
         },
         "WaterSurface": {
-          "visible": false,
           "sea_level_y": 128.5,
+          "radius_m": 20.0,
+          "edge_softness_m": 1.5,
           "wave_mode": "gerstner",
-          "wave_height_m": 0.05,
-          "wave_length_m": 3.0,
-          "wind_speed_mps": 3.0,
+          "wave_height_m": 0.02,
+          "wave_length_m": 2.5,
+          "wind_dir_deg": 35.0,
           "choppiness": 0.3,
           "absorption_rgb": [
             0.9,
@@ -253,52 +254,16 @@
             0.22,
             0.14
           ],
-          "max_depth_m": 6.0,
-          "shore_foam_depth_m": 0.3,
-          "shore_foam_intensity": 0.5,
+          "max_depth_m": 4.0,
+          "shore_foam_depth_m": 0.6,
+          "shore_foam_intensity": 0.05,
           "crest_foam_intensity": 0.0,
+          "edge_fade_m": 0.4,
           "clipmap_levels": 4,
           "clipmap_cell_m": 0.25,
-          "reflection_mode": "ssr",
-          "caustics_intensity": 0.6,
-          "caustics_max_depth_m": 3.0,
-          "wet_band_m": 0.15,
-          "wet_runup_m": 0.1,
-          "wet_darken": 0.4,
-          "wet_roughness_drop": 0.6
-        }
-      }
-    },
-    {
-      "id": "baengnokdam_lake",
-      "name": "BaengnokdamLake",
-      "tags": [
-        "static",
-        "water"
-      ],
-      "components": {
-        "Transform": {
-          "position": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "rotation_euler_deg": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "scale": [
-            1.0,
-            1.0,
-            1.0
-          ]
-        },
-        "MeshRenderer": {
-          "mesh": "../assets/meshes/jeju_ocean.gltf",
-          "material": "../materials/baengnokdam_lake.yun.mat.json",
-          "cast_shadows": false,
-          "visible": true
+          "reflection_mode": "planar",
+          "caustics_intensity": 0.5,
+          "caustics_max_depth_m": 2.5
         }
       }
     },

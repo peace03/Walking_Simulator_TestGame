@@ -8,7 +8,7 @@
     "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "@yunreal/sdk": ["C:/Project/YunReal/sdk/ts/yunreal.d.ts"]
+      "@yunreal/sdk": ["./.yunreal-engine/sdk/ts/yunreal.d.ts"]
     }
   },
   "include": ["scripts/**/*.ts"]

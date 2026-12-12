@@ -1,16 +1,48 @@
 # Walking_Simulator_TestGame — YunReal 외부 게임 프로젝트
 
-이 폴더는 YunReal 엔진(`C:/Project/YunReal`)과 분리된 게임 프로젝트입니다.
+이 폴더는 YunReal 엔진과 분리된 게임 프로젝트입니다 (엔진 위치는 아래 "엔진 경로").
 엔진 소스는 수정하지 말고 이 폴더의 씬·머티리얼·스크립트만 편집하십시오.
 
 ## 구성
 
 - `yunreal.project.json` — 프로젝트 매니페스트 (엔진 경로, 기본 씬, 해상도, RT-GI 기본값)
 - `scenes/main.yun.scene.json` — 기본 씬 (`schemas/yun.scene.schema.json` 준수)
-- `materials/*.yun.mat.json` — 머티리얼
+- `materials/*.yun.mat.json` — 엔진이 씬에서 직접 읽는 머티리얼 (지면·식생 덮어쓰기)
+- `materials/props/*.yun.mat.json` — 소품 재질 원본 (생성기가 glTF 에 굽는다, 아래 "소품 재질")
+- `materials/asset_factory/` — 실험 B·C 에셋 팩토리 생성물 (`tools/asset_factory/build.py` 가 만든다, 손으로 고치지 않음)
 - `scripts/*.ts` — TypeScript 게임플레이 (`@yunreal/sdk`): 워커 카메라, 미니게임 4종, 시간대, 디렉터
 - `tools/` — 월드·애셋 생성기(`generate_jeju_world.py`)와 로직 시뮬레이터(`sim_gameplay.mjs`)
 - `assets/` — 임포트한 애셋(prefab 등)
+
+## 엔진 경로
+
+엔진 루트는 `tools/engine_root.mjs`(Python 사본 `tools/engine_root.py`) 한 곳에서 정합니다. 우선순위:
+
+1. 환경 변수 `YUNREAL_ROOT` (옛 이름 `YUNREAL_ENGINE_ROOT` 도 인정)
+2. git 에 올리지 않는 `yunreal.local.json` — `{ "engine_root": "C:/project/game/YunReal" }`
+3. `yunreal.project.json` 의 `engine_root` (저장소 기본값. 플레이어와 `package.ps1` 도 이 필드를 읽으므로 지우지 마십시오)
+
+워크트리마다 다른 엔진 클론을 쓰려면 그 워크트리에 `yunreal.local.json` 을 두거나 셸에서 `YUNREAL_ROOT` 를 설정하십시오.
+배치 파일, `sim_gameplay.mjs`, `vlm_director`, `asset_factory`, `capture_views.mjs` 가 모두 이 규칙을 따릅니다.
+
+```powershell
+node tools/engine_root.mjs          # 지금 쓰는 엔진 루트 출력
+node tools/engine_root.mjs tsc      # .yunreal-engine 링크 갱신 + TypeScript 타입 체크
+node tools/engine_root.mjs --link   # 링크만 갱신 (tsconfig.json 이 .yunreal-engine/sdk/ts 로 SDK 타입을 찾음, IDE 용)
+```
+
+## 소품 재질
+
+소품(돌하르방·초가·등대·나무·인터랙티브 glTF 등) 재질 30종은 `materials/props/<이름>.yun.mat.json` 에 있습니다.
+엔진 스키마 형식이고 키 뜻도 엔진과 같습니다: `scalars.metallic/roughness`, `vectors.base_color`(RGBA),
+`vectors.emissive`(HDR 방사 = glTF 색 x 세기), `textures.albedo/normal/metallic_roughness`(이 파일 기준 상대 경로).
+어느 소품이 어느 파일을 쓰는지는 `tools/generate_jeju_world.py` 의 `STD_MATERIALS`·`INTERACTIVES` 표에 있습니다.
+
+1. 값을 고친다 (새 재질은 파일을 추가하고 위 표에 연결).
+2. `python tools/generate_jeju_world.py --fast` 로 glTF 를 다시 굽는다 (텍스처는 그대로, 약 1분).
+3. `python -m unittest discover -s tools -p "test_*.py"` — 커밋된 glTF 가 재질 파일과 다르면 실패합니다.
+4. 화면 확인: `node tools/capture_views.mjs --out out/views/after --compare out/views/before`
+   (대표 6시점 촬영, 재질 경고·Vulkan 에러 수와 픽셀 차이를 `summary.json` 에 남김).
 
 ## 실행 (엔진 루트에서)
 

@@ -20,6 +20,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jeju_props as P  # noqa: E402
+import prop_materials as PM  # noqa: E402
 import jeju_textures as T  # noqa: E402
 from jeju_gltf import GltfBuilder, Mesh, normalize, quat_from_euler_yxz  # noqa: E402
 from jeju_terrain import (BIYANG, HALLA, HYEOPJAE, LAKE_LEVEL, ORCHARD, SAEBYEOL, SEA_LEVEL, SEONGSAN,  # noqa: E402
@@ -553,33 +554,17 @@ def build_ocean():
 # ======================================================================================
 # 환경 머티리얼 (glTF 공용)
 # ======================================================================================
+# 소품 함수 parts 키 -> 재질 파일 materials/props/<이름>.yun.mat.json (이름 = glTF 재질 이름). 값은 파일에서 고친다
+STD_MATERIALS = {
+    "basalt": "basalt", "thatch": "thatch", "plaster": "plaster_white", "wood": "weathered_wood", "bark": "bark",
+    "leaf_tangerine": "leaf_tangerine", "leaf_camellia": "leaf_camellia", "leaf_forest": "leaf_forest",
+    "palm": "palm_frond", "eulalia": "eulalia", "grass": "grass", "ribbon": "olle_ribbon", "weave": "weave",
+    "window": "window_glow", "lamp": "lighthouse_lamp", "redcap": "red_metal", "ember": "ember_ash",
+}
+
+
 def std_materials(g: GltfBuilder):
-    def tset(name):
-        return dict(base=TEXURI + f"{name}_albedo.png", normal=TEXURI + f"{name}_normal.png",
-                    mr=TEXURI + f"{name}_mr.png")
-    M = {}
-    M["basalt"] = g.material("basalt", **tset("basalt"), roughness=1.0)
-    M["thatch"] = g.material("thatch", **tset("thatch"), roughness=1.0)
-    M["plaster"] = g.material("plaster_white", **tset("plaster"), roughness=1.0)
-    M["wood"] = g.material("weathered_wood", **tset("wood"), roughness=1.0)
-    M["bark"] = g.material("bark", **tset("bark"), roughness=1.0)
-    for leaf in ("leaf_tangerine", "leaf_camellia", "leaf_forest"):
-        M[leaf] = g.material(leaf, **tset(leaf), roughness=1.0, alpha="MASK", cutoff=0.5, double_sided=True)
-    M["palm"] = g.material("palm_frond", **tset("palm_frond"), roughness=1.0, alpha="MASK", cutoff=0.5,
-                           double_sided=True)
-    M["eulalia"] = g.material("eulalia", **tset("eulalia"), roughness=1.0, alpha="MASK", cutoff=0.45,
-                              double_sided=True)
-    M["grass"] = g.material("grass", **tset("grass"), roughness=1.0, alpha="MASK", cutoff=0.5, double_sided=True)
-    M["ribbon"] = g.material("olle_ribbon", **tset("olle_ribbon"), roughness=1.0, double_sided=True)
-    M["weave"] = g.material("weave", **tset("weave"), roughness=1.0)
-    M["window"] = g.material("window_glow", color=(0.25, 0.14, 0.06, 1), roughness=0.4, emissive=(1.0, 0.55, 0.20),
-                             emissive_strength=1.6)
-    M["lamp"] = g.material("lighthouse_lamp", color=(1, 0.95, 0.8, 1), roughness=0.1,
-                           emissive=(1.0, 0.92, 0.7), emissive_strength=30.0)
-    M["redcap"] = g.material("red_metal", color=(0.55, 0.06, 0.04, 1), metallic=0.6, roughness=0.4)
-    M["ember"] = g.material("ember_ash", color=(0.05, 0.03, 0.02, 1), roughness=0.9,
-                            emissive=(1.0, 0.25, 0.05), emissive_strength=0.6)
-    return M
+    return {k: g.material(name, **PM.load(name)) for k, name in STD_MATERIALS.items()}
 
 
 def add_prop(g, M, name, parts):
@@ -970,49 +955,33 @@ def build_collision(L: Layout, variants):
 
 
 def build_single(name, parts_fn, mats):
+    """mats: parts 키 -> 재질 파일 이름 (glTF 재질 이름은 parts 키)."""
     g = GltfBuilder(name)
     rng = np.random.default_rng(sum(map(ord, name)))
     parts = parts_fn(rng)
-    mm = {k: g.material(k, **mats[k]) for k in parts}
+    mm = {k: g.material(k, **PM.load(mats[k])) for k in parts}
     g.node(g.mesh(name, [(m, mm[k]) for k, m in parts.items()]), name=name)
     return g.save(MESHES / f"{name}.gltf")
 
 
+# 인터랙티브 glTF: 이름 -> (소품 함수, parts 키 -> materials/props 재질 파일)
+INTERACTIVES = {
+    "tangerine_fruit": (P.tangerine_fruit, {"peel": "tangerine_peel", "leaf": "leaf_camellia"}),
+    "basalt_stone": (P.basalt_stone, {"basalt": "basalt"}),
+    "haenyeo_pearl": (P.haenyeo_pearl, {"shell": "pearl_shell", "pearl": "haenyeo_pearl"}),
+    "haenyeo_conch": (P.haenyeo_conch, {"conch": "haenyeo_conch"}),
+    "beacon_flame": (P.beacon_flame, {"flame": "beacon_flame", "flame_core": "beacon_flame_core"}),
+    "harvest_basket": (P.harvest_basket, {"weave": "weave"}),
+    "tewak_buoy": (P.tewak_buoy, {"tewak": "tewak", "weave": "tewak_weave"}),
+    "lighthouse_beam": (P.lighthouse_beam, {"beam": "lighthouse_beam"}),
+    "seagull": (P.seagull, {"gull_white": "gull_white", "gull_gray": "gull_gray", "gull_beak": "gull_beak"}),
+    "tewoo_boat": (P.tewoo_boat, {"wood": "weathered_wood", "bark": "bark"}),
+    "viewfinder_frame": (P.viewfinder_frame, {"hud": "viewfinder_hud"}),
+}
+
+
 def build_interactives():
-    def tset(nm):
-        return dict(base=TEXURI + f"{nm}_albedo.png", normal=TEXURI + f"{nm}_normal.png", mr=TEXURI + f"{nm}_mr.png")
-    out = []
-    out.append(build_single("tangerine_fruit", P.tangerine_fruit, {
-        "peel": dict(**tset("tangerine"), roughness=1.0, emissive=(1.0, 0.45, 0.05), emissive_strength=0.08),
-        "leaf": dict(**tset("leaf_camellia"), roughness=1.0, alpha="MASK", cutoff=0.5, double_sided=True)}))
-    out.append(build_single("basalt_stone", P.basalt_stone, {"basalt": dict(**tset("basalt"), roughness=1.0)}))
-    out.append(build_single("haenyeo_pearl", P.haenyeo_pearl, {
-        "shell": dict(**tset("pearl"), roughness=1.0, double_sided=True),
-        "pearl": dict(color=(0.95, 0.93, 0.98, 1), roughness=0.12, emissive=(0.55, 1.0, 0.95),
-                      emissive_strength=2.5)}))
-    out.append(build_single("haenyeo_conch", P.haenyeo_conch, {
-        "conch": dict(**tset("pearl"), color=(1.0, 0.85, 0.55, 1), roughness=1.0, emissive=(1.0, 0.75, 0.3),
-                      emissive_strength=0.8)}))
-    out.append(build_single("beacon_flame", P.beacon_flame, {
-        "flame": dict(color=(1, 0.5, 0.1, 1), roughness=1.0, emissive=(1.0, 0.42, 0.08), emissive_strength=22.0),
-        "flame_core": dict(color=(1, 0.9, 0.6, 1), roughness=1.0, emissive=(1.0, 0.82, 0.45),
-                           emissive_strength=45.0)}))
-    out.append(build_single("harvest_basket", P.harvest_basket, {"weave": dict(**tset("weave"), roughness=1.0)}))
-    out.append(build_single("tewak_buoy", P.tewak_buoy, {
-        "tewak": dict(color=(1.0, 0.35, 0.04, 1), roughness=0.45),
-        "weave": dict(**tset("weave"), color=(0.6, 0.7, 0.6, 1), roughness=1.0)}))
-    out.append(build_single("lighthouse_beam", P.lighthouse_beam, {
-        "beam": dict(color=(1.0, 0.92, 0.7, 0.10), roughness=1.0, alpha="BLEND", emissive=(1.0, 0.9, 0.65),
-                     emissive_strength=1.6)}))
-    out.append(build_single("seagull", P.seagull, {
-        "gull_white": dict(color=(0.92, 0.92, 0.9, 1), roughness=0.8, double_sided=True),
-        "gull_gray": dict(color=(0.18, 0.19, 0.21, 1), roughness=0.8, double_sided=True),
-        "gull_beak": dict(color=(0.95, 0.7, 0.1, 1), roughness=0.5)}))
-    out.append(build_single("tewoo_boat", P.tewoo_boat, {
-        "wood": dict(**tset("wood"), roughness=1.0), "bark": dict(**tset("bark"), roughness=1.0)}))
-    out.append(build_single("viewfinder_frame", P.viewfinder_frame, {
-        "hud": dict(color=(1, 1, 1, 1), roughness=1.0, emissive=(1.0, 0.97, 0.9), emissive_strength=3.0)}))
-    return out
+    return [build_single(name, fn, mats) for name, (fn, mats) in INTERACTIVES.items()]
 
 
 # ======================================================================================
@@ -1146,10 +1115,8 @@ def build_land(L: Layout, ents):
     for name, fn, seed in (("grass_tuft", P.grass_tuft, 7), ("eulalia_clump", P.eulalia_clump, 8)):
         g = GltfBuilder(f"foliage_{name}")
         parts = fn(np.random.default_rng(seed))
-        k = next(iter(parts))  # 단일 재질 (grass / eulalia), std_materials 와 같은 값
-        mat = g.material(k, base=TEXURI + f"{k}_albedo.png", normal=TEXURI + f"{k}_normal.png",
-                         mr=TEXURI + f"{k}_mr.png", roughness=1.0, alpha="MASK",
-                         cutoff=0.5 if k == "grass" else 0.45, double_sided=True)
+        k = next(iter(parts))  # 단일 재질 (grass / eulalia), std_materials 와 같은 파일
+        mat = g.material(k, **PM.load(STD_MATERIALS[k]))
         g.node(g.mesh(name, [(parts[k], mat)]), name=name)
         g.save(MESHES / f"foliage_{name}.gltf")
     grass = {"mesh": "../assets/meshes/foliage_grass_tuft.gltf", "material": FOL_MAT.format("grass"), "density_per_m2": 0.45,

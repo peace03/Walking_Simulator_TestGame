@@ -1,0 +1,37 @@
+{
+  "version": "1.0",
+  "shader": "pbr_forward",
+  "alpha_mode": "opaque",
+  "double_sided": false,
+  "scalars": {
+    "metallic": 0.0,
+    "roughness": 1.0
+  },
+  "vectors": {
+    "base_color": [
+      1.0,
+      0.85,
+      0.55,
+      1.0
+    ],
+    "emissive": [
+      0.8,
+      0.6,
+      0.24
+    ]
+  },
+  "textures": {
+    "albedo": {
+      "path": "../../assets/textures/pearl_albedo.png",
+      "color_space": "srgb"
+    },
+    "normal": {
+      "path": "../../assets/textures/pearl_normal.png",
+      "color_space": "linear"
+    },
+    "metallic_roughness": {
+      "path": "../../assets/textures/pearl_mr.png",
+      "color_space": "linear"
+    }
+  }
+}

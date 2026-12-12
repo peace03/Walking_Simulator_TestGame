@@ -2,14 +2,15 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { resolveEngineRoot } from "../engine_root.mjs";
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, ""));
 const sha256 = (file) => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 
-/** CLI/환경 변수 우선, 없으면 yunreal.project.json 의 engine_root 에서 빌드 산출물을 찾는다(release 우선). */
+/** --engine-root 우선, 없으면 tools/engine_root.mjs 규칙(YUNREAL_ROOT > yunreal.local.json > yunreal.project.json)으로 빌드 산출물을 찾는다(release 우선). */
 export function resolvePlayer(projectDir, { player, engineRoot } = {}) {
     const manifest = readJson(path.join(projectDir, "yunreal.project.json"));
-    const root = path.resolve(projectDir, engineRoot ?? manifest.engine_root);
+    const root = engineRoot ? path.resolve(projectDir, engineRoot) : resolveEngineRoot(projectDir).root;
     const exe = process.platform === "win32" ? "yunreal_player.exe" : "yunreal_player";
     const candidates = player
         ? [path.resolve(player)]

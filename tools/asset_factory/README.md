@@ -5,7 +5,7 @@
 ## 실행
 
 ```powershell
-node tools/asset_factory/run.mjs --engine-root C:/project/game/YunReal
+node tools/asset_factory/run.mjs   # 엔진 루트는 YUNREAL_ROOT 또는 yunreal.local.json (AGENTS.md)
 ```
 
 - 선택 인자: `--player`, `--vulkan-sdk`, `--python`, `--out`, `--samples 30`, `--rounds 2`

@@ -12,7 +12,7 @@ YunReal `0147455` 이상의 `windows-msvc-release` 빌드가 필요합니다(`re
 | 인자 | 환경 변수 | 기본값 |
 | :--- | :--- | :--- |
 | `--player <exe>` | `YUNREAL_PLAYER` | `<engine>/build/windows-msvc-{release,debug}/apps/yunreal_player/` |
-| `--engine-root <dir>` | `YUNREAL_ENGINE_ROOT` | `yunreal.project.json` 의 `engine_root` |
+| `--engine-root <dir>` | `YUNREAL_ROOT` (옛 `YUNREAL_ENGINE_ROOT`) | `yunreal.local.json` → `yunreal.project.json` 의 `engine_root` (`tools/engine_root.mjs`) |
 | `--vulkan-sdk <dir>` | `VULKAN_SDK` | `%LOCALAPPDATA%/YunReal/VulkanSDK/<최신>` (플레이어 PATH 맨 앞에 `Bin` 추가) |
 | `--rounds <n>` | | 5 |
 | `--out <dir>` | | `out/vlm_director/<UTC 시각>` (git 제외) |

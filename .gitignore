@@ -10,3 +10,6 @@ scenes/*.tmp.yun.scene.json
 assets/asset_factory/
 assets/meshes/jeju_environment_af.gltf
 scenes/asset_factory.yun.scene.json
+# 로컬 엔진 경로 설정과 SDK 타입 링크 (node tools/engine_root.mjs --link, AGENTS.md)
+yunreal.local.json
+.yunreal-engine

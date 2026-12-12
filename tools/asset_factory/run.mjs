@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 실험 C 무인 파이프라인: 기준점(실험 B) 재생성·촬영 → 에셋 빌드·교체 → 촬영 → 슬롯 프로브 → B/C 프레임 측정 → 리포트.
-//   node tools/asset_factory/run.mjs --engine-root <YunReal 루트>
+//   node tools/asset_factory/run.mjs [--engine-root <YunReal 루트>]  (생략 시 YUNREAL_ROOT > yunreal.local.json > yunreal.project.json)
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -22,7 +22,7 @@ const GENERATED = ["assets/asset_factory", "assets/meshes/jeju_environment_af.gl
 const { values: args } = parseArgs({
     options: {
         player: { type: "string", default: process.env.YUNREAL_PLAYER },
-        "engine-root": { type: "string", default: process.env.YUNREAL_ENGINE_ROOT },
+        "engine-root": { type: "string" }, // 생략 시 tools/engine_root.mjs 규칙
         "vulkan-sdk": { type: "string" },
         python: { type: "string" },
         out: { type: "string" },

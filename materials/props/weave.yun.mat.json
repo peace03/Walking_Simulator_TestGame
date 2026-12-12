@@ -1,0 +1,24 @@
+{
+  "version": "1.0",
+  "shader": "pbr_forward",
+  "alpha_mode": "opaque",
+  "double_sided": false,
+  "scalars": {
+    "metallic": 0.0,
+    "roughness": 1.0
+  },
+  "textures": {
+    "albedo": {
+      "path": "../../assets/textures/weave_albedo.png",
+      "color_space": "srgb"
+    },
+    "normal": {
+      "path": "../../assets/textures/weave_normal.png",
+      "color_space": "linear"
+    },
+    "metallic_roughness": {
+      "path": "../../assets/textures/weave_mr.png",
+      "color_space": "linear"
+    }
+  }
+}

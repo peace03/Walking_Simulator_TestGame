@@ -2679,7 +2679,7 @@
                 }
               ],
               "density_per_m2": 0.0,
-              "impostor_distance_m": 160.0,
+              "impostor_distance_m": 90.0,
               "cull_distance_m": 500.0,
               "fade_width_m": 6.0,
               "cast_shadows": true,
@@ -3579,7 +3579,7 @@
                 }
               ],
               "density_per_m2": 0.0,
-              "impostor_distance_m": 160.0,
+              "impostor_distance_m": 90.0,
               "cull_distance_m": 500.0,
               "fade_width_m": 6.0,
               "cast_shadows": true,
@@ -4479,7 +4479,7 @@
                 }
               ],
               "density_per_m2": 0.0,
-              "impostor_distance_m": 160.0,
+              "impostor_distance_m": 100.0,
               "cull_distance_m": 600.0,
               "fade_width_m": 6.0,
               "cast_shadows": true,
@@ -4785,7 +4785,7 @@
                 }
               ],
               "density_per_m2": 0.0,
-              "impostor_distance_m": 160.0,
+              "impostor_distance_m": 100.0,
               "cull_distance_m": 600.0,
               "fade_width_m": 6.0,
               "cast_shadows": true,
@@ -5091,7 +5091,7 @@
                 }
               ],
               "density_per_m2": 0.0,
-              "impostor_distance_m": 260.0,
+              "impostor_distance_m": 140.0,
               "cull_distance_m": 900.0,
               "fade_width_m": 6.0,
               "cast_shadows": true,
@@ -5289,7 +5289,7 @@
                 }
               ],
               "density_per_m2": 0.0,
-              "impostor_distance_m": 260.0,
+              "impostor_distance_m": 140.0,
               "cull_distance_m": 900.0,
               "fade_width_m": 6.0,
               "cast_shadows": true,
@@ -5487,7 +5487,7 @@
                 }
               ],
               "density_per_m2": 0.0,
-              "impostor_distance_m": 260.0,
+              "impostor_distance_m": 140.0,
               "cull_distance_m": 900.0,
               "fade_width_m": 6.0,
               "cast_shadows": true,
@@ -6648,7 +6648,7 @@
                 }
               ],
               "density_per_m2": 0.0,
-              "impostor_distance_m": 260.0,
+              "impostor_distance_m": 140.0,
               "cull_distance_m": 900.0,
               "fade_width_m": 6.0,
               "cast_shadows": true,
@@ -7809,7 +7809,7 @@
                 }
               ],
               "density_per_m2": 0.0,
-              "impostor_distance_m": 260.0,
+              "impostor_distance_m": 140.0,
               "cull_distance_m": 900.0,
               "fade_width_m": 6.0,
               "cast_shadows": true,

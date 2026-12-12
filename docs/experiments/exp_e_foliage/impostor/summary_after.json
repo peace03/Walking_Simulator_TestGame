@@ -1,0 +1,1565 @@
+{
+  "player": "C:\\project\\game\\YunReal\\build\\windows-msvc-release\\apps\\yunreal_player\\yunreal_player.exe",
+  "engine_root": "C:\\project\\game\\YunReal",
+  "scene": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\scenes\\main.yun.scene.json",
+  "views": [
+    {
+      "name": "spawn",
+      "pose": {
+        "position": [
+          -478,
+          3.8217,
+          178
+        ],
+        "rotation_euler_deg": [
+          -1.5,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "name": "hareubang",
+      "pose": {
+        "position": [
+          -467.24804632525235,
+          3.710851020941589,
+          175.04011904519265
+        ],
+        "rotation_euler_deg": [
+          -10.519734890658642,
+          21.801409486351627,
+          0
+        ]
+      }
+    },
+    {
+      "name": "choga",
+      "pose": {
+        "position": [
+          -443.00569483827866,
+          3.9463599411010737,
+          191.71165033551367
+        ],
+        "rotation_euler_deg": [
+          -2.9344967154793467,
+          19.98310652189998,
+          0
+        ]
+      }
+    },
+    {
+      "name": "lighthouse",
+      "pose": {
+        "position": [
+          502,
+          24.076787981914993,
+          320
+        ],
+        "rotation_euler_deg": [
+          2.02486829727734,
+          45,
+          0
+        ]
+      }
+    },
+    {
+      "name": "orchard",
+      "pose": {
+        "position": [
+          -166.4,
+          21.3,
+          243.8
+        ],
+        "rotation_euler_deg": [
+          -7.253560723066121,
+          45,
+          0
+        ]
+      }
+    },
+    {
+      "name": "beacon",
+      "pose": {
+        "position": [
+          -500,
+          4.484013645008572,
+          210
+        ],
+        "rotation_euler_deg": [
+          -10.41737140539305,
+          45,
+          0
+        ]
+      }
+    },
+    {
+      "name": "orchard_rows",
+      "pose": {
+        "position": [
+          -118,
+          28,
+          224
+        ],
+        "rotation_euler_deg": [
+          -13.27266195317052,
+          162.47443162627712,
+          0
+        ]
+      }
+    },
+    {
+      "name": "orchard_close",
+      "pose": {
+        "position": [
+          -168.6,
+          20.5,
+          241.6
+        ],
+        "rotation_euler_deg": [
+          1.4466294571925804,
+          45.00000000000029,
+          0
+        ]
+      }
+    },
+    {
+      "name": "camellia",
+      "pose": {
+        "position": [
+          -455,
+          3.9,
+          188
+        ],
+        "rotation_euler_deg": [
+          4.81042192441519,
+          46.36392753160303,
+          0
+        ]
+      }
+    },
+    {
+      "name": "palm_beach",
+      "pose": {
+        "position": [
+          -548,
+          5,
+          180
+        ],
+        "rotation_euler_deg": [
+          8.73370563065701,
+          -24.99030611132479,
+          0
+        ]
+      }
+    },
+    {
+      "name": "gotjawal",
+      "pose": {
+        "position": [
+          -360,
+          10.3,
+          50
+        ],
+        "rotation_euler_deg": [
+          -1.2710706469755784,
+          33.690067525979785,
+          0
+        ]
+      }
+    },
+    {
+      "name": "saebyeol",
+      "pose": {
+        "position": [
+          -236,
+          37.2,
+          124
+        ],
+        "rotation_euler_deg": [
+          7.372478806034309,
+          21.194056481542283,
+          0
+        ]
+      }
+    },
+    {
+      "name": "halla_forest",
+      "pose": {
+        "position": [
+          7,
+          143,
+          38
+        ],
+        "rotation_euler_deg": [
+          -35.57905587650645,
+          -178.31531568210372,
+          0
+        ]
+      }
+    },
+    {
+      "name": "hyeopjae_edge",
+      "pose": {
+        "position": [
+          -545,
+          4.9,
+          172
+        ],
+        "rotation_euler_deg": [
+          -4.713003263885014,
+          74.74488129694222,
+          0
+        ]
+      }
+    },
+    {
+      "name": "hyeopjae_bay",
+      "pose": {
+        "position": [
+          -560,
+          16,
+          200
+        ],
+        "rotation_euler_deg": [
+          -15.972006100176628,
+          26.56505117707799,
+          0
+        ]
+      }
+    },
+    {
+      "name": "baengnokdam_rim",
+      "pose": {
+        "position": [
+          28,
+          149.5,
+          6
+        ],
+        "rotation_euler_deg": [
+          -32.48311426761831,
+          75.96375653207353,
+          0
+        ]
+      }
+    },
+    {
+      "name": "baengnokdam_shore",
+      "pose": {
+        "position": [
+          17.5,
+          130.6,
+          3
+        ],
+        "rotation_euler_deg": [
+          -4.433146540244651,
+          75.71890426402918,
+          0
+        ]
+      }
+    },
+    {
+      "name": "baengnokdam_top",
+      "pose": {
+        "position": [
+          0,
+          185,
+          22
+        ],
+        "rotation_euler_deg": [
+          -68.72503002829329,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "validation_layer_loaded": true,
+  "material_warnings": 0,
+  "vulkan_errors": 0,
+  "material_warning_lines": [],
+  "error_lines": [],
+  "shots": {
+    "spawn": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\spawn\\lit.png",
+    "hareubang": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\hareubang\\lit.png",
+    "choga": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\choga\\lit.png",
+    "lighthouse": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\lighthouse\\lit.png",
+    "orchard": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\orchard\\lit.png",
+    "beacon": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\beacon\\lit.png",
+    "orchard_rows": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\orchard_rows\\lit.png",
+    "orchard_close": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\orchard_close\\lit.png",
+    "camellia": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\camellia\\lit.png",
+    "palm_beach": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\palm_beach\\lit.png",
+    "gotjawal": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\gotjawal\\lit.png",
+    "saebyeol": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\saebyeol\\lit.png",
+    "halla_forest": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\halla_forest\\lit.png",
+    "hyeopjae_edge": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\hyeopjae_edge\\lit.png",
+    "hyeopjae_bay": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\hyeopjae_bay\\lit.png",
+    "baengnokdam_rim": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\baengnokdam_rim\\lit.png",
+    "baengnokdam_shore": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\baengnokdam_shore\\lit.png",
+    "baengnokdam_top": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_perf\\baengnokdam_top\\lit.png"
+  },
+  "foliage": {
+    "valid": true,
+    "total_instances": 228348,
+    "visible_instances": 3136,
+    "culled_instances": 225212,
+    "lod0_instances": 6,
+    "lod1_instances": 16,
+    "impostor_instances": 3118,
+    "phase1_rejected": 129,
+    "phase2_recovered": 1,
+    "shadow_casters": 236,
+    "draw_calls": 106,
+    "shadow_draw_calls": 108
+  },
+  "perf": {
+    "scene": {
+      "n": 16200,
+      "frame_ms": {
+        "p50": 4.857,
+        "p50_min": 4.2151,
+        "p50_max": 5.6405,
+        "p95_median": 6.7356,
+        "p95_min": 6.0914,
+        "p95_max": 8.183,
+        "max": 62.6626
+      },
+      "over_budget": 8,
+      "pass": true,
+      "worst_view_p95": 8.183,
+      "gpu_ms": {
+        "p50": 3.4644159394474627,
+        "p95": 4.686239884449606,
+        "max": 5.441727726065437
+      },
+      "modes": [
+        "multi"
+      ],
+      "views": [
+        {
+          "view": "spawn",
+          "p50": 5.1793,
+          "p95": 7.2322,
+          "max": 23.9075,
+          "over": 1,
+          "gpu": 3.5513599125351902
+        },
+        {
+          "view": "hareubang",
+          "p50": 5.0603,
+          "p95": 7.1415,
+          "max": 8.6054,
+          "over": 0,
+          "gpu": 3.6630399015393778
+        },
+        {
+          "view": "choga",
+          "p50": 5.0063,
+          "p95": 8.183,
+          "max": 16.073,
+          "over": 0,
+          "gpu": 3.269343896590726
+        },
+        {
+          "view": "lighthouse",
+          "p50": 4.8119,
+          "p95": 7.0472,
+          "max": 9.9511,
+          "over": 0,
+          "gpu": 2.9503359021418873
+        },
+        {
+          "view": "orchard",
+          "p50": 5.103,
+          "p95": 7.7406,
+          "max": 11.1048,
+          "over": 0,
+          "gpu": 3.4335679104060546
+        },
+        {
+          "view": "beacon",
+          "p50": 4.5475,
+          "p95": 6.5125,
+          "max": 7.7783,
+          "over": 0,
+          "gpu": 3.4784318911533774
+        },
+        {
+          "view": "orchard_rows",
+          "p50": 4.6132,
+          "p95": 6.8624,
+          "max": 8.8148,
+          "over": 0,
+          "gpu": 3.584255898203992
+        },
+        {
+          "view": "orchard_close",
+          "p50": 4.5644,
+          "p95": 7.1504,
+          "max": 42.7232,
+          "over": 2,
+          "gpu": 3.310143914859509
+        },
+        {
+          "view": "camellia",
+          "p50": 4.2862,
+          "p95": 6.3438,
+          "max": 7.9417,
+          "over": 0,
+          "gpu": 3.2375359037359885
+        },
+        {
+          "view": "palm_beach",
+          "p50": 4.3745,
+          "p95": 6.1846,
+          "max": 9.2071,
+          "over": 0,
+          "gpu": 3.1460159293601464
+        },
+        {
+          "view": "gotjawal",
+          "p50": 5.0532,
+          "p95": 7.2536,
+          "max": 22.6364,
+          "over": 1,
+          "gpu": 4.006623865734582
+        },
+        {
+          "view": "saebyeol",
+          "p50": 4.4934,
+          "p95": 7.1553,
+          "max": 62.6626,
+          "over": 3,
+          "gpu": 3.3787839292926947
+        },
+        {
+          "view": "halla_forest",
+          "p50": 4.6823,
+          "p95": 6.9112,
+          "max": 8.3468,
+          "over": 0,
+          "gpu": 3.708607903945449
+        },
+        {
+          "view": "hyeopjae_edge",
+          "p50": 4.3017,
+          "p95": 8.113,
+          "max": 10.7916,
+          "over": 0,
+          "gpu": 3.251103876664274
+        },
+        {
+          "view": "hyeopjae_bay",
+          "p50": 4.5331,
+          "p95": 6.834,
+          "max": 7.6832,
+          "over": 0,
+          "gpu": 3.4072639210762645
+        },
+        {
+          "view": "baengnokdam_rim",
+          "p50": 5.2128,
+          "p95": 7.2972,
+          "max": 12.8037,
+          "over": 0,
+          "gpu": 4.083391865378871
+        },
+        {
+          "view": "baengnokdam_shore",
+          "p50": 5.3584,
+          "p95": 7.6007,
+          "max": 9.5938,
+          "over": 0,
+          "gpu": 4.3510398985517895
+        },
+        {
+          "view": "baengnokdam_top",
+          "p50": 4.748,
+          "p95": 6.884,
+          "max": 19.7839,
+          "over": 1,
+          "gpu": 3.940607857202849
+        }
+      ],
+      "passes": {
+        "foliage_cull_shadow": 0.02623999898787588,
+        "csm_cascade_0": 0.07014400034677237,
+        "terrain_shadow_0": 0.04316799822845496,
+        "foliage_shadow_0": 0.024223998480010778,
+        "csm_cascade_1": 0.07280000136233866,
+        "terrain_shadow_1": 0.055199998314492404,
+        "foliage_shadow_1": 0.02921599843830336,
+        "csm_cascade_2": 0.07632000051671639,
+        "terrain_shadow_2": 0.06719999510096386,
+        "foliage_shadow_2": 0.020031999156344682,
+        "csm_cascade_3": 0.09673599561210722,
+        "terrain_shadow_3": 0.07347200153162703,
+        "foliage_shadow_3": 0.025375999030075036,
+        "pbr_gbuffer": 0.19932798750232905,
+        "terrain_gbuffer": 0.3950079844798893,
+        "foliage_cull": 0.02521599890314974,
+        "foliage_gbuffer": 0.10614399798214436,
+        "foliage_hiz_build": 0.027071999284089543,
+        "foliage_cull_late": 0.005951999810349662,
+        "foliage_gbuffer_late": 0.0071679996835882775,
+        "pbr_gtao": 0.16470398986712098,
+        "atmo_sky_view_lut": 0.02265599869133439,
+        "atmo_aerial_perspective": 0.02515199957997538,
+        "cloud_shadow_map": 0.07139199442462996,
+        "sky_sh_project": 0.010175999705097638,
+        "sky_sh_irradiance_face": 0.004095999884157209,
+        "sky_ibl_prefilter_face": 0.03126400042674504,
+        "pbr_deferred_lighting": 0.45977599802426994,
+        "pbr_water": 0.03567999738152139,
+        "pbr_transparent_forward": 0.006719999873894267,
+        "PostFx_CloudTrace": 0.2262399939354509,
+        "PostFx_CloudResolve": 0.054783999075880274,
+        "PostFx_Sky": 0.061343998822849244,
+        "PostFx_VolumetricFogInject": 0.04332800017436966,
+        "PostFx_VolumetricFogIntegrate": 0.03372799983480945,
+        "PostFx_VolumetricFogApply": 0.05471999975270592,
+        "particle_emit": 0.005632000011246419,
+        "particle_reset": 0.002367999968555523,
+        "particle_simulate": 0.005183999746805057,
+        "particle_render": 0.008383999556826893,
+        "PostFx_TAA": 0.17932799528352916,
+        "PostFx_BloomPrefilter": 0.0252800000453135,
+        "PostFx_BloomDown": 0.003999999989900971,
+        "PostFx_BloomUp": 0.004831999831367284,
+        "PostFx_AeHistogram": 0.028896000003442168,
+        "PostFx_AeAdapt": 0.003999999989900971,
+        "PostFx_TonemapAgX": 0.11884799459949136,
+        "sky_ibl_env_face": 0.005087999852548819,
+        "pbr_water_planar_clear": 0.023455999325960875,
+        "pbr_water_planar_project": 0.04383999839774333,
+        "pbr_water_planar_resolve": 0.055807999160606414
+      },
+      "shadow_gpu_ms": {
+        "spawn": 0.8633279685454909,
+        "hareubang": 0.8964159769675462,
+        "choga": 0.8607039708294906,
+        "lighthouse": 0.6757119663234334,
+        "orchard": 0.8951999716373393,
+        "beacon": 0.7628479738741589,
+        "orchard_rows": 0.8718719727767166,
+        "orchard_close": 0.8817599700705614,
+        "camellia": 0.8565439784433693,
+        "palm_beach": 0.7905599850346334,
+        "gotjawal": 0.8218239890993573,
+        "saebyeol": 0.7625279849889921,
+        "halla_forest": 0.6881279814479058,
+        "hyeopjae_edge": 0.7603519725307706,
+        "hyeopjae_bay": 0.6982079821682419,
+        "baengnokdam_rim": 0.6525439894176088,
+        "baengnokdam_shore": 0.6878399863126106,
+        "baengnokdam_top": 0.5892159792892926
+      },
+      "foliage": {
+        "spawn": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 3136,
+          "culled_instances": 225212,
+          "lod0_instances": 6,
+          "lod1_instances": 16,
+          "impostor_instances": 3118,
+          "phase1_rejected": 129,
+          "phase2_recovered": 1,
+          "shadow_casters": 235,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "hareubang": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 40,
+          "culled_instances": 228308,
+          "lod0_instances": 6,
+          "lod1_instances": 4,
+          "impostor_instances": 32,
+          "phase1_rejected": 0,
+          "phase2_recovered": 0,
+          "shadow_casters": 171,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "choga": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 113,
+          "culled_instances": 228235,
+          "lod0_instances": 5,
+          "lod1_instances": 12,
+          "impostor_instances": 100,
+          "phase1_rejected": 3,
+          "phase2_recovered": 0,
+          "shadow_casters": 160,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "lighthouse": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 1742,
+          "culled_instances": 226606,
+          "lod0_instances": 246,
+          "lod1_instances": 1440,
+          "impostor_instances": 227,
+          "phase1_rejected": 138,
+          "phase2_recovered": 0,
+          "shadow_casters": 26,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "orchard": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 3827,
+          "culled_instances": 224521,
+          "lod0_instances": 51,
+          "lod1_instances": 1400,
+          "impostor_instances": 2404,
+          "phase1_rejected": 1424,
+          "phase2_recovered": 26,
+          "shadow_casters": 533,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "beacon": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 57,
+          "culled_instances": 228291,
+          "lod0_instances": 1,
+          "lod1_instances": 55,
+          "impostor_instances": 2,
+          "phase1_rejected": 0,
+          "phase2_recovered": 0,
+          "shadow_casters": 85,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "orchard_rows": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 1599,
+          "culled_instances": 226749,
+          "lod0_instances": 68,
+          "lod1_instances": 1537,
+          "impostor_instances": 49,
+          "phase1_rejected": 0,
+          "phase2_recovered": 0,
+          "shadow_casters": 504,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "orchard_close": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 3532,
+          "culled_instances": 224816,
+          "lod0_instances": 48,
+          "lod1_instances": 1415,
+          "impostor_instances": 2113,
+          "phase1_rejected": 1806,
+          "phase2_recovered": 19,
+          "shadow_casters": 518,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "camellia": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 22,
+          "culled_instances": 228326,
+          "lod0_instances": 5,
+          "lod1_instances": 11,
+          "impostor_instances": 8,
+          "phase1_rejected": 0,
+          "phase2_recovered": 0,
+          "shadow_casters": 120,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "palm_beach": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 814,
+          "culled_instances": 227534,
+          "lod0_instances": 4,
+          "lod1_instances": 2,
+          "impostor_instances": 808,
+          "phase1_rejected": 36,
+          "phase2_recovered": 0,
+          "shadow_casters": 114,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "gotjawal": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 1575,
+          "culled_instances": 226773,
+          "lod0_instances": 181,
+          "lod1_instances": 1496,
+          "impostor_instances": 30,
+          "phase1_rejected": 88,
+          "phase2_recovered": 8,
+          "shadow_casters": 231,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "saebyeol": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 732,
+          "culled_instances": 227616,
+          "lod0_instances": 122,
+          "lod1_instances": 445,
+          "impostor_instances": 335,
+          "phase1_rejected": 2204,
+          "phase2_recovered": 0,
+          "shadow_casters": 214,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "halla_forest": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 353,
+          "culled_instances": 227995,
+          "lod0_instances": 0,
+          "lod1_instances": 48,
+          "impostor_instances": 308,
+          "phase1_rejected": 0,
+          "phase2_recovered": 0,
+          "shadow_casters": 247,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "hyeopjae_edge": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 63,
+          "culled_instances": 228285,
+          "lod0_instances": 45,
+          "lod1_instances": 31,
+          "impostor_instances": 0,
+          "phase1_rejected": 0,
+          "phase2_recovered": 0,
+          "shadow_casters": 66,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "hyeopjae_bay": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 70,
+          "culled_instances": 228278,
+          "lod0_instances": 37,
+          "lod1_instances": 64,
+          "impostor_instances": 6,
+          "phase1_rejected": 0,
+          "phase2_recovered": 0,
+          "shadow_casters": 75,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "baengnokdam_rim": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 0,
+          "culled_instances": 228348,
+          "lod0_instances": 0,
+          "lod1_instances": 0,
+          "impostor_instances": 0,
+          "phase1_rejected": 2042,
+          "phase2_recovered": 0,
+          "shadow_casters": 241,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "baengnokdam_shore": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 85,
+          "culled_instances": 228263,
+          "lod0_instances": 0,
+          "lod1_instances": 85,
+          "impostor_instances": 0,
+          "phase1_rejected": 2180,
+          "phase2_recovered": 0,
+          "shadow_casters": 222,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "baengnokdam_top": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 209,
+          "culled_instances": 228139,
+          "lod0_instances": 0,
+          "lod1_instances": 163,
+          "impostor_instances": 47,
+          "phase1_rejected": 3,
+          "phase2_recovered": 0,
+          "shadow_casters": 264,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        }
+      },
+      "mesh_lod_instances": {
+        "spawn": [
+          634,
+          0,
+          4
+        ],
+        "hareubang": [
+          634,
+          0,
+          4
+        ],
+        "choga": [
+          634,
+          0,
+          4
+        ],
+        "lighthouse": [
+          634,
+          0,
+          4
+        ],
+        "orchard": [
+          634,
+          0,
+          4
+        ],
+        "beacon": [
+          634,
+          1,
+          3
+        ],
+        "orchard_rows": [
+          634,
+          0,
+          4
+        ],
+        "orchard_close": [
+          634,
+          0,
+          4
+        ],
+        "camellia": [
+          634,
+          0,
+          4
+        ],
+        "palm_beach": [
+          635,
+          0,
+          3
+        ],
+        "gotjawal": [
+          634,
+          0,
+          4
+        ],
+        "saebyeol": [
+          637,
+          0,
+          1
+        ],
+        "halla_forest": [
+          634,
+          0,
+          4
+        ],
+        "hyeopjae_edge": [
+          634,
+          1,
+          3
+        ],
+        "hyeopjae_bay": [
+          634,
+          1,
+          3
+        ],
+        "baengnokdam_rim": [
+          634,
+          0,
+          4
+        ],
+        "baengnokdam_shore": [
+          634,
+          0,
+          4
+        ],
+        "baengnokdam_top": [
+          634,
+          0,
+          4
+        ]
+      }
+    },
+    "no_foliage_shadow": {
+      "n": 16200,
+      "frame_ms": {
+        "p50": 4.461,
+        "p50_min": 3.9831,
+        "p50_max": 6.922,
+        "p95_median": 6.497,
+        "p95_min": 6.0448,
+        "p95_max": 12.5214,
+        "max": 57.3859
+      },
+      "over_budget": 39,
+      "pass": true,
+      "worst_view_p95": 12.5214,
+      "gpu_ms": {
+        "p50": 3.4350398452716036,
+        "p95": 4.374175932525759,
+        "max": 6.334303898029248
+      },
+      "modes": [
+        "multi"
+      ],
+      "views": [
+        {
+          "view": "spawn",
+          "p50": 4.3937,
+          "p95": 12.5214,
+          "max": 50.9406,
+          "over": 7,
+          "gpu": 3.4469759291368973
+        },
+        {
+          "view": "hareubang",
+          "p50": 4.52,
+          "p95": 11.6673,
+          "max": 40.0511,
+          "over": 8,
+          "gpu": 3.341279923233742
+        },
+        {
+          "view": "choga",
+          "p50": 4.7646,
+          "p95": 11.119,
+          "max": 34.3192,
+          "over": 4,
+          "gpu": 3.4350398452716036
+        },
+        {
+          "view": "lighthouse",
+          "p50": 3.9856,
+          "p95": 7.4105,
+          "max": 10.0222,
+          "over": 0,
+          "gpu": 2.96566394445108
+        },
+        {
+          "view": "orchard",
+          "p50": 4.3207,
+          "p95": 6.3842,
+          "max": 8.5361,
+          "over": 0,
+          "gpu": 3.35164789908049
+        },
+        {
+          "view": "beacon",
+          "p50": 4.2738,
+          "p95": 6.4161,
+          "max": 6.9937,
+          "over": 0,
+          "gpu": 3.4231999086387077
+        },
+        {
+          "view": "orchard_rows",
+          "p50": 4.3802,
+          "p95": 6.5659,
+          "max": 7.4227,
+          "over": 0,
+          "gpu": 3.4395838907812504
+        },
+        {
+          "view": "orchard_close",
+          "p50": 4.1164,
+          "p95": 6.2329,
+          "max": 7.5516,
+          "over": 0,
+          "gpu": 3.12687991004168
+        },
+        {
+          "view": "camellia",
+          "p50": 4.0471,
+          "p95": 6.2508,
+          "max": 7.906,
+          "over": 0,
+          "gpu": 3.2073919246613514
+        },
+        {
+          "view": "palm_beach",
+          "p50": 4.1256,
+          "p95": 10.3443,
+          "max": 35.1994,
+          "over": 5,
+          "gpu": 2.9997119318068144
+        },
+        {
+          "view": "gotjawal",
+          "p50": 4.8411,
+          "p95": 11.1778,
+          "max": 57.3859,
+          "over": 5,
+          "gpu": 3.6420158546661696
+        },
+        {
+          "view": "saebyeol",
+          "p50": 4.1696,
+          "p95": 12.2673,
+          "max": 24.4399,
+          "over": 6,
+          "gpu": 3.2448639005906443
+        },
+        {
+          "view": "halla_forest",
+          "p50": 4.7733,
+          "p95": 7.6078,
+          "max": 33.6684,
+          "over": 2,
+          "gpu": 3.756287890837484
+        },
+        {
+          "view": "hyeopjae_edge",
+          "p50": 4.1576,
+          "p95": 7.2477,
+          "max": 8.783,
+          "over": 0,
+          "gpu": 3.3046078960978775
+        },
+        {
+          "view": "hyeopjae_bay",
+          "p50": 4.4287,
+          "p95": 6.6198,
+          "max": 11.3698,
+          "over": 0,
+          "gpu": 3.4417279057379346
+        },
+        {
+          "view": "baengnokdam_rim",
+          "p50": 4.9722,
+          "p95": 7.1368,
+          "max": 23.4532,
+          "over": 2,
+          "gpu": 4.060607895326029
+        },
+        {
+          "view": "baengnokdam_shore",
+          "p50": 5.264,
+          "p95": 7.5207,
+          "max": 8.5816,
+          "over": 0,
+          "gpu": 4.851167811693813
+        },
+        {
+          "view": "baengnokdam_top",
+          "p50": 4.6261,
+          "p95": 6.7026,
+          "max": 12.4097,
+          "over": 0,
+          "gpu": 3.6321918815929166
+        }
+      ],
+      "passes": {
+        "foliage_cull_shadow": 0.023455999325960875,
+        "csm_cascade_0": 0.071647998993285,
+        "terrain_shadow_0": 0.04332800017436966,
+        "csm_cascade_1": 0.07302399899344891,
+        "terrain_shadow_1": 0.05667199729941785,
+        "csm_cascade_2": 0.07913599984021857,
+        "terrain_shadow_2": 0.06876800034660846,
+        "csm_cascade_3": 0.09670399595052004,
+        "terrain_shadow_3": 0.07452799763996154,
+        "pbr_gbuffer": 0.203135990886949,
+        "terrain_gbuffer": 0.3996799932792783,
+        "foliage_cull": 0.02515199957997538,
+        "foliage_gbuffer": 0.108863998320885,
+        "foliage_hiz_build": 0.0271359986072639,
+        "foliage_cull_late": 0.006016000043018721,
+        "foliage_gbuffer_late": 0.0072639995778445154,
+        "pbr_gtao": 0.16755198885221034,
+        "atmo_sky_view_lut": 0.022943999283597805,
+        "atmo_aerial_perspective": 0.02566399962233845,
+        "cloud_shadow_map": 0.07206399459391832,
+        "sky_sh_project": 0.010271999599353876,
+        "sky_sh_irradiance_face": 0.004191999778413447,
+        "sky_ibl_prefilter_face": 0.032063999242382124,
+        "pbr_deferred_lighting": 0.4632319905795157,
+        "pbr_water": 0.03574400034267455,
+        "pbr_transparent_forward": 0.006687999757559737,
+        "PostFx_CloudTrace": 0.23273599799722433,
+        "PostFx_CloudResolve": 0.055775999499019235,
+        "PostFx_Sky": 0.06297599611571059,
+        "PostFx_VolumetricFogInject": 0.04383999839774333,
+        "PostFx_VolumetricFogIntegrate": 0.03372799983480945,
+        "PostFx_VolumetricFogApply": 0.05529599729925394,
+        "particle_emit": 0.005663999672833597,
+        "particle_reset": 0.0023359998522209935,
+        "particle_simulate": 0.0052159998631395865,
+        "particle_render": 0.00854399968375219,
+        "PostFx_TAA": 0.1822079939302057,
+        "PostFx_BloomPrefilter": 0.02572799894551281,
+        "PostFx_BloomDown": 0.004095999884157209,
+        "PostFx_BloomUp": 0.004863999947701814,
+        "PostFx_AeHistogram": 0.02921599843830336,
+        "PostFx_AeAdapt": 0.003935999757231912,
+        "PostFx_TonemapAgX": 0.12105599307687953,
+        "sky_ibl_env_face": 0.005119999968883349,
+        "pbr_water_planar_clear": 0.02425599996058736,
+        "pbr_water_planar_project": 0.04428799729794264,
+        "pbr_water_planar_resolve": 0.05596799746854231
+      },
+      "shadow_gpu_ms": {
+        "spawn": 0.7591359790239949,
+        "hareubang": 0.7029119824437657,
+        "choga": 0.7942399679450318,
+        "lighthouse": 0.6307199837465305,
+        "orchard": 0.6987519864196656,
+        "beacon": 0.70646398307872,
+        "orchard_rows": 0.6783999670005869,
+        "orchard_close": 0.6981439855735516,
+        "camellia": 0.7571519981866004,
+        "palm_beach": 0.668127982862643,
+        "gotjawal": 0.6215039902599528,
+        "saebyeol": 0.6559359717357438,
+        "halla_forest": 0.6270079775276827,
+        "hyeopjae_edge": 0.6675519671262009,
+        "hyeopjae_bay": 0.6225919823918957,
+        "baengnokdam_rim": 0.6183039786264999,
+        "baengnokdam_shore": 0.6293439782893984,
+        "baengnokdam_top": 0.5113279880788468
+      },
+      "foliage": {
+        "spawn": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 3136,
+          "culled_instances": 225212,
+          "lod0_instances": 6,
+          "lod1_instances": 16,
+          "impostor_instances": 3118,
+          "phase1_rejected": 129,
+          "phase2_recovered": 1,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        },
+        "hareubang": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 40,
+          "culled_instances": 228308,
+          "lod0_instances": 6,
+          "lod1_instances": 4,
+          "impostor_instances": 32,
+          "phase1_rejected": 0,
+          "phase2_recovered": 0,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        },
+        "choga": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 112,
+          "culled_instances": 228236,
+          "lod0_instances": 5,
+          "lod1_instances": 12,
+          "impostor_instances": 99,
+          "phase1_rejected": 3,
+          "phase2_recovered": 0,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        },
+        "lighthouse": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 1743,
+          "culled_instances": 226605,
+          "lod0_instances": 246,
+          "lod1_instances": 1441,
+          "impostor_instances": 227,
+          "phase1_rejected": 140,
+          "phase2_recovered": 2,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        },
+        "orchard": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 3797,
+          "culled_instances": 224551,
+          "lod0_instances": 51,
+          "lod1_instances": 1399,
+          "impostor_instances": 2375,
+          "phase1_rejected": 1428,
+          "phase2_recovered": 0,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        },
+        "beacon": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 57,
+          "culled_instances": 228291,
+          "lod0_instances": 1,
+          "lod1_instances": 55,
+          "impostor_instances": 2,
+          "phase1_rejected": 0,
+          "phase2_recovered": 0,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        },
+        "orchard_rows": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 1599,
+          "culled_instances": 226749,
+          "lod0_instances": 68,
+          "lod1_instances": 1537,
+          "impostor_instances": 49,
+          "phase1_rejected": 0,
+          "phase2_recovered": 0,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        },
+        "orchard_close": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 3606,
+          "culled_instances": 224742,
+          "lod0_instances": 48,
+          "lod1_instances": 1425,
+          "impostor_instances": 2177,
+          "phase1_rejected": 1722,
+          "phase2_recovered": 9,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        },
+        "camellia": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 22,
+          "culled_instances": 228326,
+          "lod0_instances": 5,
+          "lod1_instances": 11,
+          "impostor_instances": 8,
+          "phase1_rejected": 0,
+          "phase2_recovered": 0,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        },
+        "palm_beach": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 814,
+          "culled_instances": 227534,
+          "lod0_instances": 4,
+          "lod1_instances": 2,
+          "impostor_instances": 808,
+          "phase1_rejected": 36,
+          "phase2_recovered": 0,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        },
+        "gotjawal": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 1581,
+          "culled_instances": 226767,
+          "lod0_instances": 181,
+          "lod1_instances": 1502,
+          "impostor_instances": 30,
+          "phase1_rejected": 87,
+          "phase2_recovered": 12,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        },
+        "saebyeol": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 726,
+          "culled_instances": 227622,
+          "lod0_instances": 121,
+          "lod1_instances": 442,
+          "impostor_instances": 332,
+          "phase1_rejected": 2207,
+          "phase2_recovered": 1,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        },
+        "halla_forest": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 353,
+          "culled_instances": 227995,
+          "lod0_instances": 0,
+          "lod1_instances": 48,
+          "impostor_instances": 308,
+          "phase1_rejected": 0,
+          "phase2_recovered": 0,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        },
+        "hyeopjae_edge": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 63,
+          "culled_instances": 228285,
+          "lod0_instances": 45,
+          "lod1_instances": 31,
+          "impostor_instances": 0,
+          "phase1_rejected": 0,
+          "phase2_recovered": 0,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        },
+        "hyeopjae_bay": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 70,
+          "culled_instances": 228278,
+          "lod0_instances": 37,
+          "lod1_instances": 64,
+          "impostor_instances": 6,
+          "phase1_rejected": 0,
+          "phase2_recovered": 0,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        },
+        "baengnokdam_rim": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 0,
+          "culled_instances": 228348,
+          "lod0_instances": 0,
+          "lod1_instances": 0,
+          "impostor_instances": 0,
+          "phase1_rejected": 2041,
+          "phase2_recovered": 0,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        },
+        "baengnokdam_shore": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 85,
+          "culled_instances": 228263,
+          "lod0_instances": 0,
+          "lod1_instances": 85,
+          "impostor_instances": 0,
+          "phase1_rejected": 2180,
+          "phase2_recovered": 0,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        },
+        "baengnokdam_top": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 208,
+          "culled_instances": 228140,
+          "lod0_instances": 0,
+          "lod1_instances": 162,
+          "impostor_instances": 47,
+          "phase1_rejected": 2,
+          "phase2_recovered": 0,
+          "shadow_casters": 0,
+          "draw_calls": 106,
+          "shadow_draw_calls": 0
+        }
+      },
+      "mesh_lod_instances": {
+        "spawn": [
+          634,
+          0,
+          4
+        ],
+        "hareubang": [
+          634,
+          0,
+          4
+        ],
+        "choga": [
+          634,
+          0,
+          4
+        ],
+        "lighthouse": [
+          634,
+          0,
+          4
+        ],
+        "orchard": [
+          634,
+          0,
+          4
+        ],
+        "beacon": [
+          634,
+          1,
+          3
+        ],
+        "orchard_rows": [
+          634,
+          0,
+          4
+        ],
+        "orchard_close": [
+          634,
+          0,
+          4
+        ],
+        "camellia": [
+          634,
+          0,
+          4
+        ],
+        "palm_beach": [
+          635,
+          0,
+          3
+        ],
+        "gotjawal": [
+          634,
+          0,
+          4
+        ],
+        "saebyeol": [
+          637,
+          0,
+          1
+        ],
+        "halla_forest": [
+          634,
+          0,
+          4
+        ],
+        "hyeopjae_edge": [
+          634,
+          1,
+          3
+        ],
+        "hyeopjae_bay": [
+          634,
+          1,
+          3
+        ],
+        "baengnokdam_rim": [
+          634,
+          0,
+          4
+        ],
+        "baengnokdam_shore": [
+          634,
+          0,
+          4
+        ],
+        "baengnokdam_top": [
+          634,
+          0,
+          4
+        ]
+      }
+    },
+    "foliage_shadow_cost": {
+      "spawn": {
+        "shadow_gpu_ms": 0.104,
+        "frame_p95_ms": -5.289
+      },
+      "hareubang": {
+        "shadow_gpu_ms": 0.194,
+        "frame_p95_ms": -4.526
+      },
+      "choga": {
+        "shadow_gpu_ms": 0.066,
+        "frame_p95_ms": -2.936
+      },
+      "lighthouse": {
+        "shadow_gpu_ms": 0.045,
+        "frame_p95_ms": -0.363
+      },
+      "orchard": {
+        "shadow_gpu_ms": 0.196,
+        "frame_p95_ms": 1.356
+      },
+      "beacon": {
+        "shadow_gpu_ms": 0.056,
+        "frame_p95_ms": 0.096
+      },
+      "orchard_rows": {
+        "shadow_gpu_ms": 0.193,
+        "frame_p95_ms": 0.296
+      },
+      "orchard_close": {
+        "shadow_gpu_ms": 0.184,
+        "frame_p95_ms": 0.918
+      },
+      "camellia": {
+        "shadow_gpu_ms": 0.099,
+        "frame_p95_ms": 0.093
+      },
+      "palm_beach": {
+        "shadow_gpu_ms": 0.122,
+        "frame_p95_ms": -4.16
+      },
+      "gotjawal": {
+        "shadow_gpu_ms": 0.2,
+        "frame_p95_ms": -3.924
+      },
+      "saebyeol": {
+        "shadow_gpu_ms": 0.107,
+        "frame_p95_ms": -5.112
+      },
+      "halla_forest": {
+        "shadow_gpu_ms": 0.061,
+        "frame_p95_ms": -0.697
+      },
+      "hyeopjae_edge": {
+        "shadow_gpu_ms": 0.093,
+        "frame_p95_ms": 0.865
+      },
+      "hyeopjae_bay": {
+        "shadow_gpu_ms": 0.076,
+        "frame_p95_ms": 0.214
+      },
+      "baengnokdam_rim": {
+        "shadow_gpu_ms": 0.034,
+        "frame_p95_ms": 0.16
+      },
+      "baengnokdam_shore": {
+        "shadow_gpu_ms": 0.058,
+        "frame_p95_ms": 0.08
+      },
+      "baengnokdam_top": {
+        "shadow_gpu_ms": 0.078,
+        "frame_p95_ms": 0.181
+      }
+    },
+    "hitch_ms": 16.6
+  }
+}

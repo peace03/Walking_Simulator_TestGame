@@ -1,0 +1,427 @@
+{
+  "player": "C:\\project\\game\\YunReal\\build\\windows-msvc-release\\apps\\yunreal_player\\yunreal_player.exe",
+  "engine_root": "C:\\project\\game\\YunReal",
+  "scene": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\scenes\\main.yun.scene.json",
+  "views": [
+    {
+      "name": "spawn",
+      "pose": {
+        "position": [
+          -478,
+          3.8217,
+          178
+        ],
+        "rotation_euler_deg": [
+          -1.5,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "name": "hareubang",
+      "pose": {
+        "position": [
+          -467.24804632525235,
+          3.710851020941589,
+          175.04011904519265
+        ],
+        "rotation_euler_deg": [
+          -10.519734890658642,
+          21.801409486351627,
+          0
+        ]
+      }
+    },
+    {
+      "name": "choga",
+      "pose": {
+        "position": [
+          -443.00569483827866,
+          3.9463599411010737,
+          191.71165033551367
+        ],
+        "rotation_euler_deg": [
+          -2.9344967154793467,
+          19.98310652189998,
+          0
+        ]
+      }
+    },
+    {
+      "name": "lighthouse",
+      "pose": {
+        "position": [
+          502,
+          24.076787981914993,
+          320
+        ],
+        "rotation_euler_deg": [
+          2.02486829727734,
+          45,
+          0
+        ]
+      }
+    },
+    {
+      "name": "orchard",
+      "pose": {
+        "position": [
+          -166.4,
+          21.3,
+          243.8
+        ],
+        "rotation_euler_deg": [
+          -7.253560723066121,
+          45,
+          0
+        ]
+      }
+    },
+    {
+      "name": "beacon",
+      "pose": {
+        "position": [
+          -500,
+          4.484013645008572,
+          210
+        ],
+        "rotation_euler_deg": [
+          -10.41737140539305,
+          45,
+          0
+        ]
+      }
+    },
+    {
+      "name": "orchard_rows",
+      "pose": {
+        "position": [
+          -118,
+          28,
+          224
+        ],
+        "rotation_euler_deg": [
+          -13.27266195317052,
+          162.47443162627712,
+          0
+        ]
+      }
+    },
+    {
+      "name": "orchard_close",
+      "pose": {
+        "position": [
+          -168.6,
+          20.5,
+          241.6
+        ],
+        "rotation_euler_deg": [
+          1.4466294571925804,
+          45.00000000000029,
+          0
+        ]
+      }
+    },
+    {
+      "name": "camellia",
+      "pose": {
+        "position": [
+          -455,
+          3.9,
+          188
+        ],
+        "rotation_euler_deg": [
+          4.81042192441519,
+          46.36392753160303,
+          0
+        ]
+      }
+    },
+    {
+      "name": "palm_beach",
+      "pose": {
+        "position": [
+          -548,
+          5,
+          180
+        ],
+        "rotation_euler_deg": [
+          8.73370563065701,
+          -24.99030611132479,
+          0
+        ]
+      }
+    },
+    {
+      "name": "gotjawal",
+      "pose": {
+        "position": [
+          -360,
+          10.3,
+          50
+        ],
+        "rotation_euler_deg": [
+          -1.2710706469755784,
+          33.690067525979785,
+          0
+        ]
+      }
+    },
+    {
+      "name": "saebyeol",
+      "pose": {
+        "position": [
+          -236,
+          37.2,
+          124
+        ],
+        "rotation_euler_deg": [
+          7.372478806034309,
+          21.194056481542283,
+          0
+        ]
+      }
+    },
+    {
+      "name": "halla_forest",
+      "pose": {
+        "position": [
+          7,
+          143,
+          38
+        ],
+        "rotation_euler_deg": [
+          -35.57905587650645,
+          -178.31531568210372,
+          0
+        ]
+      }
+    },
+    {
+      "name": "hyeopjae_edge",
+      "pose": {
+        "position": [
+          -545,
+          4.9,
+          172
+        ],
+        "rotation_euler_deg": [
+          -4.713003263885014,
+          74.74488129694222,
+          0
+        ]
+      }
+    },
+    {
+      "name": "hyeopjae_bay",
+      "pose": {
+        "position": [
+          -560,
+          16,
+          200
+        ],
+        "rotation_euler_deg": [
+          -15.972006100176628,
+          26.56505117707799,
+          0
+        ]
+      }
+    },
+    {
+      "name": "baengnokdam_rim",
+      "pose": {
+        "position": [
+          28,
+          149.5,
+          6
+        ],
+        "rotation_euler_deg": [
+          -32.48311426761831,
+          75.96375653207353,
+          0
+        ]
+      }
+    },
+    {
+      "name": "baengnokdam_shore",
+      "pose": {
+        "position": [
+          17.5,
+          130.6,
+          3
+        ],
+        "rotation_euler_deg": [
+          -4.433146540244651,
+          75.71890426402918,
+          0
+        ]
+      }
+    },
+    {
+      "name": "baengnokdam_top",
+      "pose": {
+        "position": [
+          0,
+          185,
+          22
+        ],
+        "rotation_euler_deg": [
+          -68.72503002829329,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "validation_layer_loaded": true,
+  "material_warnings": 0,
+  "vulkan_errors": 0,
+  "material_warning_lines": [],
+  "error_lines": [],
+  "shots": {
+    "spawn": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\spawn\\lit.png",
+    "hareubang": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\hareubang\\lit.png",
+    "choga": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\choga\\lit.png",
+    "lighthouse": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\lighthouse\\lit.png",
+    "orchard": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\orchard\\lit.png",
+    "beacon": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\beacon\\lit.png",
+    "orchard_rows": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\orchard_rows\\lit.png",
+    "orchard_close": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\orchard_close\\lit.png",
+    "camellia": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\camellia\\lit.png",
+    "palm_beach": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\palm_beach\\lit.png",
+    "gotjawal": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\gotjawal\\lit.png",
+    "saebyeol": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\saebyeol\\lit.png",
+    "halla_forest": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\halla_forest\\lit.png",
+    "hyeopjae_edge": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\hyeopjae_edge\\lit.png",
+    "hyeopjae_bay": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\hyeopjae_bay\\lit.png",
+    "baengnokdam_rim": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\baengnokdam_rim\\lit.png",
+    "baengnokdam_shore": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\baengnokdam_shore\\lit.png",
+    "baengnokdam_top": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_after\\baengnokdam_top\\lit.png"
+  },
+  "foliage": {
+    "valid": true,
+    "total_instances": 228348,
+    "visible_instances": 3136,
+    "culled_instances": 225212,
+    "lod0_instances": 6,
+    "lod1_instances": 16,
+    "impostor_instances": 3118,
+    "phase1_rejected": 129,
+    "phase2_recovered": 1,
+    "shadow_casters": 236,
+    "draw_calls": 106,
+    "shadow_draw_calls": 108
+  },
+  "compare_to": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\exp-d-ux-cleanup\\out\\views\\s6_before",
+  "diff": {
+    "spawn": {
+      "max_abs": 224,
+      "mean_abs": 0.47264756944444447,
+      "over_threshold_ratio": 0.029041883680555554,
+      "threshold": 2
+    },
+    "hareubang": {
+      "max_abs": 217,
+      "mean_abs": 0.3328660300925926,
+      "over_threshold_ratio": 0.018515625,
+      "threshold": 2
+    },
+    "choga": {
+      "max_abs": 229,
+      "mean_abs": 0.3038679108796296,
+      "over_threshold_ratio": 0.013334418402777777,
+      "threshold": 2
+    },
+    "lighthouse": {
+      "max_abs": 47,
+      "mean_abs": 0.007489149305555555,
+      "over_threshold_ratio": 0.0009765625,
+      "threshold": 2
+    },
+    "orchard": {
+      "max_abs": 242,
+      "mean_abs": 0.32881438078703706,
+      "over_threshold_ratio": 0.027942708333333333,
+      "threshold": 2
+    },
+    "beacon": {
+      "max_abs": 36,
+      "mean_abs": 0.012547019675925926,
+      "over_threshold_ratio": 0.0014095052083333334,
+      "threshold": 2
+    },
+    "orchard_rows": {
+      "max_abs": 152,
+      "mean_abs": 0.2527025462962963,
+      "over_threshold_ratio": 0.02812282986111111,
+      "threshold": 2
+    },
+    "orchard_close": {
+      "max_abs": 245,
+      "mean_abs": 0.32796260127314814,
+      "over_threshold_ratio": 0.02445529513888889,
+      "threshold": 2
+    },
+    "camellia": {
+      "max_abs": 235,
+      "mean_abs": 0.21753978587962963,
+      "over_threshold_ratio": 0.01522243923611111,
+      "threshold": 2
+    },
+    "palm_beach": {
+      "max_abs": 218,
+      "mean_abs": 0.276611328125,
+      "over_threshold_ratio": 0.02083767361111111,
+      "threshold": 2
+    },
+    "gotjawal": {
+      "max_abs": 236,
+      "mean_abs": 0.096455078125,
+      "over_threshold_ratio": 0.0065180121527777775,
+      "threshold": 2
+    },
+    "saebyeol": {
+      "max_abs": 35,
+      "mean_abs": 0.01501048900462963,
+      "over_threshold_ratio": 0.0016069878472222223,
+      "threshold": 2
+    },
+    "halla_forest": {
+      "max_abs": 107,
+      "mean_abs": 0.34880063657407406,
+      "over_threshold_ratio": 0.026775173611111112,
+      "threshold": 2
+    },
+    "hyeopjae_edge": {
+      "max_abs": 49,
+      "mean_abs": 0.02036892361111111,
+      "over_threshold_ratio": 0.002367621527777778,
+      "threshold": 2
+    },
+    "hyeopjae_bay": {
+      "max_abs": 207,
+      "mean_abs": 0.034931640625,
+      "over_threshold_ratio": 0.004696180555555556,
+      "threshold": 2
+    },
+    "baengnokdam_rim": {
+      "max_abs": 0,
+      "mean_abs": 0,
+      "over_threshold_ratio": 0,
+      "threshold": 2
+    },
+    "baengnokdam_shore": {
+      "max_abs": 0,
+      "mean_abs": 0,
+      "over_threshold_ratio": 0,
+      "threshold": 2
+    },
+    "baengnokdam_top": {
+      "max_abs": 127,
+      "mean_abs": 0.11496057581018519,
+      "over_threshold_ratio": 0.006819661458333333,
+      "threshold": 2
+    }
+  }
+}

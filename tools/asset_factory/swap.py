@@ -53,7 +53,8 @@ def strip_environment(env: dict, mesh_names) -> tuple[dict, dict]:
 
 
 def patch_scene(scene: dict, entities: list[dict]) -> dict:
-    """환경 엔티티를 스트립 사본으로 바꾸고 교체 엔티티를 넣은 새 씬. entities: {id, mesh, material}."""
+    """환경 엔티티를 스트립 사본으로 바꾸고 교체 엔티티를 넣은 새 씬. entities: {id, mesh, material[, renderer]}
+    (renderer: MeshRenderer 에 덮어쓸 추가 필드, 예: lod1_distance)."""
     out = copy.deepcopy(scene)
     out["entities"] = [e for e in out["entities"] if not e["id"].startswith(ENTITY_PREFIX)]
     env = [e for e in out["entities"]
@@ -64,7 +65,7 @@ def patch_scene(scene: dict, entities: list[dict]) -> dict:
     env["components"]["MeshRenderer"]["mesh"] = ENV_STRIPPED
     for spec in entities:
         renderer = copy.deepcopy(env["components"]["MeshRenderer"])
-        renderer.update(mesh=spec["mesh"], material=spec["material"])
+        renderer.update(mesh=spec["mesh"], material=spec["material"], **spec.get("renderer", {}))
         out["entities"].append({
             "id": spec["id"], "name": spec["id"], "tags": ["asset_factory"],
             "components": {"Transform": copy.deepcopy(env["components"]["Transform"]), "MeshRenderer": renderer},

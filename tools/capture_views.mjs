@@ -3,6 +3,8 @@
 //   node tools/capture_views.mjs --out out/views/before
 //   node tools/capture_views.mjs --out out/views/after --compare out/views/before
 //   node tools/capture_views.mjs --out out/views/after --perf 300   (시점마다 300프레임 프로파일, 검증 레이어 끈 별도 인스턴스)
+//   node tools/capture_views.mjs --scene scenes/asset_factory.yun.scene.json --views asset --perf 300 --perf-variants scene
+//     (돌하르방·초가 눈높이·근접·6방위 시점, 식생 그림자 비교 씬 없이)
 // 결과: <out>/<시점>/lit.png, <out>/summary.json (재질 경고·Vulkan 에러·검증 레이어 로드 여부, --compare 시 픽셀 차이,
 // --perf 시 프레임 시간·패스별 GPU·식생 카운터, 그리고 식생 그림자를 끈 같은 씬과의 차이 = 식생 그림자 비용).
 // 엔진 루트는 tools/engine_root.mjs 규칙(--engine-root > YUNREAL_ROOT > yunreal.local.json > yunreal.project.json).
@@ -10,7 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { HITCH_MS, errorLine, frameSummary, lookAt, materialWarning, withPoseCameras } from "./asset_factory/lib.mjs";
+import { HITCH_MS, assetViews, errorLine, frameSummary, lookAt, materialWarning, withPoseCameras } from "./asset_factory/lib.mjs";
 import { playerEnv, resolvePlayer, resolveVulkanSdk } from "./vlm_director/engine.mjs";
 import { McpClient } from "./vlm_director/mcp_client.mjs";
 import { decodePng } from "./vlm_director/png.mjs";
@@ -107,7 +109,7 @@ async function profile(client, views, ids, frames) {
             view: view.name, mode: "multi", n: r.frames_sampled, p50: r.p50_ms, p95: r.p95_ms, max: r.max_ms, over: r.hitch_count,
             gpu: r.total_gpu_ms, cpu: r.total_cpu_ms, passes,
             shadow_gpu_ms: passes.filter((p) => isShadowPass(p.pass_name)).reduce((t, p) => t + p.gpu_time_ms, 0),
-            foliage: r.foliage,
+            foliage: r.foliage, mesh_lod_instances: r.mesh_lod_instances,
         });
     }
     return groups;
@@ -140,6 +142,7 @@ export async function measure({ exe, engineRoot, sdk, scene, views, frames, roun
             ...frameSummary(groups, 16.67),
             shadow_gpu_ms: Object.fromEntries(views.map((v) => [v.name, median(groups.filter((g) => g.view === v.name).map((g) => g.shadow_gpu_ms))])),
             foliage: Object.fromEntries(views.map((v) => [v.name, groups.find((g) => g.view === v.name)?.foliage])),
+            mesh_lod_instances: Object.fromEntries(views.map((v) => [v.name, groups.find((g) => g.view === v.name)?.mesh_lod_instances])),
         };
     }
     if (!out.scene || !out.no_foliage_shadow) return out;
@@ -159,6 +162,8 @@ async function main() {
             width: { type: "string", default: "1280" }, height: { type: "string", default: "720" },
             frames: { type: "string", default: "16" }, only: { type: "string" },
             perf: { type: "string" }, rounds: { type: "string", default: "2" },
+            views: { type: "string", default: "default" },        // default | asset | all
+            "perf-variants": { type: "string", default: "scene,no_foliage_shadow" },
         },
     });
     const outDir = path.resolve(args.out ?? path.join(ROOT, "out", "views", new Date().toISOString().replace(/[:.]/g, "-")));
@@ -167,7 +172,8 @@ async function main() {
     const { exe, engineRoot } = resolvePlayer(ROOT, { player: args.player, engineRoot: args["engine-root"] });
     const sdk = resolveVulkanSdk(args["vulkan-sdk"]);
     const env = readJson(path.join(ROOT, "assets", "meshes", "jeju_environment.gltf"));
-    let views = defaultViews(env, readJson(scene).entities.find((e) => e.id === CAMERA));
+    const camera = readJson(scene).entities.find((e) => e.id === CAMERA);
+    let views = [...(args.views !== "asset" ? defaultViews(env, camera) : []), ...(args.views !== "default" ? assetViews(env, camera) : [])];
     if (args.only) views = views.filter((v) => args.only.split(",").includes(v.name));
 
     const engine = { validation_layer_loaded: false, material_warnings: [], error_lines: [] };
@@ -208,13 +214,15 @@ async function main() {
             diffImages(decodePng(fs.readFileSync(file)), decodePng(fs.readFileSync(path.join(summary.compare_to, name, "lit.png"))))]));
     }
     if (args.perf) {
-        summary.perf = await measure({ exe, engineRoot, sdk, scene, views, frames: Number(args.perf), rounds: Number(args.rounds), onLog });
+        const all = { scene: (d) => d, no_foliage_shadow: withoutFoliageShadows };
+        const mutations = Object.fromEntries(args["perf-variants"].split(",").map((k) => [k, all[k]]));
+        summary.perf = await measure({ exe, engineRoot, sdk, scene, views, frames: Number(args.perf), rounds: Number(args.rounds), onLog, mutations });
         summary.vulkan_errors = engine.error_lines.length;
         summary.error_lines = engine.error_lines;
     }
     log.end();
     fs.writeFileSync(path.join(outDir, "summary.json"), JSON.stringify(summary, null, 2) + "\n");
-    const perf = summary.perf && Object.fromEntries(["scene", "no_foliage_shadow"].map((k) => [k, { pass: summary.perf[k].pass, n: summary.perf[k].n, over: summary.perf[k].over_budget, ...summary.perf[k].frame_ms }]));
+    const perf = summary.perf && Object.fromEntries(Object.keys(summary.perf).filter((k) => summary.perf[k]?.frame_ms).map((k) => [k, { pass: summary.perf[k].pass, n: summary.perf[k].n, over: summary.perf[k].over_budget, ...summary.perf[k].frame_ms }]));
     console.log(JSON.stringify({ out: outDir, validation_layer_loaded: summary.validation_layer_loaded, material_warnings: summary.material_warnings, vulkan_errors: summary.vulkan_errors, foliage, perf, diff: summary.diff }, null, 2));
     if (summary.material_warnings || summary.vulkan_errors) process.exitCode = 1;
 }

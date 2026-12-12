@@ -58,6 +58,12 @@ class SwapTests(unittest.TestCase):
         self.assertEqual(once["entities"][1]["components"]["MeshRenderer"]["material"], "../x.yun.mat.json")
         self.assertEqual(scene["entities"][0]["components"]["MeshRenderer"]["mesh"], swap.ENV_SOURCE)
 
+    def test_patch_scene_applies_renderer_fields(self):
+        specs = [{"id": "af_x", "mesh": "../x.gltf", "material": "../x.yun.mat.json", "renderer": build.CHOGA_LOD}]
+        renderer = swap.patch_scene(scene_fixture(), specs)["entities"][1]["components"]["MeshRenderer"]
+        self.assertEqual(renderer["lod1_distance"], build.CHOGA_LOD["lod1_distance"])
+        self.assertLess(build.CHOGA_LOD["lod1_distance"], build.CHOGA_LOD["lod2_distance"])
+
     def test_real_scene_and_environment_swap(self):
         env = swap.read_json(ROOT / "assets/meshes/jeju_environment.gltf")
         out, placed = swap.strip_environment(env, build.TARGETS)

@@ -34,11 +34,15 @@ MATERIALS = {
     "choga_gap": {"textures": "choga_stone", "vectors": {"base_color": [0.26, 0.24, 0.21, 1.0]}},
     "choga_thatch": {"double_sided": True},
     "choga_wood": {},
-    # 집줄: 이엉 텍스처에 틴트. 이엉과 대비가 크면 원경에서 유리온실 살처럼 보인다
-    "choga_rope": {"textures": "choga_thatch", "vectors": {"base_color": [0.66, 0.61, 0.54, 1.0]}},
+    # 집줄: 이엉 텍스처에 틴트. 이엉과 대비가 크면 원경에서 유리온실 살, 위에서 자로 그은 그물처럼 보인다
+    "choga_rope": {"textures": "choga_thatch", "vectors": {"base_color": [0.80, 0.74, 0.64, 1.0]}},
     "choga_hanji": {"vectors": {"emissive": [1.5, 1.5, 1.5]}},
 }
 HOUSE_PARTS = ("thatch", "stone", "stone_damp", "gap", "wood", "rope", "hanji")
+# 초가 LOD: 엔진이 2000 삼각형 이상 메시마다 meshoptimizer 로 LOD1(50%)·LOD2(20%)를 만든다(engine mesh_lod.cpp).
+# 자동 거리(경계구 반지름 x 10 / x 25)는 파트마다 47~58m / 116~144m 로 달라 한 집이 따로따로 바뀌고 늦다.
+# 집 전체가 같은 거리에서 바뀌게 고정한다: 24m 부터는 짚 끝·줄이 몇 픽셀이라 LOD1 과 구분되지 않는다.
+CHOGA_LOD = {"lod1_distance": 24.0, "lod2_distance": 60.0}
 # 환경 glTF 의 메시 이름 -> (파일 접두사, 파트 -> 머티리얼, 빌더)
 TARGETS = {
     "hareubang_0": ("hareubang", {"hareubang": "hareubang"}, lambda: geometry.hareubang()),
@@ -96,7 +100,8 @@ def build(root: Path, scene_in: Path, scene_out: Path, texture_scale: float = 1.
             file = f"{prefix}_{part}.gltf" if len(parts) > 1 else f"{prefix}.gltf"
             per_part[part] = write_gltf(root / MESH_DIR / file, file[:-5], meshes[part], placements[env_name])
             entities.append({"id": f"{swap.ENTITY_PREFIX}{file[:-5]}", "mesh": f"../{MESH_DIR}/{file}",
-                             "material": f"../{MAT_DIR}/{material}.yun.mat.json"})
+                             "material": f"../{MAT_DIR}/{material}.yun.mat.json",
+                             **({"renderer": CHOGA_LOD} if env_name.startswith("house_") else {})})
         before = next(m for m in env["meshes"] if m["name"] == env_name)
         assets[env_name] = {"instances": len(placements[env_name]), "triangles_before": triangles(env, before),
                             "triangles_after": sum(per_part.values()), "triangles_after_by_part": per_part,

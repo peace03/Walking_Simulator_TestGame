@@ -180,10 +180,11 @@ def bake_stone(out: Path, res=1024):
     pick = np.random.default_rng(42).random(72 * 72)
     pores = (ss(0.40, 0.16, f1) * (pick[cid] > 0.6)).astype(np.float32)
     blotch = T.fbm(res, res, 4, 4, rng)
-    albedo = T.lerp(np.array([0.062, 0.065, 0.072]), np.array([0.165, 0.160, 0.152]), blotch)
-    albedo = albedo * np.clip(lum, 0.4, 2.0)[..., None] * (1 - 0.55 * pores)[..., None]
+    # 밭담·석등(assets/textures/basalt_*: 회흑색 0.14~0.22 + 검은 기공)과 같은 톤. 실험 C 는 30% 어둡고 푸르렀다.
+    albedo = T.lerp(np.array([0.105, 0.102, 0.098]), np.array([0.215, 0.208, 0.196]), blotch)
+    albedo = albedo * np.clip(lum, 0.55, 1.7)[..., None] ** 0.8 * (1 - 0.62 * pores)[..., None]
     lichen = ss(0.62, 0.72, T.fbm(res, res, 6, 5, rng))
-    albedo = T.lerp(albedo, np.array([0.22, 0.23, 0.17]), lichen * 0.45)
+    albedo = T.lerp(albedo, np.array([0.24, 0.24, 0.20]), lichen * 0.35)
     pore_n = normal_from_height(-0.004 * pores.astype(np.float32), 1.0 / res, 1.0 / res)
     n = np.stack([nor[..., 0] * 1.2 + pore_n[..., 0], nor[..., 1] * 1.2 + pore_n[..., 1], nor[..., 2] * pore_n[..., 2]], -1)
     n /= np.linalg.norm(n, axis=-1, keepdims=True)
@@ -226,13 +227,14 @@ def bake_thatch(out: Path, res=1024):
     weather = T.fbm(res, res, 3, 5, rng)
     damp = T.fbm(res, res, 5, 4, rng)
     # 묵은 새(띠) 지붕: 밝은 노랑이 아니라 햇볕에 바랜 황갈색 + 회갈색 + 젖어 검어진 자리
-    albedo = T.lerp(np.array([0.135, 0.100, 0.052]), np.array([0.400, 0.305, 0.160]), shade)
-    albedo = T.lerp(albedo, np.array([0.175, 0.155, 0.120]), ss(0.42, 0.72, weather) * 0.50)
-    albedo = T.lerp(albedo, np.array([0.085, 0.068, 0.042]), ss(0.60, 0.85, damp) * 0.30)
-    albedo = albedo * (0.50 + 0.70 * h)[..., None]
+    # 원경(밉 평균)이 어둡지 않게 바탕을 밝히고, 밉에서도 남는 큰 얼룩(바랜 자리·새로 덮은 자리)으로 면을 나눈다.
+    albedo = T.lerp(np.array([0.200, 0.145, 0.070]), np.array([0.490, 0.370, 0.180]), shade)
+    albedo = T.lerp(albedo, np.array([0.300, 0.262, 0.190]), ss(0.45, 0.75, weather) * 0.40)
+    albedo = T.lerp(albedo, np.array([0.120, 0.095, 0.060]), ss(0.62, 0.86, damp) * 0.30)
+    albedo = albedo * (0.68 + 0.45 * h)[..., None]
     broad = box_blur(h, res * 0.02)
     normal = normal_from_height((h * 0.007 + broad * 0.016).astype(np.float32), 2.0 / res, 2.0 / res)
-    ao = np.clip(0.50 + 0.65 * h - 0.6 * np.clip(box_blur(h, res * 0.008) - h, 0, 1), 0.28, 1.0)
+    ao = np.clip(0.62 + 0.50 * h - 0.5 * np.clip(box_blur(h, res * 0.008) - h, 0, 1), 0.45, 1.0)
     rough = 0.95 - 0.05 * h + 0.04 * (weather - 0.5)
     return write_set(out, "choga_thatch", albedo, normal, rough, ao)
 
@@ -256,10 +258,11 @@ def bake_wood(out: Path, res=1024):
     fiber = T.fbm(res, res, 180, 3, rng, aspect=0.04)
     crack = ss(0.80, 0.90, T.fbm(res, res, 90, 3, rng, aspect=0.05))
     grey = T.fbm(res, res, 3, 4, rng)
-    albedo = T.lerp(np.array([0.052, 0.027, 0.013]), np.array([0.19, 0.105, 0.048]), rings * 0.28 + fiber * 0.72)
-    albedo = T.lerp(albedo, np.array([0.15, 0.13, 0.11]), ss(0.42, 0.72, grey) * 0.65)
-    albedo = albedo * (1 - 0.70 * crack)[..., None]
-    albedo = T.lerp(albedo, np.array([0.030, 0.016, 0.008]), knots * 0.85)
+    # 비바람에 바랜 회갈색 목재. 실험 C 는 채도가 높은 주황(0.19, 0.105, 0.048)이라 기둥·문이 주황 얼룩처럼 보였다.
+    albedo = T.lerp(np.array([0.060, 0.045, 0.032]), np.array([0.180, 0.135, 0.095]), rings * 0.28 + fiber * 0.72)
+    albedo = T.lerp(albedo, np.array([0.165, 0.150, 0.132]), ss(0.30, 0.70, grey) * 0.75)
+    albedo = albedo * (1 - 0.60 * crack)[..., None]
+    albedo = T.lerp(albedo, np.array([0.040, 0.030, 0.022]), knots * 0.80)
     h = (0.0016 * rings + 0.0022 * fiber - 0.0050 * crack + 0.0015 * knots).astype(np.float32)
     normal = normal_from_height(h, 1.0 / res, 1.0 / res)
     ao = cavity_ao(h, res, ((0.006, 0.003, 0.55), (0.02, 0.006, 0.25)))

@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { HITCH_MS, PROBES, captureTargets, errorLine, evaluateProbe, footprint, frameSummary, lookAt, isolateMeshPaths, materialWarning, percentile, probeDocument, profileView, withPoseCameras } from "./lib.mjs";
+import { HITCH_MS, PROBES, assetViews, captureTargets, errorLine, evaluateProbe, footprint, frameSummary, lookAt, isolateMeshPaths, materialWarning, percentile, probeDocument, profileView, withPoseCameras } from "./lib.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const readJson = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, p), "utf8").replace(/^﻿/, ""));
@@ -70,6 +70,17 @@ test("촬영 대상은 환경 glTF 의 첫 돌하르방·초가", () => {
     assert.equal(eye.length, 6);
     const materials = fs.readdirSync(path.join(ROOT, "materials/asset_factory")).map((f) => f.replace(".yun.mat.json", ""));
     for (const name of materials) assert.ok(eye.some((v) => v.materials.includes(name)), `${name}: 프로브할 시점이 없다`);
+});
+
+test("capture_views 에셋 시점: 눈높이 5 + 돌하르방·초가 6방위", () => {
+    const camera = readJson("scenes/main.yun.scene.json").entities.find((e) => e.id === "main_camera");
+    const views = assetViews(readJson("assets/meshes/jeju_environment.gltf"), camera);
+    const names = views.map((v) => v.name);
+    assert.equal(new Set(names).size, names.length);
+    for (const name of ["eye/choga_front", "eye/choga_far", "eye/hareubang_eyes", "choga/top_down", "hareubang/orbit_back"]) assert.ok(names.includes(name), name);
+    assert.equal(views.length, 15);
+    for (const { pose } of views) assert.ok([...pose.position, ...pose.rotation_euler_deg].every(Number.isFinite));
+    assert.ok(views.find((v) => v.name === "choga/top_down").pose.rotation_euler_deg[0] < -80, "위에서 내려다본다");
 });
 
 // 다중 프레임을 아는 엔진(frames_sampled 반환)과 모르는 구버전을 흉내 낸다.

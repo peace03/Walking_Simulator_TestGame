@@ -52,6 +52,7 @@ node tools/engine_root.mjs --link   # 링크만 갱신 (tsconfig.json 이 .yunre
 `assets/foliage/placement0.png`(R 잔디, G 억새) 마스크를 씁니다.
 
 - 종 표·거리: `generate_jeju_world.py` 의 `FOL_TREES`. 변형은 레이아웃 순번 % 변형 수로 고릅니다.
+  잎 `alpha_cutoff` 는 0.5(엔진 688319f 권고, 커버리지 보존 알파 테스트), 임포스터는 LOD1 바로 뒤(90~140m)입니다. `docs/experiments/exp_e_foliage/impostor/REPORT.md`.
 - 잎 반투과는 `part_materials` 로 잎 부분(glTF 재질 이름 `leaf_*`, `palm`)에만 `materials/foliage_leaf.yun.mat.json` 을 줍니다.
   줄기는 glTF 재질 그대로입니다.
 - 충돌(줄기)과 감귤 열매 위치는 같은 자리(`L.fol`)에서 나옵니다. 수관 모양을 바꾸면 열매 공식(`build_scene`)도 확인하십시오.

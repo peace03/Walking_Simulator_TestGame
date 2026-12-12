@@ -1115,13 +1115,13 @@ def shore_foam_mask(L: Layout):
 FOL_SEED = 11  # FoliageField.seed (잔디·억새 산포, 바람 위상)
 FOL_BASE_SPECIES = 2  # 0 잔디, 1 억새(바이옴 마스크) 다음부터 나무 종
 # kind: 소품 함수(-> (LOD0, LOD1) parts), 변형 수, 박는 깊이(m, 메시에 굽는다), LOD1·임포스터·컬 거리(m), 그림자.
-#       임포스터는 원경 전용으로 멀리 둔다: 엔진 임포스터(8x8 아틀라스, 해시 알파 테스트)는 수관이 메시 LOD 보다
-#       작고 성기게 그려져 한라산 데크 같은 중경 조망에서 숲이 비어 보였다.
+#       임포스터 거리: 엔진 688319f 가 임포스터에도 커버리지 보존 알파·CSM 그림자를 주므로 멀리 밀 필요 없이
+#       LOD1 바로 뒤(+60~100m)로 둔다. 잎 alpha_cutoff 는 0.5(엔진 권고).
 FOL_TREES = {
-    "tangerine": dict(fn=P.tangerine_tree, variants=2, sink=0.10, lod1=22.0, impostor=160.0, cull=500.0, shadows=True),
-    "camellia": dict(fn=P.camellia_tree, variants=2, sink=0.08, lod1=25.0, impostor=160.0, cull=600.0, shadows=True),
-    "palm": dict(fn=P.palm_tree, variants=2, sink=0.20, lod1=35.0, impostor=260.0, cull=900.0, shadows=True),
-    "forest": dict(fn=P.forest_tree, variants=3, sink=0.15, lod1=30.0, impostor=260.0, cull=900.0, shadows=True),
+    "tangerine": dict(fn=P.tangerine_tree, variants=2, sink=0.10, lod1=22.0, impostor=90.0, cull=500.0, shadows=True),
+    "camellia": dict(fn=P.camellia_tree, variants=2, sink=0.08, lod1=25.0, impostor=100.0, cull=600.0, shadows=True),
+    "palm": dict(fn=P.palm_tree, variants=2, sink=0.20, lod1=35.0, impostor=140.0, cull=900.0, shadows=True),
+    "forest": dict(fn=P.forest_tree, variants=3, sink=0.15, lod1=30.0, impostor=140.0, cull=900.0, shadows=True),
     # 새별오름·섬 전역의 큰 억새 다발(옛 정적 메시). 메시는 foliage_eulalia_clump.gltf 그대로
     "eulalia": dict(fn=None, variants=1, sink=0.0, lod1=0.0, impostor=70.0, cull=300.0, shadows=False),
 }

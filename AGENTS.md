@@ -56,6 +56,16 @@ node tools/engine_root.mjs --link   # 링크만 갱신 (tsconfig.json 이 .yunre
 - 후보 계산은 `out/foliage_cache/` 에 캐시됩니다(처음 약 30초).
 - 엔진과 맞는지: `capture_views.mjs` summary 의 `foliage.total_instances` = 잔디·억새 + 생성기가 출력한 나무 자리 합.
 
+## 물 (바다·백록담)
+
+- 바다: `jeju_ocean` 의 `WaterSurface`. 해안 포말 세기는 `assets/terrain/shore_foam_mask.png`(생성기 `shore_foam_mask`,
+  협재 히어로 패치 안 `SHORE_FOAM_HERO_IN`, 완경사 만 `SHORE_FOAM_GENTLE`).
+- 백록담: 수면·반경·식생 제외 반경은 생성기 `LAKE_*` 표 한 곳에서 정합니다(걷기 높이는 `scripts/jeju_terrain.ts` 의 `LAKE_LEVEL`).
+  엔진이 보이는 첫 WaterSurface 하나만(무한 평면으로) 그리므로 `baengnokdam_water` 는 숨겨 두고 메시 호수
+  (`jeju_ocean.gltf` + `materials/baengnokdam_lake.yun.mat.json`)가 그립니다. 엔진이 여러 개·범위 제한을 지원하면
+  `LAKE_WATER_SURFACE = True` 로 바꾸고 생성기를 다시 돌리면 메시 호수가 빠지고 WaterSurface 가 켜집니다.
+- 해변·호숫가 높이(`jeju_height`)를 바꾸면 하이트맵 `assets/terrain/jeju_h05.r16` 도 다시 만들어야 식생이 뜨지 않습니다.
+
 ## 실행 (엔진 루트에서)
 
 ```powershell

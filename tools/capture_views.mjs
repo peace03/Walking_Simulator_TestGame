@@ -39,8 +39,17 @@ export function defaultViews(env, camera) {
         { name: "orchard", pose: lookAt([-166.4, 21.3, 243.8], [-171.4, 20.4, 238.8]) },
         { name: "beacon", pose: near(env, "beacon_0", [5, 2.5, 5], [0, 1.2, 0]) },
         ...FOLIAGE_VIEWS,
+        ...WATER_VIEWS,
     ];
 }
+
+/** 물 대표 시점: 협재 히어로 패치 서쪽 경계(x -561) 너머 만 둘레 포말, 백록담 화구호. */
+export const WATER_VIEWS = [
+    { name: "hyeopjae_edge", pose: lookAt([-545, 4.9, 172], [-600, 0.2, 157]) },      // 해변 눈높이: 구운 포말 -> 동적 포말 경계
+    { name: "hyeopjae_bay", pose: lookAt([-560, 16.0, 200], [-585, 0.0, 150]) },     // 경계 위 내려다보기
+    { name: "baengnokdam_rim", pose: lookAt([28, 149.5, 6], [-4, 128.5, -2]) },     // 화구 테두리에서 호수
+    { name: "baengnokdam_shore", pose: lookAt([17.5, 130.6, 3], [-10, 128.4, -4]) }, // 호숫가 눈높이
+];
 
 /** 식생 대표 시점 (eye, target 월드 좌표; 지면 높이는 generate_jeju_world.H 로 구함). */
 export const FOLIAGE_VIEWS = [

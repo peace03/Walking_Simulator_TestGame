@@ -24,9 +24,14 @@ export const ALLOWED = {
     "WaterSurface.wave_height_m": [0.05, 1.5],
 };
 
-/** 컴포넌트의 편집 대상 엔티티: 보이는 것(visible 이 false 가 아닌 것) 중 첫째. 엔진도 보이는 첫 WaterSurface 만
- * 그리므로, 숨겨 둔 백록담 WaterSurface 가 엔티티 순서에 따라 대상이 되는 일이 없다. */
-const editTarget = (sceneDoc, name) => sceneDoc.entities.findIndex((e) => e.components[name] && e.components[name].visible !== false);
+/** 컴포넌트의 편집 대상 엔티티: 보이는 것(visible 이 false 가 아닌 것) 중 첫째. WaterSurface 는 엔진의 '첫 수면'처럼
+ * 범위(radius_m·bounds_xz) 없는 바다를 먼저 고른다. 그래서 백록담 원판 수면이 엔티티 순서에 따라 대상이 되는 일이 없다. */
+const bounded = (c) => c.radius_m > 0 || Array.isArray(c.bounds_xz);
+const editTarget = (sceneDoc, name) => {
+    const visible = (e) => e.components[name] && e.components[name].visible !== false;
+    const sea = name === "WaterSurface" ? sceneDoc.entities.findIndex((e) => visible(e) && !bounded(e.components[name])) : -1;
+    return sea >= 0 ? sea : sceneDoc.entities.findIndex(visible);
+};
 
 /** 현재 씬에서 편집 대상 컴포넌트 값만 뽑는다 (진단기 입력). */
 export function environmentState(sceneDoc) {

@@ -488,20 +488,6 @@ def tex_grass(out, size=512, seed=26):
                     np.full((size, size), 0.8, np.float32), alpha=alpha)
 
 
-def tex_ocean_normal(out, size=1024, seed=31):
-    """타일링 바다 노멀맵: 방향성 사인 파랑 + fBm 잔물결."""
-    rng = np.random.default_rng(seed)
-    Y, X = np.mgrid[0:size, 0:size].astype(np.float32) / size
-    h = np.zeros((size, size), np.float32)
-    for (kx, ky, amp) in [(3, 1, 1.0), (2, -3, 0.7), (5, 2, 0.45), (-4, 5, 0.35), (9, -4, 0.2), (7, 11, 0.12)]:
-        ph = rng.random() * 2 * np.pi
-        h += amp * np.sin(2 * np.pi * (kx * X + ky * Y) + ph)
-    h += 1.6 * fbm(size, size, 8, 6, rng) + 0.6 * fbm(size, size, 32, 3, rng)
-    n = height_to_normal(h * 2.2, 1.0)
-    save_normal(out / "ocean_normal.png", n)
-    return ["ocean_normal.png"]
-
-
 def tex_misc(out):
     """작은 단색 계열: 감귤바구니 등 공통 짚 짜임 / 흰 바탕 MR."""
     files = []

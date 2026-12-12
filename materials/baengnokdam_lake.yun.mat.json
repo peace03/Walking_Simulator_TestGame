@@ -1,5 +1,0 @@
-{
-  "version": "1.0",
-  "shader": "pbr_forward",
-  "scalars": { "water_normal_scroll_speed": 0.5, "water_foam_depth": 0.12, "max_refraction_path": 3.0 }
-}

@@ -60,10 +60,10 @@ node tools/engine_root.mjs --link   # 링크만 갱신 (tsconfig.json 이 .yunre
 
 - 바다: `jeju_ocean` 의 `WaterSurface`. 해안 포말 세기는 `assets/terrain/shore_foam_mask.png`(생성기 `shore_foam_mask`,
   협재 히어로 패치 안 `SHORE_FOAM_HERO_IN`, 완경사 만 `SHORE_FOAM_GENTLE`).
-- 백록담: 수면·반경·식생 제외 반경은 생성기 `LAKE_*` 표 한 곳에서 정합니다(걷기 높이는 `scripts/jeju_terrain.ts` 의 `LAKE_LEVEL`).
-  엔진이 보이는 첫 WaterSurface 하나만(무한 평면으로) 그리므로 `baengnokdam_water` 는 숨겨 두고 메시 호수
-  (`jeju_ocean.gltf` + `materials/baengnokdam_lake.yun.mat.json`)가 그립니다. 엔진이 여러 개·범위 제한을 지원하면
-  `LAKE_WATER_SURFACE = True` 로 바꾸고 생성기를 다시 돌리면 메시 호수가 빠지고 WaterSurface 가 켜집니다.
+- 백록담: `baengnokdam_water` 의 `WaterSurface` 원판(엔진 be73580 이후 다중 수면, 엔티티 XZ = 호수 중심 `HALLA`).
+  수면·반경(`radius_m`)·가장자리(`edge_softness_m`)·식생 제외 반경은 생성기 `LAKE_*` 표 한 곳에서 정합니다.
+  걷기 높이는 `scripts/jeju_terrain.ts` 의 `LAKE_LEVEL` 과 'r < 40m 이면 호수' 규칙이라 수면을 바꾸면 두 곳을, 반경은 40m 미만으로.
+  반사는 `planar`(화구벽 거울상), 물가 포말은 거의 끔(위에서 가는 흰 선으로 보임). 젖은 해안선·포말 마스크는 첫 수면(바다)만.
 - 해변·호숫가 높이(`jeju_height`)를 바꾸면 하이트맵 `assets/terrain/jeju_h05.r16` 도 다시 만들어야 식생이 뜨지 않습니다.
 
 ## 실행 (엔진 루트에서)

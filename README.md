@@ -97,8 +97,8 @@ powershell -ExecutionPolicy Bypass -File scripts/package.ps1 -Project C:\Project
 
 ```
 assets/env/        jeju_golden_sky.hdr (2048x1024 RGBE HDRI)
-assets/textures/   지형·히어로 패치·현무암·초가·회반죽·목재·수피·잎(RGBA)·야자수·억새·감귤·진주·올레 리본·바다 노멀 PNG
-assets/meshes/     jeju_terrain / jeju_ocean / jeju_environment + 인터랙티브 glTF 11종 (+ .bin)
+assets/textures/   지형·히어로 패치·현무암·초가·회반죽·목재·수피·잎(RGBA)·야자수·억새·감귤·진주·올레 리본 PNG
+assets/meshes/     jeju_terrain / jeju_environment + 인터랙티브 glTF 11종 (+ .bin)
 materials/props/   소품 재질 원본 .yun.mat.json 30종 (생성기가 glTF 에 굽는다)
 scenes/            main.yun.scene.json (생성됨)
 scripts/           jeju_terrain, game_state, walker_camera, time_of_day, minigame_* 4종, ambient_life, jeju_director

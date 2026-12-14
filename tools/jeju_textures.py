@@ -418,7 +418,7 @@ def tex_palm(out, size=512, seed=24):
     rib = np.abs(dx) < 0.012
     # 소엽: 엽축에서 바깥으로 비스듬히 뻗는 줄
     phase = (np.abs(dx) * 1.2 + t) * 46
-    leaflet = (np.abs((phase % 1.0) - 0.5) < 0.40) & (np.abs(dx) < width)
+    leaflet = (np.abs((phase % 1.0) - 0.5) < 0.46) & (np.abs(dx) < width)
     tips = np.abs(dx) < width * (0.85 + 0.15 * value_noise(size, size, 4, 40, rng))
     alpha = ((leaflet & tips) | rib).astype(np.float32)
     shade = 0.75 + 0.25 * (1 - np.abs(dx) / np.maximum(width, 1e-3))

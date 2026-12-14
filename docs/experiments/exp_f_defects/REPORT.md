@@ -33,3 +33,11 @@
 수정(`tools/jeju_props.py camellia_tree`): 카드 150 -> 190 장, 크기 0.78 -> 0.66, 껍질 반경 (0.4,0.72) -> (0.3,0.56), 기울기 ±14 -> ±10°. alpha_cutoff 0.5·LOD 거리는 그대로.
 `camellia_cards.jpg` (왼쪽 전 / 오른쪽 후): 좌우 조각 제거, 윤곽이 매끈해짐. 수관이 약간 작아 보이고 가지 밑동이 더 드러남.
 측정(camellia + halla_forest, 300프레임, `--perf`): p95 중앙값 7.59 / 최대 8.04 ms (<=16.67), 재질 경고 0, Vulkan 에러 0.
+
+## 엔진 c40b515 (ECR-G13 알파 mip 커버리지) 반영 후 확인
+엔진은 공용 C:/project/game/YunReal (c40b515, Release 빌드 완료, 이 작업에서 빌드 안 함). 같은 시점·1280x720.
+- 엔진만 반영 (`after2_palm_close.jpg` vs 이전 `after_palm_close_tex.jpg`): 점묘 반투명이 거의 그대로(평균 픽셀 차 3/255). 소엽 틈 20 % 텍스처에서는 효과가 작았음.
+- 텍스처 조정 (`after3_palm_close.jpg`): `tools/jeju_textures.py tex_palm` 소엽 폭 0.40 -> 0.46 (몸통 틈 약 8 %), 알베도 알파만 재생성. 하늘 비침·점묘가 거의 사라지고 잎이 꽉 찬 녹색 면으로 보임(가장자리에 미세한 알갱이만 남음).
+- 먼 잎 그림자 (`after2/after3_palm_far_shadow.jpg`): 임포스터 야자 수관이 과하게 꽉 차지 않고 소엽 결이 남음. 그림자 이상 없음.
+- 성능(palm_close·palm_far_shadow·spawn·camellia·halla_forest, 300프레임 --perf): p95 최대 7.9 ms (중앙값 6.5~7.0) <= 16.67. 재질 경고 0, Vulkan 에러 0. max 17~22 ms 는 일시 스파이크.
+- 남은 문제: 잎 가장자리에 미세 알갱이(TAA 노이즈) 잔존. 소엽 결이 줄어 잎이 약간 밋밋함.

@@ -1,0 +1,62 @@
+{
+  "run_mid": {
+    "out": "<workspace>\\out\\playtest\\b01_run_fovkick.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "run_log": [],
+  "jump": {
+    "out": "<workspace>\\out\\playtest\\b02_jump.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "photo_on": {
+    "out": "<workspace>\\out\\playtest\\b10_photo_on.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "photo_zoom": {
+    "out": "<workspace>\\out\\playtest\\b11_photo_zoom.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "photo_shutter": {
+    "out": "<workspace>\\out\\playtest\\b12_photo_after_shutter_toast.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "photo_log": [
+    "[info] [yr_script] [포토 모드] 뷰파인더 ON — 휠: 망원 줌, F: 셔터(사진 저장)",
+    "[info] [yr_script] [찰칵] 절경이 뷰파인더 안에 없어요 — 1~6 키로 명소로 이동한 뒤 절경 쪽(화면 중앙 30° 이내)을 바라보고 찍어 보세요",
+    "[info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6"
+  ],
+  "photo_off": {
+    "out": "<workspace>\\out\\playtest\\b13_photo_off.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "userdata": [
+    "/Walking_Simulator_TestGame/screenshots/Walking_Simulator_TestGame_20261214_082034_411.png 5110451"
+  ],
+  "photo_dof": {
+    "out": "<workspace>\\out\\playtest\\b14_photo_dof_on.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "run_nofx": {
+    "out": "<workspace>\\out\\playtest\\b20_run_effects_off.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "summary": {
+    "vulkan_errors": 0,
+    "material_warnings": 0,
+    "other_warnings": 1,
+    "warn_sample": [
+      "[2026-12-14 17:19:59.195] [yunreal_player] [warning] SkyAtmosphere.dynamic_sky overrides environment_hdri (dynamic Sky-SH / IBL is used)."
+    ],
+    "vk_sample": [],
+    "mat_sample": [],
+    "lines": 337
+  }
+}

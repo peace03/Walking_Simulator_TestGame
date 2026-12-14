@@ -1,0 +1,195 @@
+[2026-12-14 17:28:55.075] [yunreal_player] [info] [yr_script] JEJU OLLE 워커 준비: (-478.0, 3.82, 178.0) yaw=-50.0 | WASD 이동, Shift 달리기, Space 점프, 드래그/QE/RV 시선, F 상호작용, P 포토, 1~6 이동, G 투어, T 시간대
+[2026-12-14 17:28:55.076] [yunreal_player] [info] [yr_script] time_of_day: 08:29 시작, 하루 1200초 (T 키로 다음 시간대)
+[2026-12-14 17:28:55.077] [yunreal_player] [info] [yr_script] 포토 투어 준비: P/C 로 뷰파인더, F 셔터로 6대 절경 스탬프 & 봉수대 점화
+[2026-12-14 17:28:55.077] [yunreal_player] [info] [yr_script] === JEJU OLLE: 섬의 숨결 === 지역 6곳, 시작 지점(협재) 지형고 2.10m
+[2026-12-14 17:28:55.077] [yunreal_player] [info] [yr_script] 진행: 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6
+[2026-12-14 17:28:56.917] [yunreal_player] [warning] SkyAtmosphere.dynamic_sky overrides environment_hdri (dynamic Sky-SH / IBL is used).
+[2026-12-14 17:29:02.663] [yunreal_player] [info] Terrain GPU textures: 354.9 MiB (layer arrays 85.3 MiB BC3/BC1, SVT cache 0.0 MiB)
+[2026-12-14 17:29:03.791] [yunreal_player] [info] [yr_script] [시간대] 상쾌한 아침 08:30
+[2026-12-14 17:29:03.792] [yunreal_player] [info] [yr_script] 📍 시작: 협재 에메랄드 해변 & 돌담 포구 — 에메랄드빛 라군과 목재 부두, 돌하르방이 반기는 올레 시작점. 해변의 진주·소라 8개를 찾아보세요.
+[2026-12-14 17:29:07.938] [yunreal_player] [info] [yr_script] [빠른 이동] 1. 협재 에메랄드 해변 & 돌담 포구 (으)로 이동합니다
+[2026-12-14 17:29:14.393] [yunreal_player] [info] [yr_script] [pose] -478.00 3.82 178.00 -55.2 -1.8
+[2026-12-14 17:29:20.762] [yunreal_player] [info] [yr_script] [pose] -491.89 3.86 189.39 -230.7 -1.8
+[2026-12-14 17:29:20.859] [yunreal_player] [info] [yr_script] [해녀 보물] 진주 조개 발견! 1/8 — 테왁으로 옮깁니다
+[2026-12-14 17:29:21.521] [yunreal_player] [info] [yr_script] [pose] -491.89 3.86 189.39 -230.7 -1.8
+[2026-12-14 17:29:26.024] [yunreal_player] [info] [yr_script] [pose] -499.96 1.84 156.63 -346.2 -1.8
+[2026-12-14 17:29:27.502] [yunreal_player] [info] [yr_script] [pose] -502.09 1.67 156.25 -280.2 -1.8
+[2026-12-14 17:29:27.590] [yunreal_player] [info] [yr_script] [해녀 보물] 황금 소라 발견! 2/8 — 테왁으로 옮깁니다
+[2026-12-14 17:29:28.229] [yunreal_player] [info] [yr_script] [pose] -502.09 1.67 156.25 -280.2 -1.8
+[2026-12-14 17:29:30.965] [yunreal_player] [info] [yr_script] [pose] -525.68 2.20 160.22 -257.7 -1.8
+[2026-12-14 17:29:31.743] [yunreal_player] [info] [yr_script] [pose] -527.13 2.07 159.87 -277.2 -1.8
+[2026-12-14 17:29:31.827] [yunreal_player] [info] [yr_script] [해녀 보물] 진주 조개 발견! 3/8 — 테왁으로 옮깁니다
+[2026-12-14 17:29:32.463] [yunreal_player] [info] [yr_script] [pose] -527.13 2.07 159.87 -277.2 -1.8
+[2026-12-14 17:29:33.731] [yunreal_player] [info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 3/8 · 절경 스탬프 0/6
+[2026-12-14 17:29:34.975] [yunreal_player] [info] [yr_script] [pose] -546.60 4.90 169.29 -244.2 -1.8
+[2026-12-14 17:29:36.212] [yunreal_player] [info] [yr_script] [pose] -547.35 4.79 168.56 -314.7 -1.8
+[2026-12-14 17:29:36.314] [yunreal_player] [info] [yr_script] [해녀 보물] 진주 조개 발견! 4/8 — 테왁으로 옮깁니다
+[2026-12-14 17:29:39.785] [yunreal_player] [info] [yr_script] [pose] -547.35 4.79 168.56 -314.7 -1.8
+[2026-12-14 17:29:44.396] [yunreal_player] [info] [yr_script] [pose] -514.78 2.92 162.10 -439.2 -1.8
+[2026-12-14 17:29:47.737] [yunreal_player] [info] [yr_script] [pose] -483.49 1.21 151.33 -430.2 -1.8
+[2026-12-14 17:29:50.642] [yunreal_player] [info] [yr_script] [pose] -472.74 1.23 149.85 -442.2 -1.8
+[2026-12-14 17:29:50.729] [yunreal_player] [info] [yr_script] [해녀 보물] 진주 조개 발견! 5/8 — 테왁으로 옮깁니다
+[2026-12-14 17:29:51.398] [yunreal_player] [info] [yr_script] [pose] -472.74 1.23 149.85 -442.2 -1.8
+[2026-12-14 17:29:53.310] [yunreal_player] [info] [yr_script] [pose] -455.59 1.91 151.55 -455.7 -1.8
+[2026-12-14 17:29:53.407] [yunreal_player] [info] [yr_script] [해녀 보물] 진주 조개 발견! 6/8 — 테왁으로 옮깁니다
+[2026-12-14 17:29:54.028] [yunreal_player] [info] [yr_script] [pose] -455.59 1.91 151.55 -455.7 -1.8
+[2026-12-14 17:29:56.687] [yunreal_player] [info] [yr_script] [pose] -437.53 1.04 138.99 -415.2 -1.8
+[2026-12-14 17:29:57.900] [yunreal_player] [info] [yr_script] [pose] -436.79 1.07 139.52 -485.7 -1.8
+[2026-12-14 17:29:57.980] [yunreal_player] [info] [yr_script] [해녀 보물] 진주 조개 발견! 7/8 — 테왁으로 옮깁니다
+[2026-12-14 17:29:58.629] [yunreal_player] [info] [yr_script] [pose] -436.79 1.07 139.52 -485.7 -1.8
+[2026-12-14 17:30:01.151] [yunreal_player] [info] [yr_script] [pose] -415.94 3.79 154.49 -485.7 -1.8
+[2026-12-14 17:30:01.256] [yunreal_player] [info] [yr_script] [해녀 보물] 황금 소라 발견! 8/8 — 테왁으로 옮깁니다
+[2026-12-14 17:30:02.661] [yunreal_player] [info] [yr_script] [해녀 보물 완료] 진주·소라 8개를 모두 테왁에 모았습니다! 숨비소리가 바다에 퍼집니다 🌊
+[2026-12-14 17:30:03.702] [yunreal_player] [info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 8/8 · 절경 스탬프 0/6
+[2026-12-14 17:30:08.321] [yunreal_player] [info] [yr_script] [빠른 이동] 1. 협재 에메랄드 해변 & 돌담 포구 (으)로 이동합니다
+[2026-12-14 17:30:14.975] [yunreal_player] [info] [yr_script] [포토 모드] 뷰파인더 ON — 휠: 망원 줌, F: 셔터(사진 저장)
+[2026-12-14 17:30:16.304] [yunreal_player] [info] [yr_script] [찰칵! 스탬프 1/6] 협재 에메랄드 해변 & 돌담 포구 — 고대 봉수대 #1 에 불꽃이 피어오릅니다 🔥
+[2026-12-14 17:30:17.645] [yunreal_player] [info] Screenshot saved: Walking_Simulator_TestGame_20261214_083016_308.png
+[2026-12-14 17:30:21.636] [yunreal_player] [info] [yr_script] [포토 모드] OFF
+[2026-12-14 17:30:22.582] [yunreal_player] [info] [yr_script] [빠른 이동] 2. 서귀포 감귤 과수원 마을 (으)로 이동합니다
+[2026-12-14 17:30:24.892] [yunreal_player] [info] [yr_script] 📍 2. 서귀포 감귤 과수원 마을 — 남향 돌담 과수원에 한라봉이 주렁주렁. 감귤 12개를 수확해 바구니를 채워보세요.
+[2026-12-14 17:30:32.053] [yunreal_player] [info] [yr_script] [pose] -108.00 29.60 222.00 143.7 -12.2
+[2026-12-14 17:30:34.989] [yunreal_player] [info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 8/8 · 절경 스탬프 1/6
+[2026-12-14 17:30:38.372] [yunreal_player] [info] [yr_script] [pose] -105.74 26.34 234.54 190.2 -12.2
+[2026-12-14 17:30:39.479] [yunreal_player] [info] [yr_script] [pose] -106.52 25.75 236.56 158.7 -12.2
+[2026-12-14 17:30:39.559] [yunreal_player] [info] [yr_script] [감귤 수확] 1/12 개 — 바구니로 쏙!
+[2026-12-14 17:30:40.180] [yunreal_player] [info] [yr_script] [pose] -106.52 25.74 236.56 158.7 -12.2
+[2026-12-14 17:30:40.301] [yunreal_player] [info] [yr_script] [감귤 수확] 2/12 개 — 바구니로 쏙!
+[2026-12-14 17:30:40.931] [yunreal_player] [info] [yr_script] [pose] -106.52 25.74 236.56 158.7 -12.2
+[2026-12-14 17:30:43.106] [yunreal_player] [info] [yr_script] [pose] -111.95 25.20 237.11 95.7 -12.2
+[2026-12-14 17:30:43.210] [yunreal_player] [info] [yr_script] [감귤 수확] 3/12 개 — 바구니로 쏙!
+[2026-12-14 17:30:43.833] [yunreal_player] [info] [yr_script] [pose] -111.95 25.20 237.11 95.7 -12.2
+[2026-12-14 17:30:44.554] [yunreal_player] [info] [yr_script] [pose] -112.82 25.02 237.57 118.2 -12.2
+[2026-12-14 17:30:44.649] [yunreal_player] [info] [yr_script] [감귤 수확] 4/12 개 — 바구니로 쏙!
+[2026-12-14 17:30:45.269] [yunreal_player] [info] [yr_script] [pose] -112.82 25.02 237.57 118.2 -12.2
+[2026-12-14 17:30:47.235] [yunreal_player] [info] [yr_script] [pose] -112.19 24.24 241.07 179.7 -12.2
+[2026-12-14 17:30:48.145] [yunreal_player] [info] [yr_script] [pose] -113.00 23.89 242.38 148.2 -12.2
+[2026-12-14 17:30:48.253] [yunreal_player] [info] [yr_script] [감귤 수확] 5/12 개 — 바구니로 쏙!
+[2026-12-14 17:30:48.891] [yunreal_player] [info] [yr_script] [pose] -113.00 23.88 242.38 148.2 -12.2
+[2026-12-14 17:30:48.981] [yunreal_player] [info] [yr_script] [감귤 수확] 6/12 개 — 바구니로 쏙!
+[2026-12-14 17:30:49.621] [yunreal_player] [info] [yr_script] [pose] -113.00 23.88 242.38 148.2 -12.2
+[2026-12-14 17:30:51.597] [yunreal_player] [info] [yr_script] [pose] -118.01 23.50 242.88 95.7 -12.2
+[2026-12-14 17:30:51.682] [yunreal_player] [info] [yr_script] [감귤 수확] 7/12 개 — 바구니로 쏙!
+[2026-12-14 17:30:55.274] [yunreal_player] [info] [yr_script] [pose] -118.01 23.50 242.88 95.7 -12.2
+[2026-12-14 17:30:55.387] [yunreal_player] [info] [yr_script] [감귤 수확] 8/12 개 — 바구니로 쏙!
+[2026-12-14 17:30:56.031] [yunreal_player] [info] [yr_script] [pose] -118.01 23.50 242.88 95.7 -12.2
+[2026-12-14 17:30:58.204] [yunreal_player] [info] [yr_script] [pose] -118.69 24.44 238.53 8.7 -12.2
+[2026-12-14 17:30:58.315] [yunreal_player] [info] [yr_script] [감귤 수확] 9/12 개 — 바구니로 쏙!
+[2026-12-14 17:30:58.943] [yunreal_player] [info] [yr_script] [pose] -118.69 24.44 238.53 8.7 -12.2
+[2026-12-14 17:30:59.020] [yunreal_player] [info] [yr_script] [감귤 수확] 10/12 개 — 바구니로 쏙!
+[2026-12-14 17:30:59.651] [yunreal_player] [info] [yr_script] [pose] -118.69 24.44 238.53 8.7 -12.2
+[2026-12-14 17:31:02.388] [yunreal_player] [info] [yr_script] [pose] -123.36 23.92 239.85 94.2 -12.2
+[2026-12-14 17:31:03.512] [yunreal_player] [info] [yr_script] [pose] -123.44 23.99 239.47 62.7 -12.2
+[2026-12-14 17:31:04.364] [yunreal_player] [info] [yr_script] [pose] -123.44 23.99 239.47 77.7 -12.2
+[2026-12-14 17:31:04.991] [yunreal_player] [info] [yr_script] [진행] 감귤 10/12 · 돌탑 0/7단 · 해녀 보물 8/8 · 절경 스탬프 1/6
+[2026-12-14 17:31:05.190] [yunreal_player] [info] [yr_script] [pose] -123.43 24.00 239.44 68.7 -12.2
+[2026-12-14 17:31:05.927] [yunreal_player] [info] [yr_script] [pose] -123.44 23.99 239.47 68.7 -12.2
+[2026-12-14 17:31:06.647] [yunreal_player] [info] [yr_script] [pose] -123.43 24.00 239.44 68.7 -12.2
+[2026-12-14 17:31:07.410] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.49 68.7 -12.2
+[2026-12-14 17:31:08.158] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.49 68.7 -12.2
+[2026-12-14 17:31:08.890] [yunreal_player] [info] [yr_script] [pose] -123.44 24.00 239.46 68.7 -12.2
+[2026-12-14 17:31:09.618] [yunreal_player] [info] [yr_script] [pose] -123.44 24.00 239.46 68.7 -12.2
+[2026-12-14 17:31:10.347] [yunreal_player] [info] [yr_script] [pose] -123.43 24.00 239.44 68.7 -12.2
+[2026-12-14 17:31:11.084] [yunreal_player] [info] [yr_script] [pose] -123.44 23.99 239.47 68.7 -12.2
+[2026-12-14 17:31:11.845] [yunreal_player] [info] [yr_script] [pose] -123.44 24.00 239.46 68.7 -12.2
+[2026-12-14 17:31:12.570] [yunreal_player] [info] [yr_script] [pose] -123.44 24.00 239.46 68.7 -12.2
+[2026-12-14 17:31:13.311] [yunreal_player] [info] [yr_script] [pose] -123.44 24.00 239.46 68.7 -12.2
+[2026-12-14 17:31:14.062] [yunreal_player] [info] [yr_script] [pose] -123.44 24.00 239.46 68.7 -12.2
+[2026-12-14 17:31:14.785] [yunreal_player] [info] [yr_script] [pose] -123.43 24.00 239.44 68.7 -12.2
+[2026-12-14 17:31:15.528] [yunreal_player] [info] [yr_script] [pose] -123.44 24.00 239.46 68.7 -12.2
+[2026-12-14 17:31:16.251] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.49 68.7 -12.2
+[2026-12-14 17:31:16.980] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.48 68.7 -12.2
+[2026-12-14 17:31:17.745] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.48 68.7 -12.2
+[2026-12-14 17:31:18.491] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.48 68.7 -12.2
+[2026-12-14 17:31:19.239] [yunreal_player] [info] [yr_script] [pose] -123.44 24.00 239.46 68.7 -12.2
+[2026-12-14 17:31:19.950] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.48 68.7 -12.2
+[2026-12-14 17:31:20.675] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.48 68.7 -12.2
+[2026-12-14 17:31:21.446] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.49 68.7 -12.2
+[2026-12-14 17:31:22.180] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.49 68.7 -12.2
+[2026-12-14 17:31:22.920] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.49 68.7 -12.2
+[2026-12-14 17:31:23.631] [yunreal_player] [info] [yr_script] [pose] -123.44 23.99 239.47 68.7 -12.2
+[2026-12-14 17:31:24.369] [yunreal_player] [info] [yr_script] [감귤 수확] 11/12 개 — 바구니로 쏙!
+[2026-12-14 17:31:25.002] [yunreal_player] [info] [yr_script] [pose] -123.43 24.00 239.44 68.7 -12.2
+[2026-12-14 17:31:25.825] [yunreal_player] [info] [yr_script] [pose] -123.43 24.00 239.44 68.7 -12.2
+[2026-12-14 17:31:26.605] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.49 68.7 -12.2
+[2026-12-14 17:31:27.399] [yunreal_player] [info] [yr_script] [pose] -123.44 23.99 239.47 68.7 -12.2
+[2026-12-14 17:31:28.190] [yunreal_player] [info] [yr_script] [pose] -123.44 23.99 239.47 68.7 -12.2
+[2026-12-14 17:31:29.001] [yunreal_player] [info] [yr_script] [pose] -123.44 24.00 239.46 68.7 -12.2
+[2026-12-14 17:31:29.785] [yunreal_player] [info] [yr_script] [pose] -123.44 24.00 239.46 68.7 -12.2
+[2026-12-14 17:31:30.592] [yunreal_player] [info] [yr_script] [pose] -123.44 24.00 239.46 68.7 -12.2
+[2026-12-14 17:31:31.366] [yunreal_player] [info] [yr_script] [pose] -123.44 24.00 239.45 68.7 -12.2
+[2026-12-14 17:31:32.163] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.49 68.7 -12.2
+[2026-12-14 17:31:32.963] [yunreal_player] [info] [yr_script] [pose] -123.44 23.99 239.47 68.7 -12.2
+[2026-12-14 17:31:33.777] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.48 68.7 -12.2
+[2026-12-14 17:31:34.571] [yunreal_player] [info] [yr_script] [pose] -123.44 23.99 239.47 68.7 -12.2
+[2026-12-14 17:31:35.001] [yunreal_player] [info] [yr_script] [진행] 감귤 11/12 · 돌탑 0/7단 · 해녀 보물 8/8 · 절경 스탬프 1/6
+[2026-12-14 17:31:35.337] [yunreal_player] [info] [yr_script] [pose] -123.44 23.99 239.47 68.7 -12.2
+[2026-12-14 17:31:36.167] [yunreal_player] [info] [yr_script] [pose] -123.44 24.00 239.46 68.7 -12.2
+[2026-12-14 17:31:36.931] [yunreal_player] [info] [yr_script] [pose] -123.43 24.00 239.45 68.7 -12.2
+[2026-12-14 17:31:37.736] [yunreal_player] [info] [yr_script] [pose] -123.44 24.00 239.46 68.7 -12.2
+[2026-12-14 17:31:38.546] [yunreal_player] [info] [yr_script] [pose] -123.44 23.99 239.47 68.7 -12.2
+[2026-12-14 17:31:39.345] [yunreal_player] [info] [yr_script] [pose] -123.44 23.99 239.47 68.7 -12.2
+[2026-12-14 17:31:40.157] [yunreal_player] [info] [yr_script] [pose] -123.44 24.00 239.46 68.7 -12.2
+[2026-12-14 17:31:40.935] [yunreal_player] [info] [yr_script] [pose] -123.43 24.00 239.45 68.7 -12.2
+[2026-12-14 17:31:41.738] [yunreal_player] [info] [yr_script] [pose] -123.43 24.00 239.44 68.7 -12.2
+[2026-12-14 17:31:42.547] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.49 68.7 -12.2
+[2026-12-14 17:31:43.329] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.48 68.7 -12.2
+[2026-12-14 17:31:44.124] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.48 68.7 -12.2
+[2026-12-14 17:31:44.929] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.48 68.7 -12.2
+[2026-12-14 17:31:45.717] [yunreal_player] [info] [yr_script] [pose] -123.45 23.99 239.48 68.7 -12.2
+[2026-12-14 17:31:46.510] [yunreal_player] [info] [yr_script] [pose] -123.44 24.00 239.46 68.7 -12.2
+[2026-12-14 17:31:47.325] [yunreal_player] [info] [yr_script] [pose] -123.44 23.99 239.47 68.7 -12.2
+[2026-12-14 17:31:48.110] [yunreal_player] [info] [yr_script] [pose] -123.44 24.00 239.46 68.7 -12.2
+[2026-12-14 17:31:48.905] [yunreal_player] [info] [yr_script] [F] 주변에 상호작용할 대상이 없습니다 (감귤·진주·소원 제단 근처에서 눌러 보세요)
+[2026-12-14 17:31:49.534] [yunreal_player] [info] [yr_script] [F] 주변에 상호작용할 대상이 없습니다 (감귤·진주·소원 제단 근처에서 눌러 보세요)
+[2026-12-14 17:31:50.163] [yunreal_player] [info] [yr_script] [감귤 수확] 12/12 개 — 바구니로 쏙!
+[2026-12-14 17:31:51.663] [yunreal_player] [info] [yr_script] [감귤 수확 완료] 12개 모두 수확! 과수원 황금 등불이 밝혀집니다 🍊
+[2026-12-14 17:31:56.820] [yunreal_player] [info] [yr_script] [빠른 이동] 2. 서귀포 감귤 과수원 마을 (으)로 이동합니다
+[2026-12-14 17:32:03.439] [yunreal_player] [info] [yr_script] [포토 모드] 뷰파인더 ON — 휠: 망원 줌, F: 셔터(사진 저장)
+[2026-12-14 17:32:04.767] [yunreal_player] [info] [yr_script] [찰칵! 스탬프 2/6] 서귀포 감귤 과수원 마을 — 고대 봉수대 #2 에 불꽃이 피어오릅니다 🔥
+[2026-12-14 17:32:06.110] [yunreal_player] [info] Screenshot saved: Walking_Simulator_TestGame_20261214_083204_771.png
+[2026-12-14 17:32:06.270] [yunreal_player] [info] [yr_script] [진행] 감귤 12/12 · 돌탑 0/7단 · 해녀 보물 8/8 · 절경 스탬프 2/6
+[2026-12-14 17:32:10.201] [yunreal_player] [info] [yr_script] [포토 모드] OFF
+[2026-12-14 17:32:11.122] [yunreal_player] [info] [yr_script] [빠른 이동] 3. 섭지코지 등대 & 주상절리 절벽 (으)로 이동합니다
+[2026-12-14 17:32:14.404] [yunreal_player] [info] [yr_script] 📍 3. 섭지코지 등대 & 주상절리 절벽 — 하얀 등대와 육각 주상절리 절벽. 뷰파인더(P)로 해안 절경을 담아보세요.
+[2026-12-14 17:32:18.776] [yunreal_player] [info] [yr_script] [포토 모드] 뷰파인더 ON — 휠: 망원 줌, F: 셔터(사진 저장)
+[2026-12-14 17:32:20.091] [yunreal_player] [info] [yr_script] [찰칵! 스탬프 3/6] 섭지코지 등대 & 주상절리 절벽 — 고대 봉수대 #3 에 불꽃이 피어오릅니다 🔥
+[2026-12-14 17:32:21.513] [yunreal_player] [info] Screenshot saved: Walking_Simulator_TestGame_20261214_083220_093.png
+[2026-12-14 17:32:25.462] [yunreal_player] [info] [yr_script] [포토 모드] OFF
+[2026-12-14 17:32:26.411] [yunreal_player] [info] [yr_script] [빠른 이동] 4. 성산일출봉 분화구 전망대 (으)로 이동합니다
+[2026-12-14 17:32:28.281] [yunreal_player] [info] [yr_script] 📍 4. 성산일출봉 분화구 전망대 — 바다에서 솟은 응회구 분화구. 정상 능선에서 일출봉의 분화구를 내려다보세요.
+[2026-12-14 17:32:34.030] [yunreal_player] [info] [yr_script] [포토 모드] 뷰파인더 ON — 휠: 망원 줌, F: 셔터(사진 저장)
+[2026-12-14 17:32:35.361] [yunreal_player] [info] [yr_script] [찰칵! 스탬프 4/6] 성산일출봉 분화구 전망대 — 고대 봉수대 #4 에 불꽃이 피어오릅니다 🔥
+[2026-12-14 17:32:36.696] [yunreal_player] [info] Screenshot saved: Walking_Simulator_TestGame_20261214_083235_365.png
+[2026-12-14 17:32:38.898] [yunreal_player] [info] [yr_script] [진행] 감귤 12/12 · 돌탑 0/7단 · 해녀 보물 8/8 · 절경 스탬프 4/6
+[2026-12-14 17:32:40.733] [yunreal_player] [info] [yr_script] [포토 모드] OFF
+[2026-12-14 17:32:41.702] [yunreal_player] [info] [yr_script] [빠른 이동] 5. 새별오름 억새 언덕 & 소원 돌탑 (으)로 이동합니다
+[2026-12-14 17:32:46.325] [yunreal_player] [info] [yr_script] 📍 5. 새별오름 억새 언덕 & 소원 돌탑 — 은빛 억새가 물결치는 오름. 소원 제단에서 7단 돌탑을 쌓아보세요.
+[2026-12-14 17:32:48.795] [yunreal_player] [info] [yr_script] [pose] -226.00 36.80 128.00 30.1 9.4
+[2026-12-14 17:32:54.486] [yunreal_player] [info] [yr_script] [pose] -233.80 35.28 130.31 106.6 9.4
+[2026-12-14 17:32:57.540] [yunreal_player] [info] [yr_script] [소원 돌탑] 7단 돌탑 쌓기 시작! 돌이 제단 중심에 올 때 F(또는 좌클릭)로 내려놓으세요
+[2026-12-14 17:33:00.029] [yunreal_player] [info] [yr_script] [소원 돌탑] 1/7 단 안착 (오차 8cm)
+[2026-12-14 17:33:05.303] [yunreal_player] [info] [yr_script] [소원 돌탑] 2/7 단 안착 (오차 7cm)
+[2026-12-14 17:33:09.046] [yunreal_player] [info] [yr_script] [진행] 감귤 12/12 · 돌탑 2/7단 · 해녀 보물 8/8 · 절경 스탬프 4/6
+[2026-12-14 17:33:10.247] [yunreal_player] [info] [yr_script] [소원 돌탑] 3/7 단 안착 (오차 0cm)
+[2026-12-14 17:33:15.114] [yunreal_player] [info] [yr_script] [소원 돌탑] 4/7 단 안착 (오차 21cm)
+[2026-12-14 17:33:19.660] [yunreal_player] [info] [yr_script] [소원 돌탑] 5/7 단 안착 (오차 12cm)
+[2026-12-14 17:33:24.225] [yunreal_player] [info] [yr_script] [소원 돌탑] 오차 20cm — 돌이 흔들려 떨어집니다. 6단 재시도!
+[2026-12-14 17:33:27.009] [yunreal_player] [info] [yr_script] [소원 돌탑] 6/7 단 안착 (오차 6cm)
+[2026-12-14 17:33:32.356] [yunreal_player] [info] [yr_script] [소원 돌탑 완성] 7단 돌탑 완성! 황금 소원 불꽃이 타오릅니다 ✨
+[2026-12-14 17:33:37.542] [yunreal_player] [info] [yr_script] [빠른 이동] 5. 새별오름 억새 언덕 & 소원 돌탑 (으)로 이동합니다
+[2026-12-14 17:33:39.056] [yunreal_player] [info] [yr_script] [진행] 감귤 12/12 · 돌탑 7/7단 · 해녀 보물 8/8 · 절경 스탬프 4/6
+[2026-12-14 17:33:44.186] [yunreal_player] [info] [yr_script] [포토 모드] 뷰파인더 ON — 휠: 망원 줌, F: 셔터(사진 저장)
+[2026-12-14 17:33:45.540] [yunreal_player] [info] [yr_script] [찰칵! 스탬프 5/6] 새별오름 억새 언덕 & 소원 돌탑 — 고대 봉수대 #5 에 불꽃이 피어오릅니다 🔥
+[2026-12-14 17:33:46.852] [yunreal_player] [info] Screenshot saved: Walking_Simulator_TestGame_20261214_083345_545.png
+[2026-12-14 17:33:50.889] [yunreal_player] [info] [yr_script] [포토 모드] OFF
+[2026-12-14 17:33:51.825] [yunreal_player] [info] [yr_script] [빠른 이동] 6. 한라산 백록담 & 곶자왈 숲길 (으)로 이동합니다
+[2026-12-14 17:33:53.354] [yunreal_player] [info] [yr_script] 📍 6. 한라산 백록담 & 곶자왈 숲길 — 곶자왈 숲을 지나 백록담 화구호에 닿았습니다. 섬 전체가 발아래 펼쳐집니다.
+[2026-12-14 17:33:59.453] [yunreal_player] [info] [yr_script] [포토 모드] 뷰파인더 ON — 휠: 망원 줌, F: 셔터(사진 저장)
+[2026-12-14 17:34:00.807] [yunreal_player] [info] [yr_script] [찰칵! 스탬프 6/6] 한라산 백록담 & 곶자왈 숲길 — 고대 봉수대 #6 에 불꽃이 피어오릅니다 🔥
+[2026-12-14 17:34:00.807] [yunreal_player] [info] [yr_script] [포토 투어 완료] 제주 6대 절경 스탬프 완성! 섬 전역의 봉수대가 밤바다를 밝힙니다
+[2026-12-14 17:34:00.807] [yunreal_player] [info] [yr_script] 🌺 [섬의 숨결] 4종 미니게임을 모두 완료했습니다! 제주 올레의 모든 숨결을 느끼셨습니다. 고맙수다!
+[2026-12-14 17:34:02.295] [yunreal_player] [info] Screenshot saved: Walking_Simulator_TestGame_20261214_083400_811.png
+[2026-12-14 17:34:06.110] [yunreal_player] [info] [yr_script] [포토 모드] OFF
+[2026-12-14 17:34:08.734] [yunreal_player] [info] [yr_script] [시간대] 한낮 12:30
+[2026-12-14 17:34:11.718] [yunreal_player] [info] [yr_script] [진행] 감귤 12/12 · 돌탑 7/7단 · 해녀 보물 8/8 · 절경 스탬프 6/6

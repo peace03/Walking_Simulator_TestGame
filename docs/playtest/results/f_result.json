@@ -1,0 +1,42 @@
+{
+  "spawn_far_from_pearls": {
+    "found": 1,
+    "max": 0.02072,
+    "mean": 0.01834,
+    "samples": 28
+  },
+  "walk": {
+    "ok": true,
+    "d": 0.7158910531638019,
+    "iter": 3
+  },
+  "near_pearl_100": {
+    "found": 1,
+    "max": 0.02388,
+    "mean": 0.02165,
+    "samples": 37
+  },
+  "near_pearl_muted": {
+    "found": 1,
+    "max": 0,
+    "mean": 0,
+    "samples": 37
+  },
+  "shot": {
+    "out": "<workspace>\\out\\playtest\\f01_audio_test_near_pearl.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "vol_log": [],
+  "summary": {
+    "vulkan_errors": 0,
+    "material_warnings": 0,
+    "other_warnings": 1,
+    "warn_sample": [
+      "[2026-12-14 17:36:32.561] [yunreal_player] [warning] SkyAtmosphere.dynamic_sky overrides environment_hdri (dynamic Sky-SH / IBL is used)."
+    ],
+    "vk_sample": [],
+    "mat_sample": [],
+    "lines": 336
+  }
+}

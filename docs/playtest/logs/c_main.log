@@ -1,0 +1,36 @@
+[2026-12-14 17:21:05.505] [yunreal_player] [info] [yr_script] JEJU OLLE 워커 준비: (-478.0, 3.82, 178.0) yaw=-50.0 | WASD 이동, Shift 달리기, Space 점프, 드래그/QE/RV 시선, F 상호작용, P 포토, 1~6 이동, G 투어, T 시간대
+[2026-12-14 17:21:05.505] [yunreal_player] [info] [yr_script] time_of_day: 08:29 시작, 하루 1200초 (T 키로 다음 시간대)
+[2026-12-14 17:21:05.506] [yunreal_player] [info] [yr_script] 포토 투어 준비: P/C 로 뷰파인더, F 셔터로 6대 절경 스탬프 & 봉수대 점화
+[2026-12-14 17:21:05.507] [yunreal_player] [info] [yr_script] === JEJU OLLE: 섬의 숨결 === 지역 6곳, 시작 지점(협재) 지형고 2.10m
+[2026-12-14 17:21:05.507] [yunreal_player] [info] [yr_script] 진행: 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6
+[2026-12-14 17:21:07.503] [yunreal_player] [warning] SkyAtmosphere.dynamic_sky overrides environment_hdri (dynamic Sky-SH / IBL is used).
+[2026-12-14 17:21:13.389] [yunreal_player] [info] Terrain GPU textures: 354.9 MiB (layer arrays 85.3 MiB BC3/BC1, SVT cache 0.0 MiB)
+[2026-12-14 17:21:14.109] [yunreal_player] [info] [yr_script] [시간대] 상쾌한 아침 08:30
+[2026-12-14 17:21:14.111] [yunreal_player] [info] [yr_script] 📍 시작: 협재 에메랄드 해변 & 돌담 포구 — 에메랄드빛 라군과 목재 부두, 돌하르방이 반기는 올레 시작점. 해변의 진주·소라 8개를 찾아보세요.
+[2026-12-14 17:21:18.480] [yunreal_player] [info] [yr_script] [빠른 이동] 1. 협재 에메랄드 해변 & 돌담 포구 (으)로 이동합니다
+[2026-12-14 17:21:28.310] [yunreal_player] [info] [yr_script] [pose] -478.00 3.82 178.00 -55.2 -1.8
+[2026-12-14 17:21:28.414] [yunreal_player] [info] [yr_script] [빠른 이동] 2. 서귀포 감귤 과수원 마을 (으)로 이동합니다
+[2026-12-14 17:21:30.746] [yunreal_player] [info] [yr_script] 📍 2. 서귀포 감귤 과수원 마을 — 남향 돌담 과수원에 한라봉이 주렁주렁. 감귤 12개를 수확해 바구니를 채워보세요.
+[2026-12-14 17:21:42.437] [yunreal_player] [info] [yr_script] [pose] -108.00 29.60 222.00 143.7 -12.2
+[2026-12-14 17:21:42.505] [yunreal_player] [info] [yr_script] [빠른 이동] 3. 섭지코지 등대 & 주상절리 절벽 (으)로 이동합니다
+[2026-12-14 17:21:44.035] [yunreal_player] [info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6
+[2026-12-14 17:21:45.793] [yunreal_player] [info] [yr_script] 📍 3. 섭지코지 등대 & 주상절리 절벽 — 하얀 등대와 육각 주상절리 절벽. 뷰파인더(P)로 해안 절경을 담아보세요.
+[2026-12-14 17:21:56.375] [yunreal_player] [info] [yr_script] [pose] 418.00 22.67 240.00 -133.2 -1.5
+[2026-12-14 17:21:56.465] [yunreal_player] [info] [yr_script] [빠른 이동] 4. 성산일출봉 분화구 전망대 (으)로 이동합니다
+[2026-12-14 17:21:58.323] [yunreal_player] [info] [yr_script] 📍 4. 성산일출봉 분화구 전망대 — 바다에서 솟은 응회구 분화구. 정상 능선에서 일출봉의 분화구를 내려다보세요.
+[2026-12-14 17:22:09.808] [yunreal_player] [info] [yr_script] [pose] 576.00 66.45 -18.00 -62.6 -17.1
+[2026-12-14 17:22:09.900] [yunreal_player] [info] [yr_script] [빠른 이동] 5. 새별오름 억새 언덕 & 소원 돌탑 (으)로 이동합니다
+[2026-12-14 17:22:14.030] [yunreal_player] [info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6
+[2026-12-14 17:22:14.396] [yunreal_player] [info] [yr_script] 📍 5. 새별오름 억새 언덕 & 소원 돌탑 — 은빛 억새가 물결치는 오름. 소원 제단에서 7단 돌탑을 쌓아보세요.
+[2026-12-14 17:22:23.528] [yunreal_player] [info] [yr_script] [pose] -226.00 36.80 128.00 30.1 9.4
+[2026-12-14 17:22:23.628] [yunreal_player] [info] [yr_script] [빠른 이동] 6. 한라산 백록담 & 곶자왈 숲길 (으)로 이동합니다
+[2026-12-14 17:22:25.164] [yunreal_player] [info] [yr_script] 📍 6. 한라산 백록담 & 곶자왈 숲길 — 곶자왈 숲을 지나 백록담 화구호에 닿았습니다. 섬 전체가 발아래 펼쳐집니다.
+[2026-12-14 17:22:37.610] [yunreal_player] [info] [yr_script] [pose] 2.00 149.51 31.00 3.7 -32.7
+[2026-12-14 17:22:37.714] [yunreal_player] [info] [yr_script] [가이드 드론 투어] 제주 전역 비행을 시작합니다 (G: 종료)
+[2026-12-14 17:22:44.030] [yunreal_player] [info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6
+[2026-12-14 17:22:45.778] [yunreal_player] [info] [yr_script] 📍 5. 새별오름 억새 언덕 & 소원 돌탑 — 은빛 억새가 물결치는 오름. 소원 제단에서 7단 돌탑을 쌓아보세요.
+[2026-12-14 17:22:58.692] [yunreal_player] [info] [yr_script] 📍 1. 협재 에메랄드 해변 & 돌담 포구 — 에메랄드빛 라군과 목재 부두, 돌하르방이 반기는 올레 시작점. 해변의 진주·소라 8개를 찾아보세요.
+[2026-12-14 17:23:11.387] [yunreal_player] [info] [yr_script] [pose] -496.20 32.31 180.93 281.0 -14.0
+[2026-12-14 17:23:11.494] [yunreal_player] [info] [yr_script] [가이드 드론 투어] 종료
+[2026-12-14 17:23:14.030] [yunreal_player] [info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6
+[2026-12-14 17:23:28.002] [yunreal_player] [info] [yr_script] [pose] -493.80 3.85 180.55 281.3 -14.0

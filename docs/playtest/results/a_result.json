@@ -1,0 +1,147 @@
+{
+  "start": {
+    "out": "<workspace>\\out\\playtest\\a01_start_morning.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "cloud_morning": {
+    "out": "<workspace>\\out\\playtest\\a02_clouds_morning_lookup.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tod_0": {
+    "out": "<workspace>\\out\\playtest\\a10_tod_0.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tod_1": {
+    "out": "<workspace>\\out\\playtest\\a11_tod_1.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tod_2": {
+    "out": "<workspace>\\out\\playtest\\a12_tod_2.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tod_3": {
+    "out": "<workspace>\\out\\playtest\\a13_tod_3.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tod_up_3": {
+    "out": "<workspace>\\out\\playtest\\a13_tod_3_lookup.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tod_4": {
+    "out": "<workspace>\\out\\playtest\\a14_tod_4.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tod_5": {
+    "out": "<workspace>\\out\\playtest\\a15_tod_5.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tod_6": {
+    "out": "<workspace>\\out\\playtest\\a16_tod_6.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tod_7": {
+    "out": "<workspace>\\out\\playtest\\a17_tod_7.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tod_up_7": {
+    "out": "<workspace>\\out\\playtest\\a17_tod_7_lookup.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tod_8": {
+    "out": "<workspace>\\out\\playtest\\a18_tod_8.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tod_9": {
+    "out": "<workspace>\\out\\playtest\\a19_tod_9.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tod_names": [
+    "한낮 12:30 (태양 방위 175°, 고도 48°)",
+    "황금빛 오후 15:30 (태양 방위 205°, 고도 24°)",
+    "제주 노을 18:00 (태양 방위 252°, 고도 5.5°)",
+    "해질녘 블루아워 18:30 (태양 방위 280°, 고도 3.5°)",
+    "황혼 19:00 (태양 방위 295°, 고도 -1.5°)",
+    "달밤 19:30 (태양 방위 305°, 고도 -12°)",
+    "새벽 04:47 (태양 방위 45°, 고도 -12°)",
+    "여명 05:17 (태양 방위 55°, 고도 -1.5°)",
+    "일출 06:00 (태양 방위 72°, 고도 3.5°)",
+    "상쾌한 아침 08:30 (태양 방위 105°, 고도 30°)"
+  ],
+  "settings_open": {
+    "out": "<workspace>\\out\\playtest\\a20_settings_open.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "settings_changed": {
+    "out": "<workspace>\\out\\playtest\\a21_settings_changed.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "hud_scaled": {
+    "out": "<workspace>\\out\\playtest\\a22_hud_scale125.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "log_slice": [
+    "[2026-12-14 17:17:30.678] [yunreal_player] [info] [yr_script] [시간대] 한낮 12:30 (태양 방위 175°, 고도 48°)",
+    "[2026-12-14 17:17:36.319] [yunreal_player] [info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6",
+    "[2026-12-14 17:17:39.450] [yunreal_player] [info] [yr_script] [시간대] 황금빛 오후 15:30 (태양 방위 205°, 고도 24°)",
+    "[2026-12-14 17:17:48.433] [yunreal_player] [info] [yr_script] [시간대] 제주 노을 18:00 (태양 방위 252°, 고도 5.5°)",
+    "[2026-12-14 17:17:57.285] [yunreal_player] [info] [yr_script] [시간대] 해질녘 블루아워 18:30 (태양 방위 280°, 고도 3.5°)",
+    "[2026-12-14 17:18:06.317] [yunreal_player] [info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6",
+    "[2026-12-14 17:18:12.128] [yunreal_player] [info] [yr_script] [시간대] 황혼 19:00 (태양 방위 295°, 고도 -1.5°)",
+    "[2026-12-14 17:18:20.559] [yunreal_player] [info] [yr_script] [시간대] 달밤 19:30 (태양 방위 305°, 고도 -12°)",
+    "[2026-12-14 17:18:29.018] [yunreal_player] [info] [yr_script] [시간대] 새벽 04:47 (태양 방위 45°, 고도 -12°)",
+    "[2026-12-14 17:18:36.315] [yunreal_player] [info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6",
+    "[2026-12-14 17:18:37.554] [yunreal_player] [info] [yr_script] [시간대] 여명 05:17 (태양 방위 55°, 고도 -1.5°)",
+    "[2026-12-14 17:18:52.029] [yunreal_player] [info] [yr_script] [시간대] 일출 06:00 (태양 방위 72°, 고도 3.5°)",
+    "[2026-12-14 17:19:00.479] [yunreal_player] [info] [yr_script] [시간대] 상쾌한 아침 08:30 (태양 방위 105°, 고도 30°)",
+    "[2026-12-14 17:19:06.325] [yunreal_player] [info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6"
+  ],
+  "summary": {
+    "vulkan_errors": 0,
+    "material_warnings": 0,
+    "other_warnings": 1,
+    "warn_sample": [
+      "[2026-12-14 17:16:54.747] [yunreal_player] [warning] SkyAtmosphere.dynamic_sky overrides environment_hdri (dynamic Sky-SH / IBL is used)."
+    ],
+    "vk_sample": [],
+    "mat_sample": [],
+    "lines": 344
+  },
+  "userdata_files": [
+    "/Walking_Simulator_TestGame/settings.json",
+    "/Walking_Simulator_TestGame/settings.json.bak"
+  ],
+  "settings_json": "{\n   \"version\": 1,\n   \"values\": {\n      \"audio.master_volume\": 0.7,\n      \"photo.dof\": true,\n      \"ui.scale\": 1.25\n   }\n}",
+  "relaunch_hud": {
+    "out": "<workspace>\\out\\playtest\\a30_relaunch_hud_scale.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "relaunch_summary": {
+    "vulkan_errors": 0,
+    "material_warnings": 0,
+    "other_warnings": 1,
+    "warn_sample": [
+      "[2026-12-14 17:19:30.017] [yunreal_player] [warning] SkyAtmosphere.dynamic_sky overrides environment_hdri (dynamic Sky-SH / IBL is used)."
+    ],
+    "vk_sample": [],
+    "mat_sample": [],
+    "lines": 330
+  }
+}

@@ -69,3 +69,8 @@ node tools/capture_views.mjs --out out/views/repro --only palm_close,palm_far_sh
   3. 잎 뒷면에서 법선 처리(양면 머티리얼에서 뒷면 법선 반전 여부; 게임은 구형 법선으로 우회 중).
   4. 같은 시점에서 `translucency` 0 과 비교해 어느 항이 푸른 유리 느낌을 만드는지 분리.
 - **수락 기준**: `palm_close` 시점에서 푸른 유리·점 격자 무늬 없이 초록 잎으로 보이고, 같은 시점 p95 ≤ 16.67 ms 유지(현재 약 8.5 ms), 재질 경고·Vulkan 에러 0.
+
+## 실창 확인 메모 (2026-12-14, 엔진 c40b515, 게임 실플레이 검증)
+
+Release `yunreal_player` 1600x900 창에서 확인했습니다(`docs/playtest/REPORT.md`). 야자 잎의 점묘(디더) 반투명 알갱이가 근경과 야간 장면에서도 보입니다(`docs/playtest/screens/a02_clouds_morning_lookup.jpg`, `a15_tod_5.jpg`; 헤드리스 비교 `g01_palm_close_headless.jpg`). 헤드리스 1280x720 보다 실창에서 더 뚜렷합니다. 위 ECR-G12 는 열어 둡니다.
+

@@ -1,0 +1,76 @@
+{
+  "player": "C:\\project\\game\\YunReal\\build\\windows-msvc-release\\apps\\yunreal_player\\yunreal_player.exe",
+  "engine_root": "C:\\project\\game\\YunReal",
+  "scene": "<workspace>\\scenes\\main.yun.scene.json",
+  "views": [
+    {
+      "name": "spawn",
+      "pose": {
+        "position": [
+          -478,
+          3.8217,
+          178
+        ],
+        "rotation_euler_deg": [
+          -1.5,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "name": "palm_beach",
+      "pose": {
+        "position": [
+          -548,
+          5,
+          180
+        ],
+        "rotation_euler_deg": [
+          8.73370563065701,
+          -24.99030611132479,
+          0
+        ]
+      }
+    },
+    {
+      "name": "palm_close",
+      "pose": {
+        "position": [
+          -545.5,
+          4.9,
+          171.5
+        ],
+        "rotation_euler_deg": [
+          40.87498268928252,
+          -41.18592516570965,
+          0
+        ]
+      }
+    }
+  ],
+  "validation_layer_loaded": true,
+  "material_warnings": 0,
+  "vulkan_errors": 0,
+  "material_warning_lines": [],
+  "error_lines": [],
+  "shots": {
+    "spawn": "<workspace>\\out\\playtest\\views\\spawn\\lit.png",
+    "palm_beach": "<workspace>\\out\\playtest\\views\\palm_beach\\lit.png",
+    "palm_close": "<workspace>\\out\\playtest\\views\\palm_close\\lit.png"
+  },
+  "foliage": {
+    "valid": true,
+    "total_instances": 228348,
+    "visible_instances": 3131,
+    "culled_instances": 225217,
+    "lod0_instances": 6,
+    "lod1_instances": 16,
+    "impostor_instances": 3113,
+    "phase1_rejected": 134,
+    "phase2_recovered": 2,
+    "shadow_casters": 235,
+    "draw_calls": 106,
+    "shadow_draw_calls": 108
+  }
+}

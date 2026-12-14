@@ -268,6 +268,8 @@ export function onUpdate(ctx: ScriptContext<WalkerProps>, dtRaw: number, props: 
         if (pressed(ctx, st, String(i + 1)) && !g.settingsOpen) startFlight(ctx, st, i);
     }
     const fPress = pressed(ctx, st, "f");
+    // 실플레이 검증용 위치 보고(L): 자동 구동 스크립트(docs/playtest)가 닫힌 고리로 걸을 때 읽는다.
+    if (pressed(ctx, st, "l")) ctx.log(`[pose] ${st.x.toFixed(2)} ${st.y.toFixed(2)} ${st.z.toFixed(2)} ${st.yaw.toFixed(1)} ${st.pitch.toFixed(1)}`);
 
     // ---- 마우스: 드래그 시선 회전, 짧은 좌클릭 = 상호작용, 휠 = 줌 ----
     const m = ctx.getMouse();

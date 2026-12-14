@@ -1,0 +1,15 @@
+[2026-12-14 17:36:30.575] [yunreal_player] [info] [yr_script] JEJU OLLE 워커 준비: (-478.0, 3.82, 178.0) yaw=-50.0 | WASD 이동, Shift 달리기, Space 점프, 드래그/QE/RV 시선, F 상호작용, P 포토, 1~6 이동, G 투어, T 시간대
+[2026-12-14 17:36:30.575] [yunreal_player] [info] [yr_script] time_of_day: 08:29 시작, 하루 1200초 (T 키로 다음 시간대)
+[2026-12-14 17:36:30.576] [yunreal_player] [info] [yr_script] 포토 투어 준비: P/C 로 뷰파인더, F 셔터로 6대 절경 스탬프 & 봉수대 점화
+[2026-12-14 17:36:30.576] [yunreal_player] [info] [yr_script] === JEJU OLLE: 섬의 숨결 === 지역 6곳, 시작 지점(협재) 지형고 2.10m
+[2026-12-14 17:36:30.576] [yunreal_player] [info] [yr_script] 진행: 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6
+[2026-12-14 17:36:32.561] [yunreal_player] [warning] SkyAtmosphere.dynamic_sky overrides environment_hdri (dynamic Sky-SH / IBL is used).
+[2026-12-14 17:36:38.407] [yunreal_player] [info] Terrain GPU textures: 354.9 MiB (layer arrays 85.3 MiB BC3/BC1, SVT cache 0.0 MiB)
+[2026-12-14 17:36:39.398] [yunreal_player] [info] [yr_script] [시간대] 상쾌한 아침 08:30
+[2026-12-14 17:36:39.401] [yunreal_player] [info] [yr_script] 📍 시작: 협재 에메랄드 해변 & 돌담 포구 — 에메랄드빛 라군과 목재 부두, 돌하르방이 반기는 올레 시작점. 해변의 진주·소라 8개를 찾아보세요.
+[2026-12-14 17:36:49.938] [yunreal_player] [info] [yr_script] [빠른 이동] 1. 협재 에메랄드 해변 & 돌담 포구 (으)로 이동합니다
+[2026-12-14 17:36:54.574] [yunreal_player] [info] [yr_script] [pose] -478.00 3.82 178.00 -55.2 -1.8
+[2026-12-14 17:36:59.381] [yunreal_player] [info] [yr_script] [pose] -511.55 4.01 178.19 90.3 -1.8
+[2026-12-14 17:37:02.853] [yunreal_player] [info] [yr_script] [pose] -543.24 4.36 167.17 70.8 -1.8
+[2026-12-14 17:37:04.388] [yunreal_player] [info] [yr_script] [pose] -547.35 4.73 168.30 105.3 -1.8
+[2026-12-14 17:37:09.325] [yunreal_player] [info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6

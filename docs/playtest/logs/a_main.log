@@ -1,0 +1,23 @@
+[2026-12-14 17:16:50.769] [yunreal_player] [info] [yr_script] JEJU OLLE 워커 준비: (-478.0, 3.82, 178.0) yaw=-50.0 | WASD 이동, Shift 달리기, Space 점프, 드래그/QE/RV 시선, F 상호작용, P 포토, 1~6 이동, G 투어, T 시간대
+[2026-12-14 17:16:50.770] [yunreal_player] [info] [yr_script] time_of_day: 08:29 시작, 하루 1200초 (T 키로 다음 시간대)
+[2026-12-14 17:16:50.773] [yunreal_player] [info] [yr_script] 포토 투어 준비: P/C 로 뷰파인더, F 셔터로 6대 절경 스탬프 & 봉수대 점화
+[2026-12-14 17:16:50.773] [yunreal_player] [info] [yr_script] === JEJU OLLE: 섬의 숨결 === 지역 6곳, 시작 지점(협재) 지형고 2.10m
+[2026-12-14 17:16:50.773] [yunreal_player] [info] [yr_script] 진행: 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6
+[2026-12-14 17:16:54.747] [yunreal_player] [warning] SkyAtmosphere.dynamic_sky overrides environment_hdri (dynamic Sky-SH / IBL is used).
+[2026-12-14 17:17:05.104] [yunreal_player] [info] Terrain GPU textures: 354.9 MiB (layer arrays 85.3 MiB BC3/BC1, SVT cache 0.0 MiB)
+[2026-12-14 17:17:06.317] [yunreal_player] [info] [yr_script] [시간대] 상쾌한 아침 08:30
+[2026-12-14 17:17:06.321] [yunreal_player] [info] [yr_script] 📍 시작: 협재 에메랄드 해변 & 돌담 포구 — 에메랄드빛 라군과 목재 부두, 돌하르방이 반기는 올레 시작점. 해변의 진주·소라 8개를 찾아보세요.
+[2026-12-14 17:17:30.678] [yunreal_player] [info] [yr_script] [시간대] 한낮 12:30 (태양 방위 175°, 고도 48°)
+[2026-12-14 17:17:36.319] [yunreal_player] [info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6
+[2026-12-14 17:17:39.450] [yunreal_player] [info] [yr_script] [시간대] 황금빛 오후 15:30 (태양 방위 205°, 고도 24°)
+[2026-12-14 17:17:48.433] [yunreal_player] [info] [yr_script] [시간대] 제주 노을 18:00 (태양 방위 252°, 고도 5.5°)
+[2026-12-14 17:17:57.285] [yunreal_player] [info] [yr_script] [시간대] 해질녘 블루아워 18:30 (태양 방위 280°, 고도 3.5°)
+[2026-12-14 17:18:06.317] [yunreal_player] [info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6
+[2026-12-14 17:18:12.128] [yunreal_player] [info] [yr_script] [시간대] 황혼 19:00 (태양 방위 295°, 고도 -1.5°)
+[2026-12-14 17:18:20.559] [yunreal_player] [info] [yr_script] [시간대] 달밤 19:30 (태양 방위 305°, 고도 -12°)
+[2026-12-14 17:18:29.018] [yunreal_player] [info] [yr_script] [시간대] 새벽 04:47 (태양 방위 45°, 고도 -12°)
+[2026-12-14 17:18:36.315] [yunreal_player] [info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6
+[2026-12-14 17:18:37.554] [yunreal_player] [info] [yr_script] [시간대] 여명 05:17 (태양 방위 55°, 고도 -1.5°)
+[2026-12-14 17:18:52.029] [yunreal_player] [info] [yr_script] [시간대] 일출 06:00 (태양 방위 72°, 고도 3.5°)
+[2026-12-14 17:19:00.479] [yunreal_player] [info] [yr_script] [시간대] 상쾌한 아침 08:30 (태양 방위 105°, 고도 30°)
+[2026-12-14 17:19:06.325] [yunreal_player] [info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6

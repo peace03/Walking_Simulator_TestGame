@@ -1,0 +1,157 @@
+{
+  "travel": [
+    {
+      "key": 1,
+      "pose": {
+        "x": -478,
+        "y": 3.82,
+        "z": 178,
+        "yaw": -55.2,
+        "pitch": -1.8
+      },
+      "log": [
+        "[info] [yr_script] [빠른 이동] 1. 협재 에메랄드 해변 & 돌담 포구 (으)로 이동합니다",
+        "[info] [yr_script] [pose] -478.00 3.82 178.00 -55.2 -1.8"
+      ]
+    },
+    {
+      "key": 2,
+      "pose": {
+        "x": -108,
+        "y": 29.6,
+        "z": 222,
+        "yaw": 143.7,
+        "pitch": -12.2
+      },
+      "log": [
+        "[info] [yr_script] [빠른 이동] 2. 서귀포 감귤 과수원 마을 (으)로 이동합니다",
+        "[info] [yr_script] 📍 2. 서귀포 감귤 과수원 마을 — 남향 돌담 과수원에 한라봉이 주렁주렁. 감귤 12개를 수확해 바구니를 채워보세요.",
+        "[info] [yr_script] [pose] -108.00 29.60 222.00 143.7 -12.2"
+      ]
+    },
+    {
+      "key": 3,
+      "pose": {
+        "x": 418,
+        "y": 22.67,
+        "z": 240,
+        "yaw": -133.2,
+        "pitch": -1.5
+      },
+      "log": [
+        "[info] [yr_script] [빠른 이동] 3. 섭지코지 등대 & 주상절리 절벽 (으)로 이동합니다",
+        "[info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6",
+        "[info] [yr_script] 📍 3. 섭지코지 등대 & 주상절리 절벽 — 하얀 등대와 육각 주상절리 절벽. 뷰파인더(P)로 해안 절경을 담아보세요.",
+        "[info] [yr_script] [pose] 418.00 22.67 240.00 -133.2 -1.5"
+      ]
+    },
+    {
+      "key": 4,
+      "pose": {
+        "x": 576,
+        "y": 66.45,
+        "z": -18,
+        "yaw": -62.6,
+        "pitch": -17.1
+      },
+      "log": [
+        "[info] [yr_script] [빠른 이동] 4. 성산일출봉 분화구 전망대 (으)로 이동합니다",
+        "[info] [yr_script] 📍 4. 성산일출봉 분화구 전망대 — 바다에서 솟은 응회구 분화구. 정상 능선에서 일출봉의 분화구를 내려다보세요.",
+        "[info] [yr_script] [pose] 576.00 66.45 -18.00 -62.6 -17.1"
+      ]
+    },
+    {
+      "key": 5,
+      "pose": {
+        "x": -226,
+        "y": 36.8,
+        "z": 128,
+        "yaw": 30.1,
+        "pitch": 9.4
+      },
+      "log": [
+        "[info] [yr_script] [빠른 이동] 5. 새별오름 억새 언덕 & 소원 돌탑 (으)로 이동합니다",
+        "[info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6",
+        "[info] [yr_script] 📍 5. 새별오름 억새 언덕 & 소원 돌탑 — 은빛 억새가 물결치는 오름. 소원 제단에서 7단 돌탑을 쌓아보세요.",
+        "[info] [yr_script] [pose] -226.00 36.80 128.00 30.1 9.4"
+      ]
+    },
+    {
+      "key": 6,
+      "pose": {
+        "x": 2,
+        "y": 149.51,
+        "z": 31,
+        "yaw": 3.7,
+        "pitch": -32.7
+      },
+      "log": [
+        "[info] [yr_script] [빠른 이동] 6. 한라산 백록담 & 곶자왈 숲길 (으)로 이동합니다",
+        "[info] [yr_script] 📍 6. 한라산 백록담 & 곶자왈 숲길 — 곶자왈 숲을 지나 백록담 화구호에 닿았습니다. 섬 전체가 발아래 펼쳐집니다.",
+        "[info] [yr_script] [pose] 2.00 149.51 31.00 3.7 -32.7"
+      ]
+    }
+  ],
+  "tour_a": {
+    "out": "<workspace>\\out\\playtest\\c10_tour_a.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tour_b": {
+    "out": "<workspace>\\out\\playtest\\c11_tour_b.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tour_c": {
+    "out": "<workspace>\\out\\playtest\\c12_tour_c.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tour_descend": {
+    "out": "<workspace>\\out\\playtest\\c13_tour_descending.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tour_landed": {
+    "out": "<workspace>\\out\\playtest\\c14_tour_landed.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "tour": {
+    "poseDuring": {
+      "x": -496.2,
+      "y": 32.31,
+      "z": 180.93,
+      "yaw": 281,
+      "pitch": -14
+    },
+    "poseAfter": {
+      "x": -493.8,
+      "y": 3.85,
+      "z": 180.55,
+      "yaw": 281.3,
+      "pitch": -14
+    },
+    "log": [
+      "[info] [yr_script] [가이드 드론 투어] 제주 전역 비행을 시작합니다 (G: 종료)",
+      "[info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6",
+      "[info] [yr_script] 📍 5. 새별오름 억새 언덕 & 소원 돌탑 — 은빛 억새가 물결치는 오름. 소원 제단에서 7단 돌탑을 쌓아보세요.",
+      "[info] [yr_script] 📍 1. 협재 에메랄드 해변 & 돌담 포구 — 에메랄드빛 라군과 목재 부두, 돌하르방이 반기는 올레 시작점. 해변의 진주·소라 8개를 찾아보세요.",
+      "[info] [yr_script] [pose] -496.20 32.31 180.93 281.0 -14.0",
+      "[info] [yr_script] [가이드 드론 투어] 종료",
+      "[info] [yr_script] [진행] 감귤 0/12 · 돌탑 0/7단 · 해녀 보물 0/8 · 절경 스탬프 0/6",
+      "[info] [yr_script] [pose] -493.80 3.85 180.55 281.3 -14.0"
+    ]
+  },
+  "summary": {
+    "vulkan_errors": 0,
+    "material_warnings": 0,
+    "other_warnings": 1,
+    "warn_sample": [
+      "[2026-12-14 17:21:07.503] [yunreal_player] [warning] SkyAtmosphere.dynamic_sky overrides environment_hdri (dynamic Sky-SH / IBL is used)."
+    ],
+    "vk_sample": [],
+    "mat_sample": [],
+    "lines": 357
+  }
+}

@@ -226,7 +226,7 @@ def camellia_tree(rng):
     for k in range(3):
         b, mm = _branch(1.1, 0.06, rng.uniform(30, 50), k * 120 + rng.uniform(-30, 30), 1.2)
         bark.extend(b, mm)
-    return _tree(bark, "leaf_camellia", [_crown(rng, (0, 2.6, 0), (1.55, 1.7, 1.55), 150, 0.78, tilt=14.0, lod1_grow=1.35, shell_r=(0.4, 0.72))])
+    return _tree(bark, "leaf_camellia", [_crown(rng, (0, 2.6, 0), (1.55, 1.7, 1.55), 190, 0.66, tilt=10.0, lod1_grow=1.35, shell_r=(0.3, 0.56))])
 
 
 def forest_tree(rng):

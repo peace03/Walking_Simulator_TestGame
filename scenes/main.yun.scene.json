@@ -2656,6 +2656,8 @@
             },
             {
               "mesh": "../assets/meshes/foliage_eulalia_clump.gltf",
+              "lod1_mesh": "../assets/meshes/foliage_eulalia_clump_lod1.gltf",
+              "lod1_distance_m": 30.0,
               "material": "../materials/foliage_eulalia.yun.mat.json",
               "density_per_m2": 0.15,
               "splat_layer": 1,
@@ -8952,6 +8954,8 @@
             },
             {
               "mesh": "../assets/meshes/foliage_eulalia_clump.gltf",
+              "lod1_mesh": "../assets/meshes/foliage_eulalia_clump_lod1.gltf",
+              "lod1_distance_m": 30.0,
               "material": "../materials/foliage_eulalia.yun.mat.json",
               "density_per_m2": 0.0,
               "impostor_distance_m": 70.0,

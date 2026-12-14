@@ -1,0 +1,21 @@
+# 실험 F — 식생 잔여 그래픽 결함 마감
+
+엔진 688319f (공용 C:/project/game/YunReal). 같은 시점(`tools/capture_views.mjs`)으로 전·후 비교.
+
+## 바뀐 점
+1. **동백 윤곽**: 수관 카드 배치를 `_crown(... shell_r=(0.4, 0.72), tilt=14)` 로 안쪽으로 모으고(바깥 껍질 반경 1.0 -> 0.72, 카드 기울기 ±32 -> ±14°),
+   수관 타원체를 (1.35,1.6) -> (1.55,1.7), 카드 80 -> 150 장(크기 0.8 -> 0.78)으로 키워 크기·덩어리는 유지. 윤곽 밖으로 삐져나와 옆으로 선 카드 조각이 사라짐. 감귤·곶자왈 수관(기본 인자)은 그대로.
+   LOD0 698 -> 978 tris, LOD1 658 tris (동백 32그루).
+   `camellia.jpg` (왼쪽 전 / 오른쪽 후).
+2. **억새**: 평면 카드 14장(84 tris) -> 끝이 뾰족한 휜 잎 띠 20장 + 이삭 카드 6장(196 tris), LOD1 92 tris(30 m 이후, `lod1_mesh`).
+   텍스처는 잎 띠(왼쪽 반, 밑동 짙은 녹색 -> 끝 황금빛, 세로 결·잎맥·V 법선)와 이삭(오른쪽 반, 줄기+깃털)으로 새로 구움. 인스턴스 수는 그대로(1620 배치 + 마스크 산포).
+   `eulalia_close.jpg`, `eulalia_far.jpg`.
+3. 엔진 요청서: `docs/engine_requests/pending/2026-12-14_1350_foliage_impostor_shadow_palm_shading.md` (ECR-G11 임포스터 줄기 밑 그림자, ECR-G12 야자 유리 셰이딩, 전 스크린샷 `before_*.jpg`).
+4. `tools/engine_root.mjs`: `tsc` 가 더는 `.yunreal-engine` 링크를 만들지 않고(`out/tsconfig.check.json`), `unlink` 명령과 정리 전 링크 끊기 경고(AGENTS.md·도구 출력) 추가. 링크는 IDE 용 선택 사항.
+5. `capture_views.mjs` 시점 3개 추가: `palm_close`, `palm_far_shadow`, `saebyeol_close`.
+
+## 측정 (`summary_perf_after.json`: 시점 4곳 x 300프레임 x 3라운드, 검증 레이어 끔)
+- p95: spawn 7.5 / orchard_close 9.0 / camellia 8.4 / saebyeol_close 7.9 ms (p95 중앙값 7.4, 최대 9.0) — 16.67 이하.
+- 측정 당시 부하: CPU 약 35 %, GPU 다른 프로그램(브라우저 등) 포함 약 20~50 %. 앞선 8시점 2라운드 측정에서는 한 번 spawn p95 33 ms 가 나왔으나 같은 조건의 재측정(3라운드)에서 사라진 외부 부하성 스파이크.
+- 재질 경고 0, Vulkan 에러 0. 테스트(python 12, node 5) 통과, `engine_root.mjs tsc` 통과.
+- 한계: 변경 전 p95 는 같은 조건으로 재지 않음(전 스크린샷만 있음).

@@ -27,9 +27,15 @@
 
 ```powershell
 node tools/engine_root.mjs          # 지금 쓰는 엔진 루트 출력
-node tools/engine_root.mjs tsc      # .yunreal-engine 링크 갱신 + TypeScript 타입 체크
-node tools/engine_root.mjs --link   # 링크만 갱신 (tsconfig.json 이 .yunreal-engine/sdk/ts 로 SDK 타입을 찾음, IDE 용)
+node tools/engine_root.mjs tsc      # TypeScript 타입 체크 (링크 없이: out/tsconfig.check.json 이 엔진 SDK 절대 경로를 줌)
+node tools/engine_root.mjs --link   # (선택, IDE 용) .yunreal-engine 링크 만들기: tsconfig.json 이 이 링크로 SDK 타입을 찾음
+node tools/engine_root.mjs unlink   # .yunreal-engine 링크만 끊기 (엔진 폴더는 그대로)
 ```
+
+**경고 — 정리 전에 먼저 링크를 rmdir 로 끊을 것.** `.yunreal-engine` 은 공용 엔진 폴더를 가리키는 링크(junction)입니다.
+워크트리 삭제(`git worktree remove --force`)·`git clean`·`rm -rf` 전에 반드시 `node tools/engine_root.mjs unlink`
+(또는 `cmd /c rmdir .yunreal-engine`)로 링크만 먼저 끊으십시오. 링크가 남은 채 재귀 삭제하면 링크를 따라
+들어가 엔진 파일(.git, apps/ 등)을 지웁니다. 링크 안으로 들어가는 재귀 삭제 명령은 쓰지 마십시오. 링크가 필요 없으면 `--link` 를 쓰지 마십시오(`tsc` 는 링크가 필요 없음).
 
 ## 소품 재질
 

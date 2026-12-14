@@ -431,41 +431,50 @@ def tex_palm(out, size=512, seed=24):
 
 
 def tex_eulalia(out, size=512, seed=25):
-    """억새: 가는 줄기 + 은빛·황금빛 깃털 이삭 (v=1 아래 -> v=0 위)."""
+    """억새 아틀라스. 왼쪽 절반(u 0~0.5) = 잎 띠 한 장(v=1 밑동 -> v=0 끝, 메시가 끝을 뾰족하게 깎는다),
+    오른쪽 절반(u 0.5~1) = 곧은 줄기 + 끝의 깃털 이삭 카드(v=1 밑동 -> v=0 이삭 끝)."""
     rng = np.random.default_rng(seed)
     alpha = np.zeros((size, size), np.float32)
     alb = np.zeros((size, size, 3), np.float32)
+    nrm = np.zeros((size, size, 3), np.float32)
+    nrm[..., 2] = 1.0
     Y, X = np.mgrid[0:size, 0:size].astype(np.float32) / size
-    for k in range(16):
-        x0 = 0.06 + 0.88 * rng.random()
-        top = rng.uniform(0.02, 0.25)
-        lean = rng.uniform(-0.12, 0.12)
-        t = np.clip((1.0 - Y) / (1.0 - top), 0, 1)  # 0 아래 -> 1 위
-        cx = x0 + lean * t * t
-        stem = (np.abs(X - cx) < 0.004 + 0.002 * (1 - t)) & (Y > top)
-        alpha[stem] = 1
-        alb[stem] = col(0.42, 0.40, 0.22)
-        # 이삭: 위쪽 35% 구간에서 깃털처럼 퍼짐
-        plume_t = np.clip((t - 0.62) / 0.38, 0, 1)
-        spread = 0.045 * np.maximum(np.sin(plume_t * np.pi), 0.0) ** 0.6
-        fine = value_noise(size, size, 64, 24, rng)
-        plume = (Y > top) & (plume_t > 0) & (np.abs(X - cx) < spread * (0.5 + fine))
-        plume &= fine > 0.35
-        # 이삭: 따뜻한 크림·연갈색 (sRGB 0.68~0.74 = linear 약 0.42~0.50), 은백색 하이라이트 없이 차분하게
-        tone = lerp(col(0.42, 0.36, 0.25), col(0.50, 0.44, 0.32), rng.random())
-        alpha[plume] = 1
-        alb[plume] = tone * (0.88 + 0.14 * fine[plume])[:, None]
-    for k in range(10):  # 잎 (가는 활 모양)
-        x0 = 0.1 + 0.8 * rng.random()
-        h = rng.uniform(0.35, 0.6)
-        bend = rng.uniform(-0.25, 0.25)
-        t = np.clip((1.0 - Y) / h, 0, 1)
-        cx = x0 + bend * t * t
-        leaf = (np.abs(X - cx) < 0.007 * (1 - t) + 0.001) & (Y > 1 - h)
-        alpha[leaf] = 1
-        alb[leaf] = col(0.30, 0.32, 0.12) * rng.uniform(0.8, 1.2)
-    return save_set(out, "eulalia", alb, height_to_normal(alpha * 2, 0.3, wrap=False),
-                    np.full((size, size), 0.75, np.float32), alpha=alpha)
+    half = size // 2
+    # --- 잎 띠: 밑동 짙은 녹색 -> 가운데 올리브 -> 끝 마른 황금빛, 세로 결과 가운데 잎맥
+    u = X[:, :half] * 2.0  # 0..1 (띠 가로)
+    v = 1.0 - Y[:, :half]  # 0 밑동 -> 1 끝
+    streak = value_noise(size, half, 4, 90, rng)  # 세로 결
+    tone = lerp(col(0.10, 0.20, 0.04), col(0.26, 0.30, 0.09), ss(0.0, 0.55, v))
+    tone = lerp(tone, col(0.46, 0.38, 0.18), ss(0.45, 1.0, v) * (0.75 + 0.25 * streak))
+    mid = np.exp(-((u - 0.5) / 0.045) ** 2)
+    tone = tone * (0.82 + 0.3 * streak)[..., None]
+    tone = lerp(tone, col(0.58, 0.55, 0.32), mid * 0.55)
+    edge = np.abs(u - 0.5) * 2.0
+    alb[:, :half] = tone * (1.0 - 0.18 * edge)[..., None]  # 가장자리 살짝 어둡게
+    alpha[:, :half] = (edge < 0.97).astype(np.float32)
+    # 잎맥에서 양쪽으로 접힌 법선 (V 자)
+    side = np.sign(u - 0.5) * np.minimum(edge * 0.8, 0.6)
+    nn = np.stack([side, np.zeros_like(side), np.sqrt(1 - side ** 2)], -1)
+    nrm[:, :half] = nn
+    # --- 이삭 카드: 가는 줄기 + 위쪽 38% 깃털
+    up = X[:, half:] * 2.0 - 1.0  # -1..1
+    t = 1.0 - Y[:, half:]         # 0 밑동 -> 1 끝
+    cx = 0.04 * np.sin(t * 2.2)   # 살짝 휜 줄기
+    stem = (np.abs(up - cx) < 0.045 * (1.0 - 0.5 * t)) & (t < 0.97)
+    plume_t = np.clip((t - 0.58) / 0.40, 0, 1)
+    spread = 0.62 * np.maximum(np.sin(np.clip(plume_t, 0, 1) * np.pi * 0.85 + 0.15), 0.0) ** 0.7 * (plume_t > 0)
+    hair = value_noise(size, half, 5, 70, rng)  # 세로로 긴 털 결
+    fine = value_noise(size, half, 60, 40, rng)
+    plume = (plume_t > 0) & (np.abs(up - cx) < spread * (0.55 + 0.7 * hair)) & ((hair * 0.7 + fine * 0.3) > 0.34)
+    pt = lerp(col(0.40, 0.33, 0.22), col(0.60, 0.52, 0.38), fine)  # 크림 ~ 연갈색(은빛 하이라이트 없이)
+    sub = np.zeros_like(alpha[:, half:])
+    sub[stem | plume] = 1.0
+    alpha[:, half:] = sub
+    ab = np.zeros((size, half, 3), np.float32)
+    ab[plume] = (pt * (0.8 + 0.3 * hair)[..., None])[plume]
+    ab[stem] = np.broadcast_to(col(0.34, 0.32, 0.16), ab.shape)[stem]
+    alb[:, half:] = ab
+    return save_set(out, "eulalia", alb, nrm, np.full((size, size), 0.8, np.float32), alpha=alpha)
 
 
 def tex_grass(out, size=512, seed=26):

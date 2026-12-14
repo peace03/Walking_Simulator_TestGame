@@ -1,0 +1,463 @@
+{
+  "player": "C:\\project\\game\\YunReal\\build\\windows-msvc-release\\apps\\yunreal_player\\yunreal_player.exe",
+  "engine_root": "C:\\project\\game\\YunReal",
+  "scene": "<workspace>\\scenes\\main.yun.scene.json",
+  "views": [
+    {
+      "name": "spawn",
+      "pose": {
+        "position": [
+          -478,
+          3.8217,
+          178
+        ],
+        "rotation_euler_deg": [
+          -1.5,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "name": "orchard_close",
+      "pose": {
+        "position": [
+          -168.6,
+          20.5,
+          241.6
+        ],
+        "rotation_euler_deg": [
+          1.4466294571925804,
+          45.00000000000029,
+          0
+        ]
+      }
+    },
+    {
+      "name": "camellia",
+      "pose": {
+        "position": [
+          -455,
+          3.9,
+          188
+        ],
+        "rotation_euler_deg": [
+          4.81042192441519,
+          46.36392753160303,
+          0
+        ]
+      }
+    },
+    {
+      "name": "palm_beach",
+      "pose": {
+        "position": [
+          -548,
+          5,
+          180
+        ],
+        "rotation_euler_deg": [
+          8.73370563065701,
+          -24.99030611132479,
+          0
+        ]
+      }
+    },
+    {
+      "name": "palm_close",
+      "pose": {
+        "position": [
+          -545.5,
+          4.9,
+          171.5
+        ],
+        "rotation_euler_deg": [
+          40.87498268928252,
+          -41.18592516570965,
+          0
+        ]
+      }
+    },
+    {
+      "name": "palm_far_shadow",
+      "pose": {
+        "position": [
+          -420,
+          3.7,
+          172
+        ],
+        "rotation_euler_deg": [
+          -0.7012086526445761,
+          88.22323129517854,
+          0
+        ]
+      }
+    },
+    {
+      "name": "saebyeol_close",
+      "pose": {
+        "position": [
+          -243,
+          44,
+          100
+        ],
+        "rotation_euler_deg": [
+          -3.7675140955309456,
+          41.18592516570965,
+          0
+        ]
+      }
+    },
+    {
+      "name": "saebyeol",
+      "pose": {
+        "position": [
+          -236,
+          37.2,
+          124
+        ],
+        "rotation_euler_deg": [
+          7.372478806034309,
+          21.194056481542283,
+          0
+        ]
+      }
+    }
+  ],
+  "validation_layer_loaded": true,
+  "material_warnings": 0,
+  "vulkan_errors": 0,
+  "material_warning_lines": [],
+  "error_lines": [],
+  "shots": {
+    "spawn": "<workspace>\\out\\views\\after\\spawn\\lit.png",
+    "orchard_close": "<workspace>\\out\\views\\after\\orchard_close\\lit.png",
+    "camellia": "<workspace>\\out\\views\\after\\camellia\\lit.png",
+    "palm_beach": "<workspace>\\out\\views\\after\\palm_beach\\lit.png",
+    "palm_close": "<workspace>\\out\\views\\after\\palm_close\\lit.png",
+    "palm_far_shadow": "<workspace>\\out\\views\\after\\palm_far_shadow\\lit.png",
+    "saebyeol_close": "<workspace>\\out\\views\\after\\saebyeol_close\\lit.png",
+    "saebyeol": "<workspace>\\out\\views\\after\\saebyeol\\lit.png"
+  },
+  "foliage": {
+    "valid": true,
+    "total_instances": 228348,
+    "visible_instances": 3135,
+    "culled_instances": 225213,
+    "lod0_instances": 6,
+    "lod1_instances": 16,
+    "impostor_instances": 3117,
+    "phase1_rejected": 129,
+    "phase2_recovered": 1,
+    "shadow_casters": 235,
+    "draw_calls": 106,
+    "shadow_draw_calls": 108
+  },
+  "perf": {
+    "scene": {
+      "n": 4800,
+      "frame_ms": {
+        "p50": 6.7352,
+        "p50_min": 5.9741,
+        "p50_max": 12.9619,
+        "p95_median": 8.5142,
+        "p95_min": 7.3876,
+        "p95_max": 33.1625,
+        "max": 82.9724
+      },
+      "over_budget": 99,
+      "pass": true,
+      "worst_view_p95": 33.1625,
+      "gpu_ms": {
+        "p50": 3.2483198999671004,
+        "p95": 5.8244478029791935,
+        "max": 5.8244478029791935
+      },
+      "modes": [
+        "multi"
+      ],
+      "views": [
+        {
+          "view": "spawn",
+          "p50": 6.8633,
+          "p95": 33.1625,
+          "max": 82.9724,
+          "over": 72,
+          "gpu": 3.2483198999671004
+        },
+        {
+          "view": "orchard_close",
+          "p50": 6.6972,
+          "p95": 19.8063,
+          "max": 75.8642,
+          "over": 24,
+          "gpu": 3.2341758632128403
+        },
+        {
+          "view": "camellia",
+          "p50": 6.4273,
+          "p95": 12.4899,
+          "max": 21.0419,
+          "over": 3,
+          "gpu": 3.162175900342845
+        },
+        {
+          "view": "palm_beach",
+          "p50": 6.2841,
+          "p95": 8.8656,
+          "max": 12.0159,
+          "over": 0,
+          "gpu": 2.8581439416939247
+        },
+        {
+          "view": "palm_close",
+          "p50": 5.9815,
+          "p95": 8.5142,
+          "max": 12.7517,
+          "over": 0,
+          "gpu": 2.3367679344801218
+        },
+        {
+          "view": "palm_far_shadow",
+          "p50": 6.1157,
+          "p95": 8.6228,
+          "max": 12.6893,
+          "over": 0,
+          "gpu": 3.3026239302671456
+        },
+        {
+          "view": "saebyeol_close",
+          "p50": 6.3162,
+          "p95": 9.3046,
+          "max": 14.641,
+          "over": 0,
+          "gpu": 3.4422079284013307
+        },
+        {
+          "view": "saebyeol",
+          "p50": 5.9741,
+          "p95": 8.7549,
+          "max": 11.5003,
+          "over": 0,
+          "gpu": 3.167967926856363
+        }
+      ],
+      "passes": {
+        "foliage_cull_shadow": 0.02569599928392563,
+        "csm_cascade_0": 0.06921599560882896,
+        "terrain_shadow_0": 0.041023999074241146,
+        "foliage_shadow_0": 0.039039998227963224,
+        "csm_cascade_1": 0.07647999882465228,
+        "terrain_shadow_1": 0.05001599856768735,
+        "foliage_shadow_1": 0.03148799805785529,
+        "csm_cascade_2": 0.07801599713275209,
+        "terrain_shadow_2": 0.06054400000721216,
+        "foliage_shadow_2": 0.02064000000245869,
+        "csm_cascade_3": 0.09299199882661924,
+        "terrain_shadow_3": 0.06569599645445123,
+        "foliage_shadow_3": 0.02060799852188211,
+        "pbr_gbuffer": 0.18371199257671833,
+        "terrain_gbuffer": 0.25555200409144163,
+        "foliage_cull": 0.02463999953761231,
+        "foliage_gbuffer": 0.14262399054132402,
+        "foliage_hiz_build": 0.023711998437647708,
+        "foliage_cull_late": 0.005343999873730354,
+        "foliage_gbuffer_late": 0.0072639995778445154,
+        "pbr_gtao": 0.1600319956196472,
+        "atmo_sky_view_lut": 0.020448000213946216,
+        "atmo_aerial_perspective": 0.022847998479846865,
+        "cloud_shadow_map": 0.06518399459309876,
+        "sky_sh_project": 0.009311999747296795,
+        "sky_sh_irradiance_face": 0.003935999757231912,
+        "sky_ibl_prefilter_face": 0.029119999453541823,
+        "pbr_deferred_lighting": 0.38454399327747524,
+        "pbr_water": 0.03500799721223302,
+        "pbr_transparent_forward": 0.006111999937274959,
+        "PostFx_CloudTrace": 0.22262398852035403,
+        "PostFx_CloudResolve": 0.05635199704556726,
+        "PostFx_Sky": 0.05638399670715444,
+        "PostFx_VolumetricFogInject": 0.04431999695952982,
+        "PostFx_VolumetricFogIntegrate": 0.03190399729646742,
+        "PostFx_VolumetricFogApply": 0.05033599882153794,
+        "particle_emit": 0.005183999746805057,
+        "particle_reset": 0.0021439998363348423,
+        "particle_simulate": 0.004703999820776517,
+        "particle_render": 0.00758399983169511,
+        "PostFx_TAA": 0.23503998818341643,
+        "PostFx_BloomPrefilter": 0.025375999030075036,
+        "PostFx_BloomDown": 0.003679999963424052,
+        "PostFx_BloomUp": 0.004447999799594982,
+        "PostFx_AeHistogram": 0.02767999831121415,
+        "PostFx_AeAdapt": 0.003423999942242517,
+        "PostFx_TonemapAgX": 0.1077759952750057,
+        "sky_ibl_env_face": 0.004512000032264041
+      },
+      "shadow_gpu_ms": {
+        "spawn": 0.8269119734904962,
+        "orchard_close": 0.8761599801800912,
+        "camellia": 2.7924159021495143,
+        "palm_beach": 0.7414719766529743,
+        "palm_close": 0.742591978450946,
+        "palm_far_shadow": 0.8829759772197576,
+        "saebyeol_close": 0.7377279816864757,
+        "saebyeol": 0.7209919713204727
+      },
+      "foliage": {
+        "spawn": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 3135,
+          "culled_instances": 225213,
+          "lod0_instances": 6,
+          "lod1_instances": 16,
+          "impostor_instances": 3117,
+          "phase1_rejected": 129,
+          "phase2_recovered": 1,
+          "shadow_casters": 234,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "orchard_close": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 3545,
+          "culled_instances": 224803,
+          "lod0_instances": 48,
+          "lod1_instances": 1420,
+          "impostor_instances": 2121,
+          "phase1_rejected": 1775,
+          "phase2_recovered": 0,
+          "shadow_casters": 516,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "camellia": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 22,
+          "culled_instances": 228326,
+          "lod0_instances": 5,
+          "lod1_instances": 11,
+          "impostor_instances": 8,
+          "phase1_rejected": 0,
+          "phase2_recovered": 0,
+          "shadow_casters": 120,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "palm_beach": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 812,
+          "culled_instances": 227536,
+          "lod0_instances": 4,
+          "lod1_instances": 2,
+          "impostor_instances": 806,
+          "phase1_rejected": 36,
+          "phase2_recovered": 0,
+          "shadow_casters": 114,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "palm_close": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 5,
+          "culled_instances": 228343,
+          "lod0_instances": 3,
+          "lod1_instances": 1,
+          "impostor_instances": 1,
+          "phase1_rejected": 0,
+          "phase2_recovered": 0,
+          "shadow_casters": 92,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "palm_far_shadow": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 23,
+          "culled_instances": 228325,
+          "lod0_instances": 8,
+          "lod1_instances": 15,
+          "impostor_instances": 3,
+          "phase1_rejected": 0,
+          "phase2_recovered": 0,
+          "shadow_casters": 111,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "saebyeol_close": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 883,
+          "culled_instances": 227465,
+          "lod0_instances": 39,
+          "lod1_instances": 561,
+          "impostor_instances": 410,
+          "phase1_rejected": 1741,
+          "phase2_recovered": 3,
+          "shadow_casters": 225,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        },
+        "saebyeol": {
+          "valid": true,
+          "total_instances": 228348,
+          "visible_instances": 686,
+          "culled_instances": 227662,
+          "lod0_instances": 122,
+          "lod1_instances": 445,
+          "impostor_instances": 286,
+          "phase1_rejected": 2250,
+          "phase2_recovered": 6,
+          "shadow_casters": 214,
+          "draw_calls": 106,
+          "shadow_draw_calls": 108
+        }
+      },
+      "mesh_lod_instances": {
+        "spawn": [
+          634,
+          0,
+          4
+        ],
+        "orchard_close": [
+          634,
+          0,
+          4
+        ],
+        "camellia": [
+          634,
+          0,
+          4
+        ],
+        "palm_beach": [
+          635,
+          0,
+          3
+        ],
+        "palm_close": [
+          634,
+          1,
+          3
+        ],
+        "palm_far_shadow": [
+          634,
+          0,
+          4
+        ],
+        "saebyeol_close": [
+          634,
+          3,
+          1
+        ],
+        "saebyeol": [
+          637,
+          0,
+          1
+        ]
+      }
+    }
+  }
+}

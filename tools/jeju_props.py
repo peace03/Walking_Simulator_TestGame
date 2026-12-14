@@ -167,9 +167,9 @@ def soft_normals(m: Mesh, center, radii=(1.0, 1.0, 1.0), up_bias=0.35):
     return Mesh().add(p, sn, uv, idx)
 
 
-def _crown(rng, center, radii, count, size, tilt=32.0, inner=0.22, lod1_keep=0.55, lod1_grow=1.5):
+def _crown(rng, center, radii, count, size, tilt=32.0, inner=0.22, lod1_keep=0.55, lod1_grow=1.5, shell_r=(0.72, 1.0)):
     """수관 잎 카드 (LOD0, LOD1). FoliageField 근경에서 평평한 원판처럼 보이지 않게:
-    - 대부분(1 - inner)의 카드는 수관 껍질(반경 0.72~1.0)에 두고 앞면을 바깥으로 돌려(± tilt) 옆으로 선 얇은 카드를 줄인다.
+    - 대부분(1 - inner)의 카드는 수관 껍질(반경 shell_r, 기본 0.72~1.0)에 두고 앞면을 바깥으로 돌려(± tilt) 옆으로 선 얇은 카드를 줄인다.
     - 카드마다 면 안에서 무작위로 돌리고(roll) 휘게 해 같은 텍스처 반복과 직선 테두리를 깬다.
     - 안쪽 카드(inner)는 크게 두어 수관 속이 비쳐 보이지 않게 한다.
     - 법선 = 구형(soft_normals) 70% + 바깥을 향한 카드 법선 30%: 덩어리 음영은 유지하고 카드마다 약한 면 변화를 준다.
@@ -179,15 +179,15 @@ def _crown(rng, center, radii, count, size, tilt=32.0, inner=0.22, lod1_keep=0.5
     lod0, lod1 = Mesh(), Mesh()
     for _ in range(count):
         d = normalize(rng.normal(size=3))
-        shell = rng.random() >= inner
-        rad = rng.uniform(0.72, 1.0) if shell else rng.uniform(0.2, 0.6)
+        is_shell = rng.random() >= inner
+        rad = rng.uniform(*shell_r) if is_shell else rng.uniform(0.2, 0.6)
         pos = center + d * radii * rad
-        s = size * rng.uniform(0.75, 1.2) * (1.0 if shell else 1.3)
+        s = size * rng.uniform(0.75, 1.2) * (1.0 if is_shell else 1.3)
         yaw = math.degrees(math.atan2(d[0], d[2])) + rng.uniform(-tilt, tilt)
         pitch = -math.degrees(math.asin(np.clip(d[1], -1, 1))) * 0.7 + rng.uniform(-tilt, tilt)
         roll = rng.uniform(0, 360)
         bend = rng.uniform(-0.22, 0.22) * s
-        keep = shell and rng.random() < lod1_keep
+        keep = is_shell and rng.random() < lod1_keep
         for m, sc in ((lod0, 1.0), (lod1, lod1_grow)) if keep else ((lod0, 1.0),):
             m.extend(card(s * sc, s * sc, bend=bend * sc, segs=2),
                      chain(m_translate(*pos), m_rot_y(yaw), m_rot_x(pitch), m_rot_z(roll), m_translate(0, -s * sc / 2, 0)))
@@ -226,7 +226,7 @@ def camellia_tree(rng):
     for k in range(3):
         b, mm = _branch(1.1, 0.06, rng.uniform(30, 50), k * 120 + rng.uniform(-30, 30), 1.2)
         bark.extend(b, mm)
-    return _tree(bark, "leaf_camellia", [_crown(rng, (0, 2.6, 0), (1.35, 1.6, 1.35), 80, 0.8)])
+    return _tree(bark, "leaf_camellia", [_crown(rng, (0, 2.6, 0), (1.55, 1.7, 1.55), 150, 0.78, tilt=14.0, lod1_grow=1.35, shell_r=(0.4, 0.72))])
 
 
 def forest_tree(rng):
@@ -266,15 +266,45 @@ def palm_tree(rng):
             {"bark": bark, "palm": soft_normals(crown1, top - [0, 0.8, 0], up_bias=0.8)})
 
 
-def eulalia_clump(rng, n=14):
+def _blade(height, width, bend, segs, u0=0.02, u1=0.48):
+    """억새 잎 한 장: 밑동에서 위로 가늘어지는 띠(끝이 뾰족), 끝이 +Z 로 포물선으로 휜다.
+    UV 는 텍스처 왼쪽 절반(잎 띠: v=1 밑동 -> v=0 끝)을 쓴다."""
+    pts, nrm, uv, idx = [], [], [], []
+    for j in range(segs + 1):
+        t = j / segs
+        w = width * (1.0 - t ** 1.6) * 0.5 if j < segs else 0.0
+        z = bend * t * t
+        dz = 2 * bend * t / max(height, 1e-6)
+        n = (0.0, -dz, 1.0)
+        for i, x in enumerate((-w, w)):
+            pts.append([x, height * t, z])
+            nrm.append(n)
+            uv.append([u0 + (u1 - u0) * i, 1.0 - t])
+    for j in range(segs):
+        a = j * 2
+        idx += [a, a + 1, a + 3, a, a + 3, a + 2]
+    return Mesh().add(pts, nrm, uv, idx)
+
+
+def eulalia_clump(rng, blades=20, plumes=6, lod=0):
+    """억새 한 포기 (LOD0 ~ 200 tris, LOD1 ~ 90 tris): 가는 잎 띠 `blades` 장이 밑동에서 사방으로 활처럼 휘고,
+    그 사이로 곧은 줄기 끝의 이삭 카드 `plumes` 장이 선다. 잎 띠는 끝이 뾰족한 실제 지오메트리라
+    평면 카드의 직선 테두리가 없다. 이삭은 텍스처 오른쪽 절반(u 0.5~1)."""
     m = Mesh()
-    for k in range(n):
-        a = rng.uniform(0, 2 * math.pi)
-        r = rng.uniform(0, 0.7)
-        s = rng.uniform(0.8, 1.25)
-        m.extend(card(1.0 * s, 1.7 * s, bend=rng.uniform(-0.25, 0.25), segs=3),
-                 chain(m_translate(r * math.cos(a), -0.05, r * math.sin(a)), m_rot_y(rng.uniform(0, 360)),
-                       m_rot_x(rng.uniform(-12, 12))))
+    for k in range(blades):
+        a = (k + rng.uniform(-0.3, 0.3)) * 2 * math.pi / blades
+        r = rng.uniform(0.02, 0.22)
+        h = rng.uniform(0.9, 1.5)
+        m.extend(_blade(h, rng.uniform(0.07, 0.11), rng.uniform(0.25, 0.7) * h, 4 if lod == 0 else 2),
+                 chain(m_translate(r * math.cos(a), -0.05, r * math.sin(a)), m_rot_y(math.degrees(a)),
+                       m_rot_x(rng.uniform(5, 28))))
+    for k in range(plumes):
+        a = (k + rng.uniform(-0.3, 0.3)) * 2 * math.pi / plumes
+        r = rng.uniform(0.0, 0.18)
+        h = rng.uniform(1.3, 1.85)
+        m.extend(card(0.34, h, u0=0.5, u1=1.0, bend=rng.uniform(0.0, 0.18), segs=3 if lod == 0 else 1),
+                 chain(m_translate(r * math.cos(a), -0.05, r * math.sin(a)), m_rot_y(math.degrees(a) + rng.uniform(-40, 40)),
+                       m_rot_x(rng.uniform(-3, 9))))
     return {"eulalia": soft_normals(m, (0, -0.6, 0), up_bias=0.6)}
 
 

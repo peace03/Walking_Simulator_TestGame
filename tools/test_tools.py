@@ -99,7 +99,7 @@ class PropMaterialsTest(unittest.TestCase):
         for gl, (_, mats) in W.INTERACTIVES.items():
             expect[gl] = {part: file for part, file in mats.items()}
         expect["foliage_grass_tuft"] = {"grass": "grass"}
-        expect["foliage_eulalia_clump"] = {"eulalia": "eulalia"}
+        expect["foliage_eulalia_clump"] = expect["foliage_eulalia_clump_lod1"] = {"eulalia": "eulalia"}
         for kind, v, _ in W.fol_species_list():
             if W.FOL_TREES[kind]["fn"] is not None:
                 parts = W.tree_variants()[kind][v][0]

@@ -1122,9 +1122,11 @@ FOL_TREES = {
     "camellia": dict(fn=P.camellia_tree, variants=2, sink=0.08, lod1=25.0, impostor=100.0, cull=600.0, shadows=True),
     "palm": dict(fn=P.palm_tree, variants=2, sink=0.20, lod1=35.0, impostor=140.0, cull=900.0, shadows=True),
     "forest": dict(fn=P.forest_tree, variants=3, sink=0.15, lod1=30.0, impostor=140.0, cull=900.0, shadows=True),
-    # 새별오름·섬 전역의 큰 억새 다발(옛 정적 메시). 메시는 foliage_eulalia_clump.gltf 그대로
+    # 새별오름·섬 전역의 큰 억새 다발(정적 배치). 메시는 foliage_eulalia_clump(.gltf, _lod1.gltf, 잎 띠 + 이삭 카드)
     "eulalia": dict(fn=None, variants=1, sink=0.0, lod1=0.0, impostor=70.0, cull=300.0, shadows=False),
 }
+EULALIA_SPECIES = {"mesh": "../assets/meshes/foliage_eulalia_clump.gltf", "lod1_mesh": "../assets/meshes/foliage_eulalia_clump_lod1.gltf",
+                   "lod1_distance_m": 30.0, "material": FOL_MAT.format("eulalia")}
 FOL_KINDS = set(FOL_TREES) | {"grass"}  # 환경·충돌 glTF 에서 빠지는 종류 (작은 풀은 FoliageField 잔디가 대신)
 
 
@@ -1228,7 +1230,7 @@ def build_foliage_meshes(L: Layout):
                  "fade_width_m": 6.0, "cast_shadows": cfg["shadows"],
                  "placements": [f[4] for f in L.fol.get(kind, []) if f[3] == v]}
         if cfg["fn"] is None:  # 억새 다발
-            out.append({"mesh": "../assets/meshes/foliage_eulalia_clump.gltf", "material": FOL_MAT.format("eulalia"), **entry})
+            out.append({**EULALIA_SPECIES, **entry})
             continue
         files = {}
         for lod, parts in zip(("", "_lod1"), tree_variants()[kind][v]):
@@ -1259,9 +1261,10 @@ def build_land(L: Layout, ents):
     areas = fol_mask(L, ents)
     print("      식생 마스크 허용(m²):", {k: round(v) for k, v in areas.items()})
     # 식생 메시: 환경 glTF 와 같은 소품 함수·재질
-    for name, fn, seed in (("grass_tuft", P.grass_tuft, 7), ("eulalia_clump", P.eulalia_clump, 8)):
+    for name, fn, seed, lod in (("grass_tuft", P.grass_tuft, 7, 0), ("eulalia_clump", P.eulalia_clump, 8, 0),
+                                ("eulalia_clump_lod1", P.eulalia_clump, 8, 1)):
         g = GltfBuilder(f"foliage_{name}")
-        parts = fn(np.random.default_rng(seed))
+        parts = fn(np.random.default_rng(seed)) if not lod else fn(np.random.default_rng(seed), lod=1)
         k = next(iter(parts))  # 단일 재질 (grass / eulalia), std_materials 와 같은 파일
         mat = g.material(k, **PM.load(STD_MATERIALS[k]))
         g.node(g.mesh(name, [(parts[k], mat)]), name=name)
@@ -1275,8 +1278,7 @@ def build_land(L: Layout, ents):
         "FoliageField": {"seed": FOL_SEED, "max_instances": 400000, "placement_masks": ["../assets/foliage/placement0.png"],
                          "species": [
             grass,
-            {"mesh": "../assets/meshes/foliage_eulalia_clump.gltf", "material": FOL_MAT.format("eulalia"),
-             "density_per_m2": 0.15, "splat_layer": 1,
+            {**EULALIA_SPECIES, "density_per_m2": 0.15, "splat_layer": 1,
              "min_splat_weight": 0.5, "min_normal_y": 0.8, "min_scale": 0.8, "max_scale": 1.2,
              "impostor_distance_m": 70.0, "cull_distance_m": 300.0, "fade_width_m": 12.0, "cast_shadows": False},
             *build_foliage_meshes(L)]}}}

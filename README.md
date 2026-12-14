@@ -81,7 +81,7 @@ node tools/sim_gameplay.mjs                  # 미니게임 4종 헤드리스 �
 TypeScript 타입 체크:
 
 ```powershell
-node tools/engine_root.mjs tsc   # 엔진 SDK 의 tsc, .yunreal-engine 링크 사용
+node tools/engine_root.mjs tsc   # 엔진 SDK 의 tsc (링크 없이 동작)
 ```
 
 ## 패키징 (엔진 루트에서)

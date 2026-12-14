@@ -61,6 +61,9 @@ export const FOLIAGE_VIEWS = [
     { name: "orchard_close", pose: lookAt([-168.6, 20.5, 241.6], [-171.4, 20.6, 238.8]) }, // 감귤 수관 근경
     { name: "camellia", pose: lookAt([-455, 3.9, 188], [-459.3, 4.4, 183.9]) },         // 협재 마을 동백
     { name: "palm_beach", pose: lookAt([-548, 5.0, 180], [-542.5, 7.0, 168.2]) },       // 협재 야자수
+    { name: "palm_close", pose: lookAt([-545.5, 4.9, 171.5], [-542, 9.5, 167.5]) },      // 야자 잎 근접(엔진 요청서 ECR-G: 유리 같은 잎)
+    { name: "palm_far_shadow", pose: lookAt([-396, 3.9, 145], [-542.5, 2.6, 168.2]) },   // 100m 밖 임포스터 줄기 밑동 그림자(엔진 요청서)
+    { name: "saebyeol_close", pose: lookAt([-243, 44.0, 100], [-250, 43.3, 92]) },        // 억새 근경(모델 교체 확인)
     { name: "gotjawal", pose: lookAt([-360, 10.3, 50], [-380, 9.5, 20]) },              // 서쪽 곶자왈 활엽수
     { name: "saebyeol", pose: lookAt([-236, 37.2, 124], [-255, 44.0, 75]) },            // 새별오름 억새
     { name: "halla_forest", pose: lookAt([7, 143.0, 38], [10, 70, 140]) },              // 한라산 전망 데크에서 숲 띠

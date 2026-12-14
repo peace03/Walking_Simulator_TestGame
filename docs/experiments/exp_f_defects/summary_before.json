@@ -1,0 +1,140 @@
+{
+  "player": "C:\\project\\game\\YunReal\\build\\windows-msvc-release\\apps\\yunreal_player\\yunreal_player.exe",
+  "engine_root": "C:\\project\\game\\YunReal",
+  "scene": "<workspace>\\scenes\\main.yun.scene.json",
+  "views": [
+    {
+      "name": "orchard_close",
+      "pose": {
+        "position": [
+          -168.6,
+          20.5,
+          241.6
+        ],
+        "rotation_euler_deg": [
+          1.4466294571925804,
+          45.00000000000029,
+          0
+        ]
+      }
+    },
+    {
+      "name": "camellia",
+      "pose": {
+        "position": [
+          -455,
+          3.9,
+          188
+        ],
+        "rotation_euler_deg": [
+          4.81042192441519,
+          46.36392753160303,
+          0
+        ]
+      }
+    },
+    {
+      "name": "palm_beach",
+      "pose": {
+        "position": [
+          -548,
+          5,
+          180
+        ],
+        "rotation_euler_deg": [
+          8.73370563065701,
+          -24.99030611132479,
+          0
+        ]
+      }
+    },
+    {
+      "name": "palm_close",
+      "pose": {
+        "position": [
+          -545.5,
+          4.9,
+          171.5
+        ],
+        "rotation_euler_deg": [
+          40.87498268928252,
+          -41.18592516570965,
+          0
+        ]
+      }
+    },
+    {
+      "name": "palm_far_shadow",
+      "pose": {
+        "position": [
+          -440,
+          3.7,
+          170
+        ],
+        "rotation_euler_deg": [
+          -0.3912218499081886,
+          88.99393362447893,
+          0
+        ]
+      }
+    },
+    {
+      "name": "saebyeol_close",
+      "pose": {
+        "position": [
+          -243,
+          44,
+          100
+        ],
+        "rotation_euler_deg": [
+          -3.7675140955309456,
+          41.18592516570965,
+          0
+        ]
+      }
+    },
+    {
+      "name": "saebyeol",
+      "pose": {
+        "position": [
+          -236,
+          37.2,
+          124
+        ],
+        "rotation_euler_deg": [
+          7.372478806034309,
+          21.194056481542283,
+          0
+        ]
+      }
+    }
+  ],
+  "validation_layer_loaded": true,
+  "material_warnings": 0,
+  "vulkan_errors": 0,
+  "material_warning_lines": [],
+  "error_lines": [],
+  "shots": {
+    "orchard_close": "<workspace>\\out\\views\\before\\orchard_close\\lit.png",
+    "camellia": "<workspace>\\out\\views\\before\\camellia\\lit.png",
+    "palm_beach": "<workspace>\\out\\views\\before\\palm_beach\\lit.png",
+    "palm_close": "<workspace>\\out\\views\\before\\palm_close\\lit.png",
+    "palm_far_shadow": "<workspace>\\out\\views\\before\\palm_far_shadow\\lit.png",
+    "saebyeol_close": "<workspace>\\out\\views\\before\\saebyeol_close\\lit.png",
+    "saebyeol": "<workspace>\\out\\views\\before\\saebyeol\\lit.png"
+  },
+  "foliage": {
+    "valid": true,
+    "total_instances": 228348,
+    "visible_instances": 3612,
+    "culled_instances": 224736,
+    "lod0_instances": 48,
+    "lod1_instances": 1418,
+    "impostor_instances": 2190,
+    "phase1_rejected": 1768,
+    "phase2_recovered": 61,
+    "shadow_casters": 518,
+    "draw_calls": 106,
+    "shadow_draw_calls": 108
+  }
+}

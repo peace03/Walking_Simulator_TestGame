@@ -50,6 +50,8 @@ export function defaultViews(env, camera) {
 export const WATER_VIEWS = [
     { name: "hyeopjae_edge", pose: lookAt([-545, 4.9, 172], [-600, 0.2, 157]) },      // 해변 눈높이: 구운 포말 -> 동적 포말 경계
     { name: "hyeopjae_bay", pose: lookAt([-560, 16.0, 200], [-585, 0.0, 150]) },     // 경계 위 내려다보기
+    { name: "sea_horizon", pose: lookAt([-548, 5.5, 175], [-900, 2.5, 150]) },      // 먼바다 수평선 방향(먼바다 FFT 옵션 비교)
+    { name: "sea_aerial", pose: lookAt([-570, 45, 215], [-800, 0, 120]) },            // 위에서 넓은 바다
     { name: "baengnokdam_rim", pose: lookAt([28, 149.5, 6], [-4, 128.5, -2]) },     // 화구 테두리에서 호수
     { name: "baengnokdam_shore", pose: lookAt([17.5, 130.6, 3], [-10, 128.4, -4]) }, // 호숫가 눈높이
     { name: "baengnokdam_top", pose: lookAt([0, 185, 22], [0, 128.5, 0]) },          // 위에서 호수 전체(물가 포말 테두리)
@@ -169,11 +171,14 @@ async function main() {
             perf: { type: "string" }, rounds: { type: "string", default: "2" },
             views: { type: "string", default: "default" },        // default | asset | all
             "perf-variants": { type: "string", default: "scene,no_foliage_shadow" },
+            water: { type: "string" }, // WaterSurface 필드 덮어쓰기 JSON({"emerald_ocean":{...}}): 촬영 씬과 perf 변형 "water" 에 적용
         },
     });
     const outDir = path.resolve(args.out ?? path.join(ROOT, "out", "views", new Date().toISOString().replace(/[:.]/g, "-")));
     fs.mkdirSync(outDir, { recursive: true });
     const scene = path.resolve(args.scene ?? path.join(ROOT, "scenes", "main.yun.scene.json"));
+    const waterFields = args.water ? readJson(path.resolve(args.water)) : null;
+    const withWater = (d) => (d.entities.forEach((e) => waterFields?.[e.id] && Object.assign(e.components.WaterSurface, waterFields[e.id])), d);
     const { exe, engineRoot } = resolvePlayer(ROOT, { player: args.player, engineRoot: args["engine-root"] });
     const sdk = resolveVulkanSdk(args["vulkan-sdk"]);
     const env = readJson(path.join(ROOT, "assets", "meshes", "jeju_environment.gltf"));
@@ -191,7 +196,7 @@ async function main() {
     };
     const client = new McpClient(exe, ["--project", ROOT, "--mcp"], { cwd: engineRoot, env: playerEnv(sdk), onLog });
     const shots = {};
-    const { file: temp, ids } = poseScene(scene, views);
+    const { file: temp, ids } = poseScene(scene, views, "", withWater);
     let foliage;
     try {
         await client.request("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "capture-views", version: "1" } });
@@ -221,7 +226,7 @@ async function main() {
     if (args.perf) {
         // no_lake: 백록담 WaterSurface 를 숨긴 같은 씬(같은 부하에서 호수 수면 비용 짝 비교)
         const noLake = (d) => (d.entities.forEach((e) => e.id === "baengnokdam_water" && (e.components.WaterSurface.visible = false)), d);
-        const all = { scene: (d) => d, no_foliage_shadow: withoutFoliageShadows, no_lake: noLake };
+        const all = { scene: (d) => d, no_foliage_shadow: withoutFoliageShadows, no_lake: noLake, water: withWater };
         const mutations = Object.fromEntries(args["perf-variants"].split(",").map((k) => [k, all[k]]));
         summary.perf = await measure({ exe, engineRoot, sdk, scene, views, frames: Number(args.perf), rounds: Number(args.rounds), onLog, mutations });
         summary.vulkan_errors = engine.error_lines.length;

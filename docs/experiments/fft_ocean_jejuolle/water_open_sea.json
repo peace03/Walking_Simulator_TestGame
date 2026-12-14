@@ -1,0 +1,1 @@
+{"jeju_ocean": {"wave_mode": "fft", "wave_spectrum": "jonswap", "fetch_km": 120.0, "detiling": 1.0, "shallow_depth_m": 3.0}}

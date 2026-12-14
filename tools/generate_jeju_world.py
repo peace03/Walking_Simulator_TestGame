@@ -1352,7 +1352,11 @@ def build_scene(L: Layout):
     ents.append({"id": "jeju_ocean", "name": "EmeraldOcean", "tags": ["static", "water"], "components": {
         "Transform": tf((0, 0, 0)),
         # 클립맵 기본 6단은 투어·빠른 이동 고도(100m+)에서 수평선 앞에서 끊겨 9단으로 넓힌다
-        "WaterSurface": {"sea_level_y": SEA_LEVEL, "wave_mode": "gerstner", "clipmap_levels": 9,
+        "WaterSurface": {"sea_level_y": SEA_LEVEL, "clipmap_levels": 9,
+                         # 먼바다 FFT 해상 상태(오너 결정, docs/experiments/fft_ocean_jejuolle/water_open_sea.json).
+                         # 바람 세기(wind_speed_mps)는 엔진 기본을 쓴다
+                         "wave_mode": "fft", "wave_spectrum": "jonswap", "fetch_km": 120.0,
+                         "detiling": 1.0, "shallow_depth_m": 3.0,
                          # 지형 전환으로 사라진 해안 포말을 엔진 포말로 되살린다. 마스크(shore_foam_mask)가 협재 히어로
                          # 패치 안(포말이 구워져 있음)과 완경사 만은 낮추고, 주상절리 기둥 둘레는 0 으로 끈다
                          "shore_foam_intensity": 1.0,

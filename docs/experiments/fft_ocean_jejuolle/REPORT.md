@@ -46,3 +46,20 @@
 - 바람이 없는 장면 값 위에 jonswap 을 얹어 엔진 기본 바람을 쓴다. 파고·방향이 의도와 다르면 `wind_speed_mps`·`wind_dir_deg` 조정 필요(미시험).
 - p95 가 로드 직후 hitch 에 민감해 before 값이 흔들렸다. 정밀 비교는 GPU 시간 기준.
 - 위 수치는 3라운드 1회 측정. 재현: `node tools/capture_views.mjs --out out/fft/after --water docs/experiments/fft_ocean_jejuolle/water_open_sea.json --only hyeopjae_edge,hyeopjae_bay,sea_horizon,sea_aerial --width 1920 --height 1080 --frames 32 --perf 300 --rounds 3 --perf-variants scene,water`
+
+## 적용 확인 (장면 기본값 반영, 엔진 3f7ef76 Release)
+
+오너 결정으로 `after` 조합(fft + jonswap + `fetch_km` 120 + `detiling` 1 + `shallow_depth_m` 3)을 `jeju_ocean` 기본값으로 넣었다.
+`tools/generate_jeju_world.py` 의 바다 WaterSurface 를 고치고 `--fast` 로 장면을 재생성해 `scenes/main.yun.scene.json` 과 일치시켰다
+(장면 diff 는 `wave_mode` 이동·필드 5개 추가뿐). `wind_speed_mps` 는 건드리지 않았다(엔진 기본). 같은 4시점·1920x1080·`--water` 없이 장면 그대로 캡처.
+
+| 시점 | 이미지 | p95 (ms) | GPU (ms) | 16.67 ms |
+|---|---|---|---|---|
+| hyeopjae_edge | `shots/hyeopjae_edge_applied.jpg` | 8.09 | 3.47 | 충족 |
+| hyeopjae_bay | `shots/hyeopjae_bay_applied.jpg` | 7.92 | 3.86 | 충족 |
+| sea_horizon | `shots/sea_horizon_applied.jpg` | 6.98 | 3.31 | 충족 |
+| sea_aerial | `shots/sea_aerial_applied.jpg` | 7.74 | 3.94 | 충족 |
+
+- 검증 레이어 켠 캡처: Vulkan 오류 0, 재질 경고 0. 300프레임 x 3라운드, GPU 단독 구간.
+- 첫 시도(2라운드)에서 `sea_aerial` 이 로드 직후 hitch(최대 131 ms)로 p95 76 ms 가 나왔으나, 재측정(3라운드)에서 재현되지 않았다. 나머지 3시점은 첫 시도도 8.9 ms 이하.
+- 재현: `node tools/capture_views.mjs --out out/fft/applied --only hyeopjae_edge,hyeopjae_bay,sea_horizon,sea_aerial --width 1920 --height 1080 --frames 32 --perf 300 --rounds 3 --perf-variants scene`

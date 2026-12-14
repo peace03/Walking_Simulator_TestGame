@@ -199,8 +199,12 @@
         },
         "WaterSurface": {
           "sea_level_y": 0.0,
-          "wave_mode": "gerstner",
           "clipmap_levels": 9,
+          "wave_mode": "fft",
+          "wave_spectrum": "jonswap",
+          "fetch_km": 120.0,
+          "detiling": 1.0,
+          "shallow_depth_m": 3.0,
           "shore_foam_intensity": 1.0,
           "shore_foam_mask": "../assets/terrain/shore_foam_mask.png",
           "reflection_mode": "ssr",

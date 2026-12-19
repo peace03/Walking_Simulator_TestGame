@@ -8,7 +8,7 @@ import { announce, clamp, finite, game, lerp, safeDt, persistentStates } from ".
 /** 실시간 하루 길이(초). 20분: 지역 6곳을 한 바퀴 돌면 아침·한낮·노을·밤을 한 번씩 본다. */
 export const DAY_LENGTH_SEC = 1200;
 /** 시작 시각(시). 08:30 아침: 가장 밝고 깨끗한 빛으로 시작하고, 노을까지 실시간 약 13분 낮이 이어진다. */
-export const START_HOUR = 8.5;
+export const START_HOUR = 16.3;
 /** 밤 밝기: 자동 노출 측광 하한(PostProcessVolume.min_ev, 엔진 기본 -4). 기본값이면 달밤이 거의 검게 나온다
  *  (화면 휘도 평균 0.011). -6.5 면 달빛 푸른 밤(0.13~0.15, 한낮 0.55 의 약 1/4), -9 면 낮처럼 밝아져 밤 같지 않다.
  *  낮 화면은 측광이 이 하한에 닿지 않아 바뀌지 않는다. 달빛 세기는 씬 SkyAtmosphere.moon_intensity(기본 0.02)를 그대로 쓴다. */
@@ -30,8 +30,8 @@ export const KEYS: Key[] = [
     { name: "새벽", hour: 4.8, bearing: 45, elev: -12, dusk: 1, sec: 9 },
     { name: "여명", hour: 5.3, bearing: 55, elev: -1.5, dusk: 0.9, sec: 25 },
     { name: "일출", hour: 6.0, bearing: 72, elev: 3.5, dusk: 0.6, sec: 120 },
-    { name: "상쾌한 아침", hour: 8.5, bearing: 105, elev: 30, dusk: 0, sec: 240 },
-    { name: "한낮", hour: 12.5, bearing: 175, elev: 48, dusk: 0, sec: 240 },
+    { name: "상쾌한 아침", hour: 8.5, bearing: 105, elev: 22, dusk: 0, sec: 240 },
+    { name: "한낮", hour: 12.5, bearing: 175, elev: 40, dusk: 0, sec: 240 },
     { name: "황금빛 오후", hour: 15.5, bearing: 205, elev: 24, dusk: 0, sec: 240 },
     { name: "제주 노을", hour: 18.0, bearing: 252, elev: 5.5, dusk: 0.75, sec: 75 },
     { name: "해질녘 블루아워", hour: 18.5, bearing: 280, elev: 3.5, dusk: 1, sec: 35 },

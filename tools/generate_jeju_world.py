@@ -19,11 +19,12 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import jeju_props as P  # noqa: E402
+import jeju_props as P
+import jeju_ph as PH  # noqa: E402
 import prop_materials as PM  # noqa: E402
 import jeju_textures as T  # noqa: E402
 import engine2026 as E26  # noqa: E402
-from jeju_gltf import GltfBuilder, Mesh, normalize, quat_from_euler_yxz  # noqa: E402
+from jeju_gltf import GltfBuilder, Mesh, normalize, prism, quat_from_euler_yxz  # noqa: E402
 from jeju_terrain import (BIYANG, HALLA, HYEOPJAE, LAKE_LEVEL, ORCHARD, SAEBYEOL, SEA_LEVEL, SEONGSAN,  # noqa: E402
                           SEOPJI, jeju_height, jeju_normal, verify_against_ts)
 
@@ -64,8 +65,8 @@ def in_lake(x, z, h, clear):
     return (np.hypot(x - HALLA[0], z - HALLA[1]) < clear[0]) & (h < LAKE_LEVEL + clear[1])
 HERO_LIFT = 0.02
 
-# 황금빛 오후 태양: 방위 205°(남남서), 고도 24°
-SUN_BEARING, SUN_ELEV = 205.0, 24.0
+# 낮은 오후 태양(룩뎁): 방위 232°(남서), 고도 15°. 긴 그림자·역광 림라이트·명암 대비를 위해 한낮(고도 48°)보다 낮게 둔다
+SUN_BEARING, SUN_ELEV = 232.0, 15.0
 
 
 def sun_dir():
@@ -555,7 +556,8 @@ STD_MATERIALS = {
     "basalt": "basalt", "thatch": "thatch", "plaster": "plaster_white", "wood": "weathered_wood", "bark": "bark",
     "leaf_tangerine": "leaf_tangerine", "leaf_camellia": "leaf_camellia", "leaf_forest": "leaf_forest",
     "palm": "palm_frond", "eulalia": "eulalia", "grass": "grass", "ribbon": "olle_ribbon", "weave": "weave",
-    "window": "window_glow", "clay": "clay", "lamp": "lighthouse_lamp", "redcap": "red_metal", "ember": "ember_ash",
+    "window": "window_glow", "clay": "clay", "rock": "rockface", "ph_rock_07": "ph_rock_07", "ph_rock_moss_set_01": "ph_rock_moss_set_01",
+    "ph_ceramic_pot": "ph_ceramic_pot", **{f"ph_it{n}_{k}": f"ph_it{n}_{k}" for n in (1, 2, 3) for k in ("trunk", "twig", "leaf")}, "ph_planter_pot_clay": "ph_planter_pot_clay", "lamp": "lighthouse_lamp", "redcap": "red_metal", "ember": "ember_ash",
 }
 
 
@@ -904,7 +906,7 @@ def build_environment(L: Layout):
         "wall": [P.wall_segment(rng) for _ in range(3)],
         "lighthouse": [P.lighthouse(rng)],
         "columns": [P.columnar_joints(rng) for _ in range(2)],
-        "rock": [P.coastal_rock(rng) for _ in range(3)],
+        "rock": [P.coastal_rock(rng, k) for k in range(3)],
         "pier": [P.pier()],
         "deck": [P.view_deck()],
         "beacon": [P.beacon_base(rng)],
@@ -914,6 +916,11 @@ def build_environment(L: Layout):
         "lantern": [P.stone_lantern(rng)],
         "hut": [P.enterable_hut(rng)],
     }
+    # 충돌·음향용 저폴리 변형 (스캔 돌담·바위는 삼각형이 많아 엔진 음향 기하 한도 40만을 넘는다)
+    P.LOW = True
+    low = {"wall": [P.wall_segment(np.random.default_rng(5 + k)) for k in range(3)],
+           "rock": [P.coastal_rock(rng, k) for k in range(3)]}
+    P.LOW = False
     stats = {}
     for kind, insts in L.inst.items():
         if kind in FOL_KINDS:  # 나무·억새·풀은 FoliageField (build_land)
@@ -924,12 +931,43 @@ def build_environment(L: Layout):
         stats[kind] = len(insts)
     info = g.save(MESHES / "jeju_environment.gltf")
     info["instances"] = stats
-    return [info, build_collision(L, variants)]
+    return [info, build_collision(L, {**variants, **low})]
 
 
 # 충돌에서 빼는 것: 잎 카드·풀(통과), 부두·전망 데크(지면 높이를 따라 걷는 현재 방식에서는 바닥판이 벽이 된다)
 NO_COLLIDE_KINDS = {"pier", "deck", "grass", "eulalia"}
 NO_COLLIDE_PARTS = {"leaf_tangerine", "leaf_camellia", "leaf_forest", "palm", "ribbon"}
+
+
+def is_wood(key):
+    """나무 줄기·가지 부분 키 (절차 나무 'bark', Poly Haven 나무 'ph_itN_trunk' / 'ph_itN_twig')."""
+    return key == "bark" or key.endswith("_trunk") or key.endswith("_twig")
+
+
+def no_collide_part(key):
+    return key in NO_COLLIDE_PARTS or key.endswith("_leaf") or key.endswith("_twig")
+
+
+def simple_trunk(m: Mesh, radius=0.3, max_h=3.2) -> Mesh:
+    """스캔 줄기(6천 삼각형)를 충돌·음향용 육각기둥으로 (엔진 음향 기하 한도 40만 삼각형 때문)."""
+    p = m.arrays()[0]
+    return Mesh().extend(prism(radius, radius * 0.8, min(max_h, float(p[:, 1].max())), 6, y0=0.0))
+
+
+def ph_tree_fn(ids, height):
+    """FOL_TREES 용: Poly Haven 나무(island_tree_0N, CC0)를 LOD0/LOD1 부분 사전으로. 변형 순번마다 ids 를 돈다."""
+    count = [0]
+
+    def fn(rng):
+        n = ids[count[0] % len(ids)]
+        count[0] += 1
+        h = height * float(rng.uniform(0.9, 1.15))
+        lods = []
+        for lod in (0, 1):
+            parts = PH.tree_parts(f"island_tree_0{n}", h, lod, seed=n * 13 + count[0])
+            lods.append({f"ph_it{n}_" + {"bark": "trunk", "twig": "twig", "leaf_ph": "leaf"}[k]: m for k, m in parts.items()})
+        return tuple(lods)
+    return fn
 
 
 def house_guard(thatch: Mesh, height=8.0) -> Mesh:
@@ -959,7 +997,7 @@ def build_collision(L: Layout, variants):
             continue
         meshes = []
         for k, parts in enumerate(variants[kind]):
-            solid = [(m, mat) for key, m in parts.items() if key not in NO_COLLIDE_PARTS]
+            solid = [(m, mat) for key, m in parts.items() if not no_collide_part(key)]
             if kind == "house":
                 solid.append((house_guard(parts["thatch"]), mat))
             meshes.append(g.mesh(f"{kind}_{k}", solid))
@@ -969,7 +1007,8 @@ def build_collision(L: Layout, variants):
     for kind, picks in L.fol.items():
         if kind in NO_COLLIDE_KINDS:
             continue
-        meshes = [g.mesh(f"{kind}_{k}", [(m, mat) for key, m in lod0.items() if key not in NO_COLLIDE_PARTS])
+        meshes = [g.mesh(f"{kind}_{k}", [(simple_trunk(m) if key.endswith("_trunk") else m, mat)
+                                         for key, m in lod0.items() if not no_collide_part(key)])
                   for k, (lod0, _) in enumerate(tree_variants()[kind])]
         for t, q, s, v, _ in picks:
             g.node(meshes[v], t=t, r=q, s=s)
@@ -989,7 +1028,7 @@ def build_single(name, parts_fn, mats):
 # 인터랙티브 glTF: 이름 -> (소품 함수, parts 키 -> materials/props 재질 파일)
 INTERACTIVES = {
     "tangerine_fruit": (P.tangerine_fruit, {"peel": "tangerine_peel", "leaf": "leaf_camellia"}),
-    "basalt_stone": (P.basalt_stone, {"basalt": "basalt"}),
+    "basalt_stone": (P.basalt_stone, {"rock": "rockface"}),
     "haenyeo_pearl": (P.haenyeo_pearl, {"shell": "pearl_shell", "pearl": "haenyeo_pearl"}),
     "haenyeo_conch": (P.haenyeo_conch, {"conch": "haenyeo_conch"}),
     "beacon_flame": (P.beacon_flame, {"flame": "beacon_flame", "flame_core": "beacon_flame_core"}),
@@ -1141,9 +1180,9 @@ FOL_BASE_SPECIES = 2  # 0 잔디, 1 억새(바이옴 마스크) 다음부터 나
 #       LOD1 바로 뒤(+60~100m)로 둔다. 잎 alpha_cutoff 는 0.5(엔진 권고).
 FOL_TREES = {
     "tangerine": dict(fn=P.tangerine_tree, variants=2, sink=0.10, lod1=22.0, impostor=90.0, cull=500.0, shadows=True),
-    "camellia": dict(fn=P.camellia_tree, variants=2, sink=0.08, lod1=25.0, impostor=100.0, cull=600.0, shadows=True),
+    "camellia": dict(fn=ph_tree_fn((2, 3), 4.4), variants=2, sink=0.08, lod1=25.0, impostor=100.0, cull=600.0, shadows=True),
     "palm": dict(fn=P.palm_tree, variants=2, sink=0.20, lod1=35.0, impostor=140.0, cull=900.0, shadows=True),
-    "forest": dict(fn=P.forest_tree, variants=3, sink=0.15, lod1=30.0, impostor=140.0, cull=900.0, shadows=True),
+    "forest": dict(fn=ph_tree_fn((1, 2, 3), 6.0), variants=3, sink=0.15, lod1=30.0, impostor=140.0, cull=900.0, shadows=True),
     # 새별오름·섬 전역의 큰 억새 다발(정적 배치). 메시는 foliage_eulalia_clump(.gltf, _lod1.gltf, 잎 띠 + 이삭 카드)
     "eulalia": dict(fn=None, variants=1, sink=0.0, lod1=0.0, impostor=70.0, cull=300.0, shadows=False),
 }
@@ -1235,7 +1274,7 @@ def wind_colors(parts, height):
         p = m.arrays()[0]
         r = np.hypot(p[:, 0], p[:, 2])
         phase = np.mod(0.37 * p[:, 0] + 0.21 * p[:, 1] + 0.53 * p[:, 2], 1.0)
-        if key == "bark":
+        if is_wood(key):
             rgba = np.c_[np.clip(r / (0.5 * height), 0, 1) * 0.5, np.zeros_like(r), phase, np.ones_like(r)]
         else:
             rgba = np.c_[np.clip(0.3 + 0.7 * r / max(r.max(), 1e-3), 0, 1), np.ones_like(r), phase, np.ones_like(r)]
@@ -1265,7 +1304,7 @@ def build_foliage_meshes(L: Layout):
             g.node(g.mesh(name, [(m, g.material(k, **PM.load(STD_MATERIALS[k]))) for k, m in sunk.items()]), name=name)
             g.save(MESHES / f"{name}.gltf")
             files[lod] = f"../assets/meshes/{name}.gltf"
-        leaves = [{"part": k, "material": FOL_LEAF_MAT} for k in tree_variants()[kind][v][0] if k != "bark"]
+        leaves = [{"part": k, "material": FOL_LEAF_MAT} for k in tree_variants()[kind][v][0] if not is_wood(k)]
         if E26.FEATURES["pivot_wind"]:
             entry["pivot_wind"] = True  # 0634463: 엔진이 로드 때 피벗을 자동으로 굽는다(에셋 변경 없음)
         out.append({"mesh": files[""], "lod1_mesh": files["_lod1"], "lod1_distance_m": cfg["lod1"],
@@ -1408,7 +1447,11 @@ def build_scene(L: Layout):
                           "cloud_shadow_strength": 0.3},
         "PostProcessVolume": {"bloom_enabled": True, "bloom_intensity": 0.10, "bloom_threshold": 1.2,
                               "taa_enabled": True, "exposure_ev": 0.35, "volumetric_fog_enabled": True,
-                              "fog_density": 0.0032, "fog_anisotropy": 0.6, "gtao_radius": 1.5,
+                              "fog_density": 0.0042, "fog_anisotropy": 0.6, "gtao_radius": 1.5,
+                              # 룩뎁(경로 D 14/14 설정): 공기 원근·높이 안개·하늘빛 안개·미세 그림자·살짝 따뜻한 화이트밸런스
+                              "aerial_perspective_strength": 1.0, "fog_height_falloff": 0.05, "fog_base_height": 0.0,
+                              "fog_sky_ambient": 1.0, "fog_smooth_froxels": True, "micro_shadow_intensity": 0.6,
+                              "tonemap_contrast": 1.06, "vignette_intensity": 0.2, "white_balance": [1.04, 1.0, 0.93],
                               "gtao_intensity": 0.62, "contact_shadows_enabled": True,
                               # ECR-10: Punchy 톤매핑 (하이라이트 덜 눌림, 휘도 p95 0.705 -> 0.868)
                               "tonemap_look": 1,
@@ -1457,7 +1500,11 @@ def build_scene(L: Layout):
                          # planar 는 화구벽을 거울상으로 비춘다(파고 0.04m 이면 빈 픽셀이 흰 점으로 남아 0.02m 로 낮춤)
                          "reflection_mode": "planar", "caustics_intensity": 0.5, "caustics_max_depth_m": 2.5}}})
     ents.append({"id": "jeju_environment", "name": "JejuEnvironment", "tags": ["static", "instanced"],
-                 "components": {"Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_environment.gltf")}})
+                 "components": {"Transform": tf((0, 0, 0)), "MeshRenderer": {
+                     **mesh_r("jeju_environment.gltf"),
+                     # 바위·돌담·돌하르방 밑동이 지형 레이어로 이어지고(Height-Lerp) 위를 보는 면에 이끼가 낀다 (엔진 7edee15 G15)
+                     "part_materials": [{"part": k, "material": "../materials/rock_terrain_blend.yun.mat.json"}
+                                        for k in ("ph_rock_07", "ph_rock_moss_set_01", "rockface")]}}})
 
     # ---- 소품 충돌 (ECR-U04): 보이지 않는 정적 mesh 콜라이더 + 플레이어 캡슐 ----
     ents.append({"id": "jeju_collision", "name": "JejuCollision", "tags": ["static", "collision"], "components": {

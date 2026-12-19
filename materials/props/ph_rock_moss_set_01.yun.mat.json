@@ -1,0 +1,32 @@
+{
+  "version": "1.0",
+  "shader": "pbr_forward",
+  "alpha_mode": "opaque",
+  "double_sided": false,
+  "scalars": {
+    "metallic": 0.0,
+    "roughness": 1.0
+  },
+  "textures": {
+    "albedo": {
+      "path": "../../assets/textures/ph_rock_moss_set_01_albedo.jpg",
+      "color_space": "srgb"
+    },
+    "normal": {
+      "path": "../../assets/textures/ph_rock_moss_set_01_normal.jpg",
+      "color_space": "linear"
+    },
+    "metallic_roughness": {
+      "path": "../../assets/textures/ph_rock_moss_set_01_mr.jpg",
+      "color_space": "linear"
+    }
+  },
+  "vectors": {
+    "base_color": [
+      0.8,
+      0.8,
+      0.8,
+      1.0
+    ]
+  }
+}

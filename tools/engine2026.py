@@ -201,7 +201,7 @@ FOOTSTEP_VOLUME = 0.45
 # 믹스: 환경음은 모두 "들릴 듯 말 듯" 서브 믹스 (플레이테스트 피드백). 발소리만 또렷하게 앞에 둔다.
 VOL_WIND = 0.07
 VOL_WAVES = 0.20
-VOL_LEAVES = 0.07
+VOL_LEAVES = 0.11  # 엔진 7edee15 의 새 proc:leaves 는 같은 강도에서 RMS 가 약 0.6배(0.042 -> 0.025)라 0.07 에서 올림
 VOL_WATERFALL = 0.18
 
 
@@ -282,7 +282,7 @@ def build_audio(L, H, regions, wind_entity_id="jeju_wind", calm=()):
     for i, (x, y, z) in enumerate(picked):
         ents.append({"id": f"sound_leaves_{i + 1}", "name": f"SoundLeaves{i + 1}", "tags": ["audio", "leaves"], "components": {
             "Transform": {"position": [round(x, 2), round(y + 5.5, 2), round(z, 2)], "rotation_euler_deg": [0, 0, 0], "scale": [1, 1, 1]},
-            "AudioSource": {"clip": f"proc:leaves?density=0.6&gain=0.9&seed={i + 1}", "volume": VOL_LEAVES, "looping": True, "play_on_start": True,
+            "AudioSource": {"clip": f"proc:leaves?density=0.7&gain=1.0&seed={i + 1}", "volume": VOL_LEAVES, "looping": True, "play_on_start": True,
                             "spatial": True, "min_distance": 5.0, "max_distance": 45.0}}})
     # 발걸음: CharacterController 가 붙은 엔티티는 grounded(지면 접촉)일 때만 걸음을 세는데 플레이어 캡슐은 BODY_LIFT 만큼
     # 떠 있어 영영 울리지 않았다. 캡슐을 따라가는 별도 엔티티(Transform 이동량으로 보폭 계산)에 둔다. scripts/player_steps.ts

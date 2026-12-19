@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "shader": "pbr_forward",
+  "scalars": {
+    "terrain_blend_height_m": 0.35,
+    "terrain_blend_depth": 0.12,
+    "terrain_blend_normal": 0.6,
+    "terrain_blend_up_bias": 0.6,
+    "moss_amount": 0.10,
+    "up_threshold": 0.45
+  }
+}

@@ -48,6 +48,9 @@ export const FINISH_VIEWS = (env) => [
     { name: "hut_side", pose: nearRot(env, "house_0", [8.5, 1.7, 2.0], [3.3, 1.1, 0.0]) },     // 측면 벽(균열·물 얼룩)
     { name: "wall_close", pose: lookAt([-468.2, 3.3, 174.1], [-467.0, 2.3, 177.4]) },      // 돌담 면(이끼 데칼)
     { name: "hut_wall_close", pose: lookAt([-449.6, 3.2, 174.0], [-447.9, 2.4, 179.0]) },  // 오두막 앞벽 근접(물 얼룩·때)
+    { name: "hut_enter_front", pose: nearRot(env, "hut_0", [2.5, 1.7, 10.5], [0.0, 1.5, 3.0]) },  // 진입 가능한 초가 정면
+    { name: "hut_interior", pose: nearRot(env, "hut_0", [0.0, 1.6, 2.6], [0.4, 1.2, -2.2]) },    // 초가 실내 (온돌방·부뚜막 쪽)
+    { name: "hut_interior_shelf", pose: nearRot(env, "hut_0", [-0.6, 1.5, 1.2], [-0.5, 0.9, -2.0]) },  // 선반·옹기
     { name: "rock_close", pose: lookAt([-545.0, 3.0, 162.0], [-544.0, 0.4, 157.0]) },
 ];
 

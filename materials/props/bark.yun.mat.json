@@ -9,15 +9,15 @@
   },
   "textures": {
     "albedo": {
-      "path": "../../assets/textures/bark_albedo.png",
+      "path": "../../assets/textures/bark_albedo.jpg",
       "color_space": "srgb"
     },
     "normal": {
-      "path": "../../assets/textures/bark_normal.png",
+      "path": "../../assets/textures/bark_normal.jpg",
       "color_space": "linear"
     },
     "metallic_roughness": {
-      "path": "../../assets/textures/bark_mr.png",
+      "path": "../../assets/textures/bark_mr.jpg",
       "color_space": "linear"
     }
   }

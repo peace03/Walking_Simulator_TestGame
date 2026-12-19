@@ -9,6 +9,22 @@ from jeju_gltf import (Mesh, box, card, chain, ellipsoid, lathe, m_rot_x, m_rot_
                        m_translate, prism, grid_surface, normalize)
 
 
+import jeju_ph as PH
+
+_SCAN = {}
+LOW = False  # True 면 충돌·음향용 저폴리 (스캔 돌 대신 상자·300삼각형 돌)
+
+
+def scan(name, key=None, **fit):
+    """Poly Haven 스캔 메시(assets/ph_opt/<name>.gltf)를 바닥 중앙 원점·지정 크기로 맞춘 Mesh (캐시)."""
+    k = (name, key, tuple(sorted(fit.items())))
+    if k not in _SCAN:
+        parts = PH.load_parts(name)
+        m = parts[key] if key else next(iter(parts.values()))
+        _SCAN[k] = PH.fit(m, **fit)
+    return _SCAN[k]
+
+
 def _merge(dst: dict, src: dict, m4=None):
     for k, m in src.items():
         dst.setdefault(k, Mesh()).extend(m, m4)
@@ -37,8 +53,8 @@ def hareubang(rng):
             (0.29, 1.70), (0.25, 1.78), (0.34, 1.80), (0.34, 1.85), (0.23, 1.87), (0.21, 1.96),
             (0.16, 2.04), (0.08, 2.09), (0.0, 2.10)]
     body = lathe(prof, 28, uv_scale=(1.0, 1.0), twist_noise=noise)
-    parts = {"basalt": Mesh().extend(body)}
-    b = parts["basalt"]
+    parts = {"rock": Mesh().extend(body)}
+    b = parts["rock"]
     # 코, 눈, 손 (정면 +Z)
     b.extend(stone(rng, 0.07, 0.10, 0.07, 0.05), m_translate(0, 1.56, 0.28))
     for sx in (-1, 1):
@@ -82,26 +98,30 @@ def chogajip(rng, w=6.6, d=3.8):
 
 # ---------------------------------------------------------------- 돌담 4m 구간
 def wall_segment(rng, length=4.0, height=1.15):
-    m = Mesh()
+    """제주 돌담(밭담): 현무암 스캔(Poly Haven rock_07, CC0) 돌을 3단으로 쌓는다. 돌은 긴 쪽이 담 방향(X)."""
+    if LOW:  # 충돌: 담 한 칸 = 상자 하나
+        return {"ph_rock_07": Mesh().extend(box(length, height * 0.9, 0.62, center=(0, height * 0.45, 0)))}
+    parts = {"ph_rock_07": Mesh()}
     rows = 3
     for r in range(rows):
-        x = -length / 2 + rng.uniform(0, 0.2)
-        y = 0.22 + r * (height / rows)
-        while x < length / 2 - 0.15:
-            sx = rng.uniform(0.22, 0.34)
-            sy = rng.uniform(0.17, 0.24) * (1.0 - 0.12 * r)
-            sz = rng.uniform(0.20, 0.27)
-            m.extend(stone(rng, sx, sy, sz, 0.22, rings=5, sectors=7),
-                     chain(m_translate(x + sx, y + rng.uniform(-0.04, 0.04), rng.uniform(-0.06, 0.06)),
-                           m_rot_y(rng.uniform(-25, 25)), m_rot_z(rng.uniform(-15, 15))))
-            x += sx * 2 * rng.uniform(0.86, 1.0)
-    return {"basalt": m}
+        x = -length / 2 + rng.uniform(0, 0.15)
+        y0 = 0.0 + r * 0.34
+        while x < length / 2 - 0.2:
+            w = rng.uniform(0.55, 0.80) * (1.0 - 0.08 * r)
+            m = scan("rock_07_lo", height=w * 0.62)
+            flip = rng.choice([0.0, 180.0])
+            parts["ph_rock_07"].extend(
+                m, chain(m_translate(x + w / 2, y0 + 0.03, rng.uniform(-0.06, 0.06)),
+                         m_rot_y(90.0 + flip + rng.uniform(-18, 18)), m_rot_z(rng.uniform(-6, 6)),
+                         m_scale(rng.uniform(1.0, 1.25), 1.0, rng.uniform(1.0, 1.3))))
+            x += w * rng.uniform(0.78, 0.9)
+    return parts
 
 
 # ---------------------------------------------------------------- 섭지코지 백색 등대
 def lighthouse(rng):
-    parts = {"plaster": Mesh(), "basalt": Mesh(), "lamp": Mesh(), "redcap": Mesh(), "wood": Mesh()}
-    parts["basalt"].extend(prism(2.4, 2.2, 0.8, 8, uv_scale=0.6, phase=math.pi / 8))
+    parts = {"plaster": Mesh(), "rock": Mesh(), "lamp": Mesh(), "redcap": Mesh(), "wood": Mesh()}
+    parts["rock"].extend(prism(2.4, 2.2, 0.8, 8, uv_scale=0.6, phase=math.pi / 8))
     parts["plaster"].extend(prism(1.65, 1.1, 11.5, 8, uv_scale=0.35, y0=0.8, phase=math.pi / 8))
     parts["redcap"].extend(prism(1.75, 1.75, 0.22, 8, uv_scale=1.0, y0=12.3, phase=math.pi / 8))
     for k in range(16):
@@ -129,7 +149,7 @@ def columnar_joints(rng, nx=7, nz=5, r=0.46):
             rr = r * rng.uniform(0.93, 1.0)
             m.extend(prism(rr, rr * 0.98, h, 6, uv_scale=0.6, y0=-1.5, phase=rng.uniform(-0.08, 0.08)),
                      m_translate(x, 0, z))
-    return {"basalt": m}
+    return {"rock": m}
 
 
 # ---------------------------------------------------------------- 나무류
@@ -317,8 +337,13 @@ def grass_tuft(rng, n=5):
     return {"grass": soft_normals(m, (0, -0.5, 0), up_bias=0.8)}
 
 
-def coastal_rock(rng):
-    return {"basalt": ellipsoid(1.0, 0.62, 0.85, 9, 13, uv_scale=0.8, deform=_lumpy(rng, 0.28, 2.2))}
+def coastal_rock(rng, variant=0):
+    """해안·들판 바위: 스캔 rock_07(현무암색)과 rock_moss_set_01(이끼 낀 큰 돌, 어둡게 틴트), 모두 CC0. 인스턴스마다 0.5~2.6배."""
+    sfx = "lo" if LOW else "mid"
+    if variant == 0:
+        return {"ph_rock_07": scan("rock_07_" + sfx, height=1.0)}
+    key = "rock_moss_set_01_rock0%d" % (3 if variant == 1 else 4)
+    return {"ph_rock_moss_set_01": scan("rock_moss_" + sfx, key=key, width=2.0)}
 
 
 # ---------------------------------------------------------------- 구조물
@@ -360,25 +385,25 @@ def view_deck(size=6.0):
 
 def beacon_base(rng):
     """봉수대 석단: 원통형 돌 쌓기 + 상단 화구."""
-    parts = {"basalt": Mesh(), "ember": Mesh()}
-    parts["basalt"].extend(prism(1.9, 1.5, 2.1, 14, uv_scale=0.6))
+    parts = {"rock": Mesh(), "ember": Mesh()}
+    parts["rock"].extend(prism(1.9, 1.5, 2.1, 14, uv_scale=0.6))
     for k in range(14):
         a = 2 * math.pi * k / 14
-        parts["basalt"].extend(stone(rng, 0.32, 0.22, 0.28, 0.2),
+        parts["rock"].extend(stone(rng, 0.32, 0.22, 0.28, 0.2),
                                m_translate(1.4 * math.cos(a), 2.18, 1.4 * math.sin(a)))
     parts["ember"].extend(prism(1.05, 1.05, 0.05, 14, y0=2.1))
     return parts
 
 
 def wish_altar(rng):
-    parts = {"basalt": Mesh()}
+    parts = {"rock": Mesh()}
     # 현무암 받침: 아래로 2m 연장해 경사면 낮은 쪽에서도 지면에 닿는다
-    parts["basalt"].extend(box(2.5, 2.0, 2.5, uv_scale=0.6, center=(0, -1.0, 0)))
-    parts["basalt"].extend(box(2.4, 0.7, 2.4, uv_scale=0.6, center=(0, 0.35, 0)))
-    parts["basalt"].extend(box(1.6, 0.12, 1.6, uv_scale=0.6, center=(0, 0.76, 0)))
+    parts["rock"].extend(box(2.5, 2.0, 2.5, uv_scale=0.6, center=(0, -1.0, 0)))
+    parts["rock"].extend(box(2.4, 0.7, 2.4, uv_scale=0.6, center=(0, 0.35, 0)))
+    parts["rock"].extend(box(1.6, 0.12, 1.6, uv_scale=0.6, center=(0, 0.76, 0)))
     for k in range(10):
         a = 2 * math.pi * k / 10
-        parts["basalt"].extend(stone(rng, 0.3, 0.2, 0.25), m_translate(1.6 * math.cos(a), 0.1, 1.6 * math.sin(a)))
+        parts["rock"].extend(stone(rng, 0.3, 0.2, 0.25), m_translate(1.6 * math.cos(a), 0.1, 1.6 * math.sin(a)))
     return parts
 
 
@@ -396,7 +421,7 @@ def bangsatap(rng, h=2.4):
         y += 0.27
         r -= 1.1 * 0.27 / h * 1.05
     m.extend(stone(rng, 0.2, 0.35, 0.2, 0.15), m_translate(0, y + 0.3, 0))
-    return {"basalt": m}
+    return {"rock": m}
 
 
 def olle_sign(rng):
@@ -410,8 +435,8 @@ def olle_sign(rng):
 
 
 def stone_lantern(rng):
-    parts = {"basalt": Mesh(), "window": Mesh()}
-    b = parts["basalt"]
+    parts = {"rock": Mesh(), "window": Mesh()}
+    b = parts["rock"]
     b.extend(box(0.7, 0.25, 0.7, uv_scale=0.8, center=(0, 0.12, 0)))
     b.extend(prism(0.16, 0.14, 0.75, 8, uv_scale=0.8, y0=0.25))
     b.extend(box(0.55, 0.1, 0.55, uv_scale=0.8, center=(0, 1.05, 0)))
@@ -437,7 +462,7 @@ def tangerine_fruit(rng):
 
 
 def basalt_stone(rng):
-    return {"basalt": ellipsoid(0.42, 0.17, 0.36, 9, 14, uv_scale=1.2, deform=_lumpy(rng, 0.08, 3.0))}
+    return {"rock": ellipsoid(0.42, 0.17, 0.36, 9, 14, uv_scale=1.2, deform=_lumpy(rng, 0.08, 3.0))}
 
 
 def haenyeo_pearl(rng):
@@ -620,7 +645,7 @@ def hut_walls():
 
 
 def enterable_hut(rng):
-    parts = {k: Mesh() for k in ("basalt", "plaster", "wood", "thatch", "window", "clay", "weave")}
+    parts = {k: Mesh() for k in ("basalt", "plaster", "wood", "thatch", "window", "ph_ceramic_pot", "ph_planter_pot_clay", "weave")}
     W, D, T, H = HUT_W, HUT_D, HUT_T, HUT_H
     F = HUT_FLOOR
     B = lambda k, sx, sy, sz, c, uv=0.6: parts[k].extend(box(sx, sy, sz, uv_scale=uv, center=c))
@@ -686,12 +711,12 @@ def enterable_hut(rng):
     B("wood", 2.3, 0.05, 0.3, (-0.2, F + 1.35, -D / 2 + T + 0.2), 1.0)
     B("wood", 0.05, 0.4, 0.28, (-1.25, F + 1.15, -D / 2 + T + 0.2), 1.0)
     B("wood", 0.05, 0.4, 0.28, (0.85, F + 1.15, -D / 2 + T + 0.2), 1.0)
-    jar_prof = [(0.0, 0.0), (0.16, 0.0), (0.2, 0.08), (0.25, 0.28), (0.2, 0.5), (0.13, 0.58), (0.15, 0.62), (0.15, 0.66), (0.0, 0.66)]
-    big = [(r * 1.4, y * 1.4) for r, y in jar_prof]
+    # 옹기: 스캔 도자기(Poly Haven ceramic_pot / planter_pot_clay, CC0). 큰 항아리 3개는 바닥, 작은 것 3개는 선반
     for k, x in enumerate((-1.1, -0.45, 0.2)):
-        parts["clay"].extend(lathe(big, 18, uv_scale=(1.0, 1.0)), m_translate(x, F, -D / 2 + T + 0.45))
-    for x in (-0.9, -0.2, 0.5):
-        parts["clay"].extend(lathe([(r * 0.55, y * 0.55) for r, y in jar_prof], 14), m_translate(x, F + 1.375, -D / 2 + T + 0.2))
+        parts["ph_ceramic_pot"].extend(scan("ceramic_pot", height=0.62 + 0.06 * (k % 2)),
+                                       chain(m_translate(x, F, -D / 2 + T + 0.5), m_rot_y(40 * k)))
+    for k, x in enumerate((-0.9, -0.2, 0.5)):
+        parts["ph_planter_pot_clay"].extend(scan("planter_pot_clay", height=0.26), chain(m_translate(x, F + 1.375, -D / 2 + T + 0.2), m_rot_y(70 * k)))
     # 들보에 매단 호롱(발광) + 걸이
     B("wood", 0.02, 0.35, 0.02, (-0.2, H - 0.2 + F - 0.0, 0.5), 1.0)
     parts["window"].extend(ellipsoid(0.1, 0.13, 0.1, rings=6, sectors=10), m_translate(-0.2, F + 1.88, 0.5))

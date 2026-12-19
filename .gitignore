@@ -13,3 +13,6 @@ scenes/asset_factory.yun.scene.json
 # 로컬 엔진 경로 설정과 SDK 타입 링크 (node tools/engine_root.mjs --link, AGENTS.md)
 yunreal.local.json
 .yunreal-engine
+
+# Poly Haven 원본(수백 MB)·Blender 중간물: tools/polyhaven_fetch.py 로 다시 받는다
+assets/ph/

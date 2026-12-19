@@ -75,8 +75,8 @@
             0.0
           ],
           "rotation_euler_deg": [
-            -24.0,
-            -25.0,
+            -15.0,
+            -52.0,
             0.0
           ],
           "scale": [
@@ -133,9 +133,22 @@
           "taa_enabled": true,
           "exposure_ev": 0.35,
           "volumetric_fog_enabled": true,
-          "fog_density": 0.0032,
+          "fog_density": 0.0042,
           "fog_anisotropy": 0.6,
           "gtao_radius": 1.5,
+          "aerial_perspective_strength": 1.0,
+          "fog_height_falloff": 0.05,
+          "fog_base_height": 0.0,
+          "fog_sky_ambient": 1.0,
+          "fog_smooth_froxels": true,
+          "micro_shadow_intensity": 0.6,
+          "tonemap_contrast": 1.06,
+          "vignette_intensity": 0.2,
+          "white_balance": [
+            1.04,
+            1.0,
+            0.93
+          ],
           "gtao_intensity": 0.62,
           "contact_shadows_enabled": true,
           "tonemap_look": 1,
@@ -312,7 +325,21 @@
           "mesh": "../assets/meshes/jeju_environment.gltf",
           "material": "",
           "cast_shadows": true,
-          "visible": true
+          "visible": true,
+          "part_materials": [
+            {
+              "part": "ph_rock_07",
+              "material": "../materials/rock_terrain_blend.yun.mat.json"
+            },
+            {
+              "part": "ph_rock_moss_set_01",
+              "material": "../materials/rock_terrain_blend.yun.mat.json"
+            },
+            {
+              "part": "rockface",
+              "material": "../materials/rock_terrain_blend.yun.mat.json"
+            }
+          ]
         }
       }
     },
@@ -4518,7 +4545,7 @@
               "lod1_distance_m": 25.0,
               "part_materials": [
                 {
-                  "part": "leaf_camellia",
+                  "part": "ph_it2_leaf",
                   "material": "../materials/foliage_leaf.yun.mat.json"
                 }
               ],
@@ -4825,7 +4852,7 @@
               "lod1_distance_m": 25.0,
               "part_materials": [
                 {
-                  "part": "leaf_camellia",
+                  "part": "ph_it3_leaf",
                   "material": "../materials/foliage_leaf.yun.mat.json"
                 }
               ],
@@ -5521,7 +5548,7 @@
               "lod1_distance_m": 30.0,
               "part_materials": [
                 {
-                  "part": "leaf_forest",
+                  "part": "ph_it1_leaf",
                   "material": "../materials/foliage_leaf.yun.mat.json"
                 }
               ],
@@ -6683,7 +6710,7 @@
               "lod1_distance_m": 30.0,
               "part_materials": [
                 {
-                  "part": "leaf_forest",
+                  "part": "ph_it2_leaf",
                   "material": "../materials/foliage_leaf.yun.mat.json"
                 }
               ],
@@ -7845,7 +7872,7 @@
               "lod1_distance_m": 30.0,
               "part_materials": [
                 {
-                  "part": "leaf_forest",
+                  "part": "ph_it3_leaf",
                   "material": "../materials/foliage_leaf.yun.mat.json"
                 }
               ],
@@ -33449,8 +33476,8 @@
           ]
         },
         "AudioSource": {
-          "clip": "proc:leaves?density=0.6&gain=0.9&seed=1",
-          "volume": 0.07,
+          "clip": "proc:leaves?density=0.7&gain=1.0&seed=1",
+          "volume": 0.11,
           "looping": true,
           "play_on_start": true,
           "spatial": true,
@@ -33485,8 +33512,8 @@
           ]
         },
         "AudioSource": {
-          "clip": "proc:leaves?density=0.6&gain=0.9&seed=2",
-          "volume": 0.07,
+          "clip": "proc:leaves?density=0.7&gain=1.0&seed=2",
+          "volume": 0.11,
           "looping": true,
           "play_on_start": true,
           "spatial": true,
@@ -33521,8 +33548,8 @@
           ]
         },
         "AudioSource": {
-          "clip": "proc:leaves?density=0.6&gain=0.9&seed=3",
-          "volume": 0.07,
+          "clip": "proc:leaves?density=0.7&gain=1.0&seed=3",
+          "volume": 0.11,
           "looping": true,
           "play_on_start": true,
           "spatial": true,
@@ -33557,8 +33584,8 @@
           ]
         },
         "AudioSource": {
-          "clip": "proc:leaves?density=0.6&gain=0.9&seed=4",
-          "volume": 0.07,
+          "clip": "proc:leaves?density=0.7&gain=1.0&seed=4",
+          "volume": 0.11,
           "looping": true,
           "play_on_start": true,
           "spatial": true,
@@ -33593,8 +33620,8 @@
           ]
         },
         "AudioSource": {
-          "clip": "proc:leaves?density=0.6&gain=0.9&seed=5",
-          "volume": 0.07,
+          "clip": "proc:leaves?density=0.7&gain=1.0&seed=5",
+          "volume": 0.11,
           "looping": true,
           "play_on_start": true,
           "spatial": true,
@@ -33629,8 +33656,8 @@
           ]
         },
         "AudioSource": {
-          "clip": "proc:leaves?density=0.6&gain=0.9&seed=6",
-          "volume": 0.07,
+          "clip": "proc:leaves?density=0.7&gain=1.0&seed=6",
+          "volume": 0.11,
           "looping": true,
           "play_on_start": true,
           "spatial": true,
@@ -33665,8 +33692,8 @@
           ]
         },
         "AudioSource": {
-          "clip": "proc:leaves?density=0.6&gain=0.9&seed=7",
-          "volume": 0.07,
+          "clip": "proc:leaves?density=0.7&gain=1.0&seed=7",
+          "volume": 0.11,
           "looping": true,
           "play_on_start": true,
           "spatial": true,
@@ -33701,8 +33728,8 @@
           ]
         },
         "AudioSource": {
-          "clip": "proc:leaves?density=0.6&gain=0.9&seed=8",
-          "volume": 0.07,
+          "clip": "proc:leaves?density=0.7&gain=1.0&seed=8",
+          "volume": 0.11,
           "looping": true,
           "play_on_start": true,
           "spatial": true,

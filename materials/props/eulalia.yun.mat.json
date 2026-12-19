@@ -10,15 +10,15 @@
   },
   "textures": {
     "albedo": {
-      "path": "../../assets/textures/eulalia_albedo.png",
+      "path": "../../assets/textures/ph_eulalia_albedo.png",
       "color_space": "srgb"
     },
     "normal": {
-      "path": "../../assets/textures/eulalia_normal.png",
+      "path": "../../assets/textures/ph_eulalia_normal.jpg",
       "color_space": "linear"
     },
     "metallic_roughness": {
-      "path": "../../assets/textures/eulalia_mr.png",
+      "path": "../../assets/textures/ph_eulalia_mr.jpg",
       "color_space": "linear"
     }
   }

@@ -96,6 +96,17 @@ export const FOLIAGE_VIEWS = [
     { name: "halla_forest", pose: lookAt([7, 143.0, 38], [10, 70, 140]) },              // 한라산 전망 데크에서 숲 띠
 ];
 
+/** 2차 실사 교체(해변 소품·초가 지붕·잔디) 근접 시점. 32시점 성능 표본과 섞이지 않게 --views pass2 로만 더한다. */
+export const PASS2_VIEWS = (env) => [
+    { name: "hut_roof", pose: nearRot(env, "hut_0", [6.5, 3.4, 7.5], [0.0, 3.0, 0.0]) },          // 초가 지붕 처마·용마루
+    { name: "hut_eave", pose: nearRot(env, "hut_0", [2.8, 1.75, 4.6], [1.2, 2.6, 1.6]) },          // 처마 밑에서 올려다보기(두께감)
+    { name: "conch_beach", pose: lookAt([-413.2, 3.5, 156.6], [-415, 2.15, 154]) },               // 해변 소라(pearl_6)
+    { name: "tewak_pier", pose: lookAt([-437.6, 3.7, 153.2], [-440.1, 2.5, 150.0]) },             // 부두 위 테왁
+    { name: "boat_close", pose: lookAt([-423.5, 3.2, 136.5], [-428, 0.3, 128]) },                 // 테우 배
+    { name: "basket_close", pose: lookAt([-112.3, 26.8, 232.2], [-114.5, 25.5, 229.5]) },         // 감귤 수확 바구니
+    { name: "grass_close", pose: lookAt([-300, 17.6, 140], [-303, 16.2, 132]) },                  // 잔디 근경
+];
+
 /** 같은 크기 RGBA 두 장의 차이: 채널 최대·평균 절대 차, 어느 채널이든 threshold 를 넘는 픽셀 비율. */
 export function diffImages(a, b, threshold = 2) {
     if (a.width !== b.width || a.height !== b.height) throw new Error("이미지 크기가 다릅니다");
@@ -195,7 +206,7 @@ async function main() {
             width: { type: "string", default: "1280" }, height: { type: "string", default: "720" },
             frames: { type: "string", default: "16" }, only: { type: "string" },
             perf: { type: "string" }, rounds: { type: "string", default: "2" },
-            views: { type: "string", default: "default" },        // default | asset | all
+            views: { type: "string", default: "default" },        // default | asset | all | pass2(default + 2차 근접 시점)
             "perf-variants": { type: "string", default: "scene,no_foliage_shadow" },
             variants: { type: "string" }, // 기능 켜기/끄기 변형 JSON: {태그: {엔티티id: {컴포넌트: {필드: 값}}}} (perf-variants 에 태그로 넣는다)
             apply: { type: "string" },    // 촬영 씬에 variants 의 이 태그를 적용(전후 비교 스크린샷용)
@@ -229,7 +240,8 @@ async function main() {
     const sdk = resolveVulkanSdk(args["vulkan-sdk"]);
     const env = readJson(path.join(ROOT, "assets", "meshes", "jeju_environment.gltf"));
     const camera = readJson(scene).entities.find((e) => e.id === CAMERA);
-    let views = [...(args.views !== "asset" ? defaultViews(env, camera) : []), ...(args.views !== "default" ? assetViews(env, camera) : [])];
+    let views = [...(args.views !== "asset" ? defaultViews(env, camera) : []), ...(["asset", "all"].includes(args.views) ? assetViews(env, camera) : []),
+        ...(args.views === "pass2" ? PASS2_VIEWS(env) : [])];
     if (args.only) views = views.filter((v) => args.only.split(",").includes(v.name));
 
     const engine = { validation_layer_loaded: false, material_warnings: [], error_lines: [] };

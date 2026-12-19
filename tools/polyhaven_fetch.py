@@ -30,7 +30,8 @@ UA = {"User-Agent": "Mozilla/5.0 (JejuOlle asset pipeline)"}
 # 프롭 텍스처: 게임 이름 -> (Poly Haven id, 해상도, AO 를 알베도에 곱하는 세기)
 TEXTURES = {
     "basalt": ("rock_wall_08", "2k", 0.6),
-    "thatch": ("reed_roof_04", "2k", 0.7, 1.15, 1.45),
+    "thatch": ("thatch_roof_angled", "2k", 0.5, 1.75, 1.25),  # 2차: reed_roof_04(갈대 다발) -> 실제 짚 이엉 결
+    "palm_bark": ("palm_bark", "2k", 0.6, 1.1, 0.9),            # 2차: 야자 줄기(섬유질 고리)
     "wood": ("weathered_planks", "2k", 0.5),
     "plaster": ("white_plaster_rough_01", "2k", 0.5),
     "bark": ("bark_brown_01", "2k", 0.6),
@@ -44,6 +45,18 @@ DECIMATE = [("rock_07", "rock_07_lo", 320), ("rock_07", "rock_07_mid", 1600), ("
             ("rock_moss_set_01", "rock_moss_mid", 1800), ("ceramic_pot", "ceramic_pot", 3000), ("planter_pot_clay", "planter_pot_clay", 2500)]
 # 모델 텍스처(assets/textures/ph_*): (id, 밝기, 채도)
 MODEL_TEX = [("rock_07", 0.62, 0.45), ("rock_moss_set_01", 0.8, 0.6), ("ceramic_pot", 1.0, 1.0), ("planter_pot_clay", 1.0, 1.0)]
+# ---- 2차(PASS2): 잔디·억새·야자 잎·귤나무·해변 소품 ----
+MODELS.update({"grass_medium_01": "1k", "grass_medium_02": "1k", "lambis_shell": "1k", "wicker_basket_02": "1k",
+               "food_lime_01": "1k", "dead_tree_trunk_02": "1k"})
+DECIMATE += [("lambis_shell", "lambis_shell", 1400), ("wicker_basket_02", "wicker_basket", 2600),
+             ("food_lime_01", "lime", 160), ("dead_tree_trunk_02", "driftwood", 1600),
+             ("grass_medium_01", "grass_medium_01", 100000)]  # 잔디는 줄이지 않고 위치·노말·UV 만 (잎 띠가 무너짐)
+MODEL_TEX += [("lambis_shell", 1.05, 1.0), ("wicker_basket_02", 0.9, 0.85), ("dead_tree_trunk_02", 0.95, 0.6)]
+# 알파가 필요한 잎·풀 지도 (2k png/jpg) : (id, 지도 키, 형식)
+MAPS = [("grass_medium_01", "Diffuse", "jpg"), ("grass_medium_01", "Alpha", "png"), ("grass_medium_01", "nor_gl", "jpg"),
+        ("grass_medium_01", "arm", "jpg"), ("grass_medium_02", "Diffuse", "jpg"), ("grass_medium_02", "Alpha", "png"),
+        ("grass_medium_02", "nor_gl", "jpg"), ("grass_medium_02", "arm", "jpg"), ("food_lime_01", "Diffuse", "jpg"),
+        ("food_lime_01", "nor_gl", "jpg"), ("food_lime_01", "Rough", "jpg"), ("island_tree_02", "leaves_alpha", "png", "1k")]
 BLENDER = Path("C:/Program Files/Blender Foundation/Blender 5.2/blender.exe")
 
 
@@ -96,6 +109,11 @@ def bake_texture(name, pid, res, ao_strength, gain=1.0, sat=1.0):
     return pid
 
 
+def fetch_map(pid, key, fmt, res="2k"):
+    e = get_json(API + pid)[key][res][fmt]
+    return download(e["url"], MODEL_OUT / pid / "textures" / Path(e["url"]).name, e.get("md5"))
+
+
 def fetch_model(pid, res):
     f = get_json(API + pid)["gltf"][res]["gltf"]
     root = MODEL_OUT / pid
@@ -126,6 +144,10 @@ if __name__ == "__main__":
                         str(ROOT / "assets" / "ph_opt" / f"{dst}.gltf"), str(tris)], check=True, capture_output=True)
     for pid, gain, sat in MODEL_TEX:
         PH.ph_textures(pid, gain=gain, sat=sat)
+    for pid, key, fmt, *res in MAPS:
+        fetch_map(pid, key, fmt, *res)
+    import ph_atlas
+    ph_atlas.bake_all()
     for n in (1, 2, 3):
         pid = f"island_tree_0{n}"
         subprocess.run([str(BLENDER), "-b", "-P", str(ROOT / "tools" / "blender_tree.py"), "--", str(MODEL_OUT / pid / f"{pid}.gltf"),

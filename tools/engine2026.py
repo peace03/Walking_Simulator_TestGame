@@ -319,7 +319,11 @@ def build_waterfall(H, lake_level, center=(0.0, 0.0), theta_deg=180.0, r_foot=20
 
 
 # GPU 베지어 풀 (65b8c15). 레이어 0 = 풀밭, 1 = 억새. 기존 FoliageField 잔디 메시와 함께 쓴다(밀도는 측정으로 정함)
-GRASS_FIELD = {"density_per_m2": 24.0, "radius_m": 26.0, "fade_m": 10.0, "lod_distance_m": 8.0, "far_keep": 0.3,
-               "min_height_m": 0.18, "max_height_m": 0.42, "width_m": 0.014, "bend": 0.35,
+# 2차: 성긴 짙은 잎(멀리서 검은 조각처럼 보임) -> 짧고 촘촘한 잔디밭(지형 색에 맞춘 밑동·끝 색, 바닥 섞기 0.6)
+GRASS_FIELD = {"density_per_m2": 90.0, "radius_m": 26.0, "fade_m": 10.0, "lod_distance_m": 8.0, "far_keep": 0.3,
+               "min_height_m": 0.08, "max_height_m": 0.24, "width_m": 0.011, "bend": 0.4,
+               "base_color": [0.075, 0.09, 0.025], "tip_color": [0.30, 0.28, 0.10], "color_variation": 0.45,
+               "ground_blend": 0.6, "root_ao": 0.3, "roughness": 0.7, "translucency": 0.5,
+               "clump_size_m": 0.5, "clump_strength": 0.4, "patch_size_m": 8.0, "patch_coverage": 0.85,
                "layer_density": [1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "min_normal_y": 0.8,
                "min_altitude_m": 0.8, "max_altitude_m": 900.0}

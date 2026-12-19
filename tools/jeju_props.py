@@ -76,24 +76,140 @@ def chogajip(rng, w=6.6, d=3.8):
     for x in (-2.0, 2.0):
         parts["window"].extend(box(0.85, 0.65, 0.06, uv_scale=1.0, center=(x, 1.15, d / 2 + 0.03)))
         parts["wood"].extend(box(0.95, 0.08, 0.1, uv_scale=1.0, center=(x, 1.52, d / 2 + 0.05)))
-    # 초가지붕: 둥근 빵 모양 (상반구 타원체, 처마가 벽 밖으로)
-    rx, ry, rz = w / 2 + 0.75, 1.55, d / 2 + 0.75
-
-    def roof(U, V):
-        th = U * 2 * math.pi
-        ph = V * math.pi / 2
-        x = np.cos(ph) * np.cos(th)
-        z = np.cos(ph) * np.sin(th)
-        y = np.sin(ph)
-        sq = lambda c: np.sign(c) * np.abs(c) ** 0.75  # 각진 타원(초가 지붕 윤곽)
-        return np.stack([sq(x) * rx, 1.85 + y * ry - 0.25 * (1 - y), sq(z) * rz], -1)
-
-    r = grid_surface(roof, 40, 10, uv_scale=(2 * (rx + rz) * 1.0, ry * 2.0), closed_u=True)
-    p, n, uv, idx = r.arrays()
-    s = np.sign(np.sum(n * (p - [0, 1.0, 0]), axis=1))
-    n = n * np.where(s == 0, 1, s)[:, None]
-    parts["thatch"].add(p, normalize(n), uv, idx)
+    # 초가지붕: 낮은 돔 + 두께 있는 처마 + 새끼줄 격자 (2차)
+    roof = thatch_roof(rng, w / 2 + 0.8, d / 2 + 0.8, 1.35, 2.0, thick=0.32, k_in=0.66)
+    parts["thatch"].extend(roof["thatch"])
+    parts["rope"] = roof["rope"]
     return parts
+
+
+# ---------------------------------------------------------------- 초가 지붕 (2차: 두께·처마·새끼줄 격자)
+def _grid_mesh(P, UV, outward=None):
+    """P (nv+1, nu+1, 3) 격자 -> Mesh. 법선은 면 법선 누적(와인딩과 일치). outward(p)->방향 이 주어지면
+    평균이 그쪽을 향하도록 와인딩을 맞춘다."""
+    nv, nu = P.shape[0] - 1, P.shape[1] - 1
+    W = nu + 1
+    j, i = np.meshgrid(np.arange(nv), np.arange(nu), indexing="ij")
+    a = (j * W + i).reshape(-1)
+    t = np.stack([np.stack([a, a + W, a + 1], -1), np.stack([a + 1, a + W, a + W + 1], -1)], 1).reshape(-1, 3)
+    p = P.reshape(-1, 3)
+    fn = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
+    if outward is not None:
+        c = p[t].mean(1)
+        if np.sum(fn * outward(c)) < 0:
+            t = t[:, ::-1]
+            fn = -fn
+    n = np.zeros_like(p)
+    for k in range(3):
+        np.add.at(n, t[:, k], fn)
+    ln = np.linalg.norm(n, axis=1, keepdims=True)
+    n = np.where(ln > 1e-12, n / np.maximum(ln, 1e-12), [0.0, 1.0, 0.0])
+    return Mesh().add(p, n, UV.reshape(-1, 2), t.reshape(-1))
+
+
+def _tube(pts, radius, sides=4, v_scale=3.0):
+    """폴리라인을 따라가는 가는 관(새끼줄). 단면은 sides 각형, 법선은 바깥."""
+    pts = np.asarray(pts, float)
+    tan = np.gradient(pts, axis=0)
+    tan = tan / np.maximum(np.linalg.norm(tan, axis=1, keepdims=True), 1e-9)
+    up = np.array([0.0, 1.0, 0.0])
+    side = np.cross(tan, up)
+    bad = np.linalg.norm(side, axis=1) < 1e-6
+    side[bad] = [1.0, 0.0, 0.0]
+    side = side / np.linalg.norm(side, axis=1, keepdims=True)
+    nrm = np.cross(side, tan)
+    seg = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
+    P = np.zeros((len(pts), sides + 1, 3))
+    UV = np.zeros((len(pts), sides + 1, 2))
+    for k in range(sides + 1):
+        a = 2 * math.pi * k / sides + math.pi / 4
+        d = np.cos(a)[None] * side + np.sin(a)[None] * nrm
+        P[:, k] = pts + radius * d
+        UV[:, k, 0] = k / sides * 0.25
+        UV[:, k, 1] = seg * v_scale
+    ctr = np.repeat(pts[:, None, :], sides + 1, 1).reshape(-1, 3)
+    return _grid_mesh(P, UV, outward=lambda c: c - _nearest(ctr, c))
+
+
+def _nearest(pts, q):
+    d = ((q[:, None, :] - pts[None, :, :]) ** 2).sum(-1)
+    return pts[d.argmin(1)]
+
+
+def thatch_roof(rng, rx, rz, ry, base, thick=0.34, k_in=0.7, e=0.7, ropes=True, nu=96, nv=18, tile=1.25):
+    """제주 초가 지붕: 낮은 돔(평면은 초타원 rx x rz, 높이 ry) + 두께 thick 의 처마(잘린 이엉 단면)·처마 밑면 +
+    새끼줄 격자(집줄: 세로·가로로 엮어 처마 밑에 묶음). 처마 선은 들쭉날쭉(볏짚 끝). 반환 {"thatch", "rope"}.
+    처마 밑면의 가장 낮은 고리가 지붕 전체의 최저점이다(house_guard 가 이 고리로 벽을 세운다)."""
+    ph = rng.uniform(0, 2 * math.pi, 4)
+    th = np.linspace(0.0, 2 * math.pi, nu + 1)
+    jag_r = 0.035 * np.sin(th * 23 + ph[0]) + 0.02 * np.sin(th * 57 + ph[1])          # 볏짚 끝 들쭉날쭉
+    jag_y = 0.03 * np.sin(th * 17 + ph[2]) + 0.015 * np.sin(th * 41 + ph[3])
+    jag_r[-1], jag_y[-1] = jag_r[0], jag_y[0]
+    c, s = np.cos(th), np.sin(th)
+    ex, ez = np.sign(c) * np.abs(c) ** e, np.sign(s) * np.abs(s) ** e
+
+    def height(r):  # 처마(r=1)에서 base, 꼭대기 base+ry. 위는 넓고 완만한 등성이, 처마 쪽은 약 30도
+        return base + ry * (1.0 - np.clip(r, 0, 1) ** 2.3)
+
+    r = np.linspace(0.0, 1.0, nv + 1)[:, None]
+    rr = r * (1.0 + jag_r[None] * r ** 8)
+    P = np.stack([rr * rx * ex[None], height(r) + jag_y[None] * r ** 8, rr * rz * ez[None]], -1)
+    # UV: u = 둘레 길이, v = 비탈 길이 (볏짚 결이 비탈을 따라 흐른다)
+    perim = 2 * math.pi * math.sqrt((rx * rx + rz * rz) / 2)
+    slope = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P[:, 0], axis=0), axis=1))]
+    UV = np.stack(np.broadcast_arrays(th[None] / (2 * math.pi) * perim / tile, (slope[-1] - slope)[:, None] / tile), -1)
+    ctr = np.array([0.0, base - 1.0, 0.0])
+    top = _grid_mesh(P, UV, outward=lambda q: q - ctr)
+    # 처마 단면(볏짚 끝: 결이 세로) + 처마 밑면(안쪽으로 0.9m)
+    rim = P[-1]
+    outn = np.stack([ex / rx, np.zeros_like(ex), ez / rz], -1)
+    outn /= np.linalg.norm(outn, axis=1, keepdims=True)
+    low = rim + outn * -0.06 + np.array([0.0, -thick, 0.0])
+    band = np.stack([rim, low], 0)
+    UVb = np.stack(np.broadcast_arrays(th[None] / (2 * math.pi) * perim / (tile * 0.35), np.array([[0.0], [thick / tile]])), -1)
+    edge = _grid_mesh(band, UVb, outward=lambda q: np.c_[q[:, 0], np.zeros(len(q)), q[:, 2]])
+    # 밑면 안쪽 고리(k_in 배)는 벽 두께 안에 묻혀야 지붕 속(뒷면)이 보이지 않는다
+    inner = np.stack([low[:, 0] * k_in, low[:, 1] + 0.12, low[:, 2] * k_in], -1)
+    soffit = np.stack([low, inner], 0)
+    UVs = np.stack(np.broadcast_arrays(th[None] / (2 * math.pi) * perim / tile, np.array([[0.0], [0.8 / tile]])), -1)
+    under = _grid_mesh(soffit, UVs, outward=lambda q: np.tile([0.0, -1.0, 0.0], (len(q), 1)))
+    # 밑면 법선을 바깥으로 50도 눕힌다: 아래만 보면 지면 반사광뿐이라 새까맣게 보인다(실제 처마 밑은 하늘빛을 받는다)
+    up_, un_, uuv, uidx = under.arrays()
+    tilt = np.c_[up_[:, 0] / rx ** 2, np.zeros(len(up_)), up_[:, 2] / rz ** 2]
+    tilt /= np.maximum(np.linalg.norm(tilt, axis=1, keepdims=True), 1e-9)
+    under = Mesh().add(up_, normalize(tilt * 0.77 + np.array([0.0, -0.64, 0.0])), uuv, uidx)
+    thatch = Mesh().extend(top).extend(edge).extend(under)
+    rope = Mesh()
+    if ropes:
+        def surf_y(x, z):
+            rad = ((np.abs(x) / rx) ** (2 / e) + (np.abs(z) / rz) ** (2 / e)) ** (e / 2)
+            return height(rad), rad
+
+        def run(xs, zs):
+            y, rad = surf_y(xs, zs)
+            ok = rad <= 0.985
+            if ok.sum() < 3:
+                return
+            xs, zs, y = xs[ok], zs[ok], y[ok]
+            pts = np.stack([xs, y + 0.03, zs], -1)
+            # 처마 끝을 넘어 단면을 타고 내려가 처마 밑에 묶인다
+            for end in (0, -1):
+                q = pts[end].copy()
+                d = np.array([q[0] / rx ** 2, 0.0, q[2] / rz ** 2])
+                d /= max(np.linalg.norm(d), 1e-9)
+                tip = q + d * 0.14 + [0, -0.06, 0]
+                drop = tip + d * 0.02 + [0, -thick * 0.85, 0]
+                pts = np.vstack([pts, tip, drop]) if end == -1 else np.vstack([drop, tip, pts])
+            rope.extend(_tube(pts, 0.022, v_scale=4.0))
+        nz = max(4, int(round(2 * rz / 0.62)))
+        for zz in np.linspace(-0.82, 0.82, nz) * rz:          # 용마루 방향(긴 줄)
+            xs = np.linspace(-rx, rx, 56)
+            run(xs, np.full_like(xs, zz + rng.uniform(-0.03, 0.03)))
+        nx = max(5, int(round(2 * rx / 0.62)))
+        for xx in np.linspace(-0.88, 0.88, nx) * rx:          # 가로 줄
+            zs = np.linspace(-rz, rz, 40)
+            run(np.full_like(zs, xx + rng.uniform(-0.03, 0.03)), zs)
+    return {"thatch": thatch, "rope": rope}
 
 
 # ---------------------------------------------------------------- 돌담 4m 구간
@@ -232,13 +348,59 @@ def _tree(bark: Mesh, key, crowns):
     return {"bark": bark, key: l0}, {"bark": bark, key: l1}
 
 
+# island_tree_02 잎 아틀라스(ph_citrus_leaf, 1k) 의 잎 8장 (x0, y0, x1, y1) 픽셀. 잎자루가 아래(+v)
+CITRUS_LEAVES = [(0, 20, 149, 523), (168, 20, 346, 402), (369, 31, 495, 487), (509, 0, 683, 372), (710, 20, 836, 424),
+                 (17, 644, 187, 1024), (222, 590, 364, 1024), (403, 617, 575, 1024)]
+
+
+def _leaf_quads(rng, center, radii, count, length, shell=(0.55, 1.0), lift=25.0):
+    """수관 타원체 안에 잎 한 장 = 알파 사각형 하나(실제 잎 사진). 잎은 바깥·위로 뻗고 면은 바깥을 본다.
+    법선은 수관 구형 법선 70% + 잎 면 30% (_crown_normals)."""
+    center, radii = np.asarray(center, float), np.asarray(radii, float)
+    m = Mesh()
+    for _ in range(count):
+        d = normalize(rng.normal(size=3) + [0.0, 0.25, 0.0])
+        rad = rng.uniform(*shell) ** 0.5
+        pos = center + d * radii * rad
+        x0, y0, x1, y1 = CITRUS_LEAVES[rng.integers(0, len(CITRUS_LEAVES))]
+        L = length * rng.uniform(0.75, 1.2)
+        W = L * (x1 - x0) / (y1 - y0)
+        yaw = math.degrees(math.atan2(d[0], d[2])) + rng.uniform(-50, 50)
+        pitch = -rng.uniform(-10, 75)                     # 잎 끝: 수평~위
+        m.extend(card(W, L, u0=x0 / 1024, u1=x1 / 1024, v0=y0 / 1024, v1=y1 / 1024, bend=rng.uniform(-0.2, 0.2) * L, segs=1),
+                 chain(m_translate(*pos), m_rot_y(yaw), m_rot_x(90 + pitch), m_rot_z(rng.uniform(-35, 35))))
+    return _crown_normals(m, center, radii)
+
+
 def tangerine_tree(rng):
-    """(LOD0, LOD1) parts. 수관 타원체(중심 1.75, 반경 1.15/0.85)는 감귤 미니게임 열매 위치 계산과 같다."""
+    """(LOD0, LOD1) parts. 2차: 잎 = island_tree_02 잎 사진(알파 사각형 LOD0 3,500장 / LOD1 600장),
+    열매 60개(LOD1 20개) = food_lime_01 껍질 스캔 지도를 귤색으로 옮긴 ph_tangerine_peel.
+    수관 타원체(중심 1.75, 반경 1.15/0.85)는 감귤 미니게임 열매 위치 계산과 같다."""
     bark = _trunk(rng, 1.0, 0.09, 0.06)
-    for k in range(3):
-        b, mm = _branch(0.9, 0.05, rng.uniform(35, 55), k * 120 + rng.uniform(-20, 20), 0.8)
+    for k in range(4):
+        b, mm = _branch(1.0, 0.05, rng.uniform(35, 55), k * 90 + rng.uniform(-20, 20), 0.75)
         bark.extend(b, mm)
-    return _tree(bark, "leaf_tangerine", [_crown(rng, (0, 1.75, 0), (1.15, 0.85, 1.15), 64, 0.68)])
+    center, radii = (0, 1.75, 0), (1.15, 0.85, 1.15)
+    seed = int(rng.integers(0, 2 ** 31))
+    leaf0 = _leaf_quads(np.random.default_rng(seed), center, radii, 3000, 0.17)
+    leaf0.extend(_leaf_quads(np.random.default_rng(seed + 7), center, radii, 500, 0.3, shell=(0.1, 0.5)))   # 속 채움(비침 방지)
+    leaf1 = _leaf_quads(np.random.default_rng(seed), center, radii, 360, 0.42, shell=(0.6, 1.0))
+    # 열매: 나무에 달린 것은 저폴리 타원체(약 90/40 삼각형)에 껍질 스캔 지도의 주황 부분을 입힌다 (수확용 상호작용 귤만 스캔 메시)
+    def fruit(rings, sectors, r):
+        p, n, uv, idx = ellipsoid(r, r * 0.85, r, rings, sectors, uv_scale=1.0).arrays()
+        return Mesh().add(p, n, np.c_[0.72 + 0.14 * uv[:, 0] / max(uv[:, 0].max(), 1e-6), 0.44 + 0.14 * uv[:, 1] / max(uv[:, 1].max(), 1e-6)], idx)
+    fruit_hi, fruit_lo = fruit(6, 9, 0.037), fruit(4, 6, 0.045)
+    f0, f1 = Mesh(), Mesh()
+    frng = np.random.default_rng(seed + 1)
+    for k in range(60):                                    # 12월 제주 귤나무: 바깥·아래쪽에 열매가 많다
+        d = normalize(frng.normal(size=3) + [0.0, -0.35, 0.0])
+        pos = np.asarray(center) + d * np.asarray(radii) * frng.uniform(0.92, 1.04)
+        mm = chain(m_translate(*pos), m_rot_y(frng.uniform(0, 360)), m_rot_x(frng.uniform(-20, 20)))
+        f0.extend(fruit_hi, mm)
+        if k % 3 == 0:
+            f1.extend(fruit_lo, mm)
+    return ({"bark": bark, "ph_citrus_leaf": leaf0, "ph_tangerine_peel": f0},
+            {"bark": bark, "ph_citrus_leaf": leaf1, "ph_tangerine_peel": f1})
 
 
 def camellia_tree(rng):
@@ -265,25 +427,104 @@ def forest_tree(rng):
     return _tree(bark, "leaf_forest", crowns)
 
 
+# 2차: 사진 지도 아틀라스 u 구간 (tools/ph_atlas.py 와 같다)
+EULALIA_U = {"blades": [(0.0, 0.16), (0.17, 0.32), (0.33, 0.48)], "plumes": [(0.52, 0.75), (0.77, 0.99)]}
+PALM_U = {"leaflet": (0.02, 0.48), "rachis": (0.55, 0.95)}
+
+
+def _strip(length, w0, w1, droop, segs, u0, u1, v_tip=0.0, v_base=1.0, twist=0.0):
+    """+Y 로 뻗는 띠(밑동 폭 w0 -> 끝 w1), 끝이 -Z(아래)로 droop 만큼 처진다. v: 밑동 v_base, 끝 v_tip."""
+    pts, nrm, uv, idx = [], [], [], []
+    for j in range(segs + 1):
+        t = j / segs
+        w = (w0 + (w1 - w0) * t) / 2
+        y, z = length * t, -droop * t * t
+        dz = -2 * droop * t / max(length, 1e-6)
+        n = normalize(np.array([0.0, -dz, 1.0]))
+        for i, x in enumerate((-w, w)):
+            tw = twist * t * (1 if i else -1)
+            pts.append([x, y, z + tw])
+            nrm.append(n)
+            uv.append([u0 + (u1 - u0) * i, v_base + (v_tip - v_base) * t])
+    for j in range(segs):
+        q = j * 2
+        idx += [q, q + 1, q + 3, q, q + 3, q + 2]
+    return Mesh().add(pts, nrm, uv, idx)
+
+
+def _frond(rng, length, lift, droop, pairs, leaflet_len, leaflet_w, segs, dead=False):
+    """깃꼴 야자 잎 한 장(로컬: 밑동 원점, +X 방향으로 뻗음). 중심축(잎자루) 곡선을 따라 양쪽으로 작은잎이 V 자로 난다.
+    작은잎·축 모두 grass_medium_02 잎 사진(PALM_U). dead=True 면 마른 잎(축 구간 색)으로 아래로 늘어진다."""
+    m = Mesh()
+    n = 14
+
+    def axis(t):
+        return np.array([length * t, length * (lift * t - droop * t * t), 0.0])
+    ts = np.linspace(0, 1, n + 1)
+    pts = np.array([axis(t) for t in ts])
+    tan = np.gradient(pts, axis=0)
+    tan /= np.linalg.norm(tan, axis=1, keepdims=True)
+    # 잎자루(축): 위를 보는 좁은 띠
+    for k in range(n):
+        p0, p1 = pts[k], pts[k + 1]
+        w = 0.05 * (1 - ts[k]) + 0.012
+        side = np.array([0.0, 0.0, w / 2])
+        q = [p0 - side, p0 + side, p1 + side * 0.85, p1 - side * 0.85]
+        u0, u1 = PALM_U["rachis"]
+        m.add(q, [[0, 1, 0]] * 4, [[u0, ts[k]], [u1, ts[k]], [u1, ts[k + 1]], [u0, ts[k + 1]]], [0, 1, 2, 0, 2, 3])
+    lu = PALM_U["rachis"] if dead else PALM_U["leaflet"]
+    for k in range(pairs):
+        t = 0.1 + 0.88 * (k + rng.uniform(-0.3, 0.3)) / pairs
+        base = axis(t)
+        tg = tan[min(int(t * n), n - 1)]
+        L = leaflet_len * (0.35 + 0.65 * math.sin(math.pi * min(t * 1.15, 1.0)) ** 0.7) * rng.uniform(0.85, 1.1)
+        for side in (-1, 1):
+            # 작은잎 방향: 축에 대해 옆으로(±Z) + 앞으로 35도 + V 자로 위로 들림(마른 잎은 아래로)
+            fwd = math.radians(rng.uniform(28, 45))
+            vang = math.radians(rng.uniform(-35, -15) if dead else rng.uniform(15, 35))
+            d = np.array([0.0, 0.0, side * 1.0]) * math.cos(fwd) + tg * math.sin(fwd)
+            d = d * math.cos(vang) + np.array([0.0, 1.0, 0.0]) * math.sin(vang)
+            d /= np.linalg.norm(d)
+            # 띠 로컬 +Y -> d, 로컬 +Z(처짐 반대) -> 위쪽 성분
+            up = np.cross(d, tg)
+            up /= max(np.linalg.norm(up), 1e-9)
+            if up[1] < 0:
+                up = -up
+            x = np.cross(d, up)
+            x /= max(np.linalg.norm(x), 1e-9)
+            R = np.eye(4)
+            R[:3, 0], R[:3, 1], R[:3, 2] = x, d, up
+            R[:3, 3] = base
+            m.extend(_strip(L, leaflet_w, leaflet_w * 0.25, L * rng.uniform(0.12, 0.3), segs, *lu), R)
+    return m
+
+
 def palm_tree(rng):
-    """(LOD0, LOD1) parts. LOD1 은 잎 카드의 세로 분할을 6 -> 3 으로 줄인다."""
+    """(LOD0, LOD1) parts. 2차: 카나리아야자형 깃꼴 잎(작은잎 하나하나가 실제 잎 사진) + 섬유질 줄기(Poly Haven palm_bark).
+    LOD1 은 작은잎 쌍을 줄이고 넓힌다(같은 난수 순서라 잎 방향·길이가 같다)."""
     h = rng.uniform(6.5, 8.5)
     bend = rng.uniform(0.4, 1.3)
-    bark = _trunk(rng, h, 0.24, 0.17, bend=bend, segs=12)
-    crown0, crown1 = Mesh(), Mesh()
+    trunk = _trunk(rng, h, 0.27, 0.2, bend=bend, segs=14)
     top = np.array([bend, h, 0.0])
-    n = 18
-    for k in range(n):
-        yaw = k * 360 / n + rng.uniform(-8, 8)
-        pitch = rng.uniform(45, 95)
-        L = rng.uniform(2.6, 3.4)
-        fb = rng.uniform(0.6, 1.2)
-        m4 = chain(m_translate(*top), m_rot_y(yaw), m_rot_x(pitch), m_rot_x(0))
-        crown0.extend(card(1.05, L, bend=fb, segs=6), m4)
-        crown1.extend(card(1.05, L, bend=fb, segs=3), m4)
-    bark.extend(ellipsoid(0.35, 0.45, 0.35, 6, 8), m_translate(bend, h - 0.15, 0))
-    return ({"bark": bark, "palm": soft_normals(crown0, top - [0, 0.8, 0], up_bias=0.8)},
-            {"bark": bark, "palm": soft_normals(crown1, top - [0, 0.8, 0], up_bias=0.8)})
+    trunk.extend(ellipsoid(0.36, 0.55, 0.36, 7, 10, uv_scale=1.0), m_translate(bend, h - 0.25, 0))  # 잎자루 밑동 뭉치
+    crown0, crown1 = Mesh(), Mesh()
+    n = 28
+    seeds = rng.integers(0, 2 ** 31, n + 4)
+    for k in range(n + 4):
+        dead = k >= n
+        yaw = (k * 360 / n if not dead else rng.uniform(0, 360)) + rng.uniform(-8, 8)
+        L = rng.uniform(2.8, 3.6) * (0.8 if dead else 1.0)
+        lift = rng.uniform(-0.9, -0.6) if dead else rng.uniform(0.1, 0.9)
+        droop = rng.uniform(0.25, 0.5) if dead else rng.uniform(0.45, 0.85)
+        m4 = chain(m_translate(*(top - [0, 0.15, 0])), m_rot_y(yaw))
+        for out, pairs, w, segs in ((crown0, 30, 0.11, 2), (crown1, 12, 0.2, 1)):
+            if dead and out is crown1:
+                continue
+            fr = _frond(np.random.default_rng(int(seeds[k])), L, lift, droop, pairs, 0.62, w, segs, dead=dead)
+            out.extend(fr, m4)
+    ctr = top - [0, 0.6, 0]
+    return ({"palm_trunk": trunk, "palm": soft_normals(crown0, ctr, up_bias=0.9)},
+            {"palm_trunk": trunk, "palm": soft_normals(crown1, ctr, up_bias=0.9)})
 
 
 def _blade(height, width, bend, segs, u0=0.02, u1=0.48):
@@ -306,34 +547,64 @@ def _blade(height, width, bend, segs, u0=0.02, u1=0.48):
     return Mesh().add(pts, nrm, uv, idx)
 
 
-def eulalia_clump(rng, blades=20, plumes=6, lod=0):
-    """억새 한 포기 (LOD0 ~ 200 tris, LOD1 ~ 90 tris): 가는 잎 띠 `blades` 장이 밑동에서 사방으로 활처럼 휘고,
-    그 사이로 곧은 줄기 끝의 이삭 카드 `plumes` 장이 선다. 잎 띠는 끝이 뾰족한 실제 지오메트리라
-    평면 카드의 직선 테두리가 없다. 이삭은 텍스처 오른쪽 절반(u 0.5~1)."""
+def eulalia_clump(rng, blades=22, plumes=7, lod=0):
+    """억새 한 포기 (2차: 사진 아틀라스 ph_eulalia). 잎 띠 = grass_medium_02 실제 잎 3종(u 구간 무작위),
+    이삭 = 가는 줄기 띠 + 끝의 깃털 이삭 카드(grass_medium_01 이삭을 은빛으로 보정). LOD1 은 분할만 줄인다."""
     m = Mesh()
     for k in range(blades):
         a = (k + rng.uniform(-0.3, 0.3)) * 2 * math.pi / blades
-        r = rng.uniform(0.02, 0.22)
-        h = rng.uniform(0.9, 1.5)
-        m.extend(_blade(h, rng.uniform(0.07, 0.11), rng.uniform(0.25, 0.7) * h, 4 if lod == 0 else 2),
+        r = rng.uniform(0.02, 0.2)
+        h = rng.uniform(0.9, 1.45)
+        u0, u1 = EULALIA_U["blades"][rng.integers(0, 3)]
+        m.extend(_blade(h, rng.uniform(0.05, 0.08), rng.uniform(0.25, 0.7) * h, 4 if lod == 0 else 2, u0=u0, u1=u1),
                  chain(m_translate(r * math.cos(a), -0.05, r * math.sin(a)), m_rot_y(math.degrees(a)),
                        m_rot_x(rng.uniform(5, 28))))
+    su0, su1 = EULALIA_U["blades"][1]
     for k in range(plumes):
         a = (k + rng.uniform(-0.3, 0.3)) * 2 * math.pi / plumes
-        r = rng.uniform(0.0, 0.18)
-        h = rng.uniform(1.3, 1.85)
-        m.extend(card(0.34, h, u0=0.5, u1=1.0, bend=rng.uniform(0.0, 0.18), segs=3 if lod == 0 else 1),
-                 chain(m_translate(r * math.cos(a), -0.05, r * math.sin(a)), m_rot_y(math.degrees(a) + rng.uniform(-40, 40)),
-                       m_rot_x(rng.uniform(-3, 9))))
+        r = rng.uniform(0.0, 0.16)
+        h = rng.uniform(1.25, 1.8)
+        lean = rng.uniform(-3, 12)
+        bend = rng.uniform(0.05, 0.2)
+        ph = rng.uniform(0.38, 0.55)                       # 이삭 길이
+        mm = chain(m_translate(r * math.cos(a), -0.05, r * math.sin(a)), m_rot_y(math.degrees(a) + rng.uniform(-40, 40)), m_rot_x(lean))
+        # 줄기(가는 마른 잎 띠, 이삭 밑까지)
+        m.extend(card(0.012, h - ph * 0.8, u0=su0 + 0.05, u1=su1 - 0.05, bend=bend * 0.5, segs=2 if lod == 0 else 1), mm)
+        pu0, pu1 = EULALIA_U["plumes"][rng.integers(0, 2)]
+        top = chain(mm, m_translate(0, h - ph * 0.85, bend * 0.5), m_rot_x(rng.uniform(-10, 25)))
+        for yaw in ((0.0, 90.0) if lod == 0 else (0.0,)):   # 십자 카드 (LOD1 은 한 장)
+            m.extend(card(0.2, ph, u0=pu0, u1=pu1, bend=rng.uniform(0.02, 0.1), segs=2 if lod == 0 else 1),
+                     chain(top, m_rot_y(yaw + rng.uniform(-15, 15))))
     return {"eulalia": soft_normals(m, (0, -0.6, 0), up_bias=0.6)}
 
 
-def grass_tuft(rng, n=5):
+# grass_medium_01 아틀라스의 포기 사진(카드용) 영역: (u0, v0, u1, v1) — 1k 좌표 / 1024 (ph_atlas 그대로)
+GRASS_CARDS = [(200 / 1024, 770 / 1024, 500 / 1024, 902 / 1024), (600 / 1024, 776 / 1024, 830 / 1024, 884 / 1024),
+               (20 / 1024, 900 / 1024, 200 / 1024, 1010 / 1024), (262 / 1024, 900 / 1024, 500 / 1024, 1012 / 1024),
+               (590 / 1024, 900 / 1024, 800 / 1024, 1012 / 1024)]
+GRASS_PIECES = ["grass_medium_01_tall_a_LOD0", "grass_medium_01_tall_b_LOD0", "grass_medium_01_tall_c_LOD0",
+                "grass_medium_01_small_b_LOD0", "grass_medium_01_mid_c_LOD0"]
+
+
+def grass_tuft(rng, n=5, lod=0):
+    """잔디 포기 (2차: Poly Haven grass_medium_01 스캔). LOD0 = 스캔 풀 조각 3개를 0.35m 안에 모아 1.6배,
+    LOD1 = 같은 아틀라스의 포기 사진 카드 3장(60도 간격 십자)."""
+    if lod == 0:
+        m = Mesh()
+        names = list(rng.choice(GRASS_PIECES, 3, replace=False))
+        for k, name in enumerate(names):
+            piece = scan("grass_medium_01", key=name)
+            a = rng.uniform(0, 2 * math.pi)
+            r = 0.0 if k == 0 else rng.uniform(0.12, 0.22)
+            m.extend(piece, chain(m_translate(r * math.cos(a), -0.02, r * math.sin(a)), m_rot_y(rng.uniform(0, 360)),
+                                  m_scale(rng.uniform(1.45, 1.8))))
+        return {"grass": soft_normals(m, (0, -0.4, 0), up_bias=0.9)}
     m = Mesh()
-    for k in range(n):
-        m.extend(card(0.7, 0.5 * rng.uniform(0.8, 1.3), bend=0.05, segs=1),
-                 chain(m_translate(rng.uniform(-0.2, 0.2), -0.03, rng.uniform(-0.2, 0.2)),
-                       m_rot_y(k * 180 / n + rng.uniform(-10, 10))))
+    for k in range(3):
+        u0, v0, u1, v1 = GRASS_CARDS[(k * 2 + int(rng.integers(0, 5))) % 5]
+        w = 0.62
+        hgt = w * (v1 - v0) / (u1 - u0) * 1.15
+        m.extend(card(w, hgt, u0=u0, u1=u1, v0=v0, v1=v1, segs=1), chain(m_translate(0, -0.03, 0), m_rot_y(k * 60 + rng.uniform(-10, 10))))
     return {"grass": soft_normals(m, (0, -0.5, 0), up_bias=0.8)}
 
 
@@ -449,16 +720,12 @@ def stone_lantern(rng):
 
 # ---------------------------------------------------------------- 개별 인터랙티브 메시
 def tangerine_fruit(rng):
-    """실제 크기 감귤(반지름 5.5cm, 살짝 납작) + 꼭지 잎."""
-    f = ellipsoid(0.055, 0.047, 0.055, 12, 18, uv_scale=1.0,
-                  deform=lambda x, y, z: 0.004 * np.sin(np.arctan2(z, x) * 9))
-    p, n, uv, idx = f.arrays()
-    uv = np.c_[uv[:, 0] / uv[:, 0].max(), uv[:, 1] / uv[:, 1].max()]
-    uv[:, 1] = 1 - uv[:, 1]
+    """실제 크기 감귤(지름 약 6.5cm, 살짝 납작) + 꼭지 잎. 2차: 껍질 = Poly Haven food_lime_01 스캔(색만 귤색, ph_tangerine_peel)."""
+    fruit = Mesh().extend(scan("lime", width=0.068), m_scale(1.0, 0.82, 1.0))
     leaf = card(0.035, 0.06, bend=0.015, segs=2)
-    stem = prism(0.004, 0.003, 0.02, 5, y0=0.044)
-    return {"peel": Mesh().add(p, n, uv, idx),
-            "leaf": Mesh().extend(leaf, chain(m_translate(0.0, 0.05, 0.0), m_rot_x(-65))).extend(stem)}
+    stem = prism(0.004, 0.003, 0.02, 5, y0=0.054)
+    return {"peel": fruit,
+            "leaf": Mesh().extend(leaf, chain(m_translate(0.0, 0.06, 0.0), m_rot_x(-65))).extend(stem)}
 
 
 def basalt_stone(rng):
@@ -486,22 +753,8 @@ def haenyeo_pearl(rng):
 
 
 def haenyeo_conch(rng):
-    """황금 소라: 나선형 원뿔."""
-    def fn(U, V):
-        t = V
-        turns = 3.2
-        a = U * 2 * math.pi
-        sp = t * turns * 2 * math.pi
-        R = 0.11 * (1 - t) ** 1.1 + 0.005
-        rr = R * (0.55 + 0.45 * np.cos(a)) * (1 + 0.08 * np.abs(np.sin(a * 6)))
-        x = (R * 0.9 + rr * np.cos(a) * 0.6) * np.cos(sp)
-        z = (R * 0.9 + rr * np.cos(a) * 0.6) * np.sin(sp)
-        y = t * 0.26 + rr * np.sin(a) * 0.5
-        return np.stack([x, y, z], -1)
-    m = grid_surface(fn, 12, 60, uv_scale=(0.5, 2.0), closed_u=True)
-    p, n, uv, idx = m.arrays()
-    uv[:, 0] = 0.5 + uv[:, 0] % 0.5
-    return {"conch": Mesh().add(p, n, uv, idx)}
+    """황금 소라. 2차: Poly Haven lambis_shell 스캔(CC0, 1,400 삼각형), 길이 0.2m (씬에서 1.6배)."""
+    return {"conch": scan("lambis_shell", width=0.2)}
 
 
 def beacon_flame(rng):
@@ -517,18 +770,13 @@ def beacon_flame(rng):
 
 
 def harvest_basket(rng):
-    # 바깥면(테두리까지)과 안쪽면을 따로 만든다. lathe 는 아래->위 프로파일에서 바깥을 향하므로
-    # 안쪽 벽·바닥은 법선과 와인딩을 함께 뒤집어 바구니 안쪽을 향하게 한다.
-    outer = lathe([(0.0, 0.02), (0.30, 0.02), (0.38, 0.12), (0.44, 0.38), (0.47, 0.46), (0.45, 0.475)],
-                  24, uv_scale=(1.0, 1.0))
-    p, n, uv, idx = lathe([(0.0, 0.08), (0.35, 0.14), (0.40, 0.40), (0.43, 0.47), (0.45, 0.475)],
-                          24, uv_scale=(1.0, 1.0)).arrays()
-    m = Mesh().extend(outer).add(p, -n, uv, idx.reshape(-1, 3)[:, ::-1])
-    handle = Mesh()
-    for k in range(12):
-        a0 = math.pi * k / 12
-        handle.extend(box(0.04, 0.04, 0.09), m_translate(0.44 * math.cos(a0), 0.47 + 0.4 * math.sin(a0), 0))
-    return {"weave": Mesh().extend(m).extend(handle)}
+    """감귤 수확 바구니. 2차: Poly Haven wicker_basket_02 몸통 스캔(뚜껑 제외). 폭 0.86m, 높이 0.46m 로 맞춘다
+    (minigame_tangerine.ts slotOffset: 반경 0.2·높이 0.16~0.3 에 귤이 쌓인다)."""
+    m = scan("wicker_basket", key="wicker_basket_02_base")
+    p = m.arrays()[0]
+    sx = 0.86 / (p[:, 0].max() - p[:, 0].min())
+    sy = 0.46 / (p[:, 1].max() - p[:, 1].min())
+    return {"weave": Mesh().extend(m, m_scale(sx, sy, sx))}
 
 
 def tewak_buoy(rng):
@@ -567,18 +815,38 @@ def seagull(rng):
 
 
 def tewoo_boat(rng):
-    """테우(통나무 뗏목) + 작은 돛대."""
-    parts = {"wood": Mesh(), "bark": Mesh()}
+    """테우(통나무 뗏목) + 작은 돛대. 2차: 통나무 = Poly Haven dead_tree_trunk_02 스캔(풍화된 통나무, CC0)을 6m 로 늘여 9개."""
+    parts = {"wood": Mesh(), "ph_driftwood": Mesh()}
+    log = scan("driftwood", height=None, width=None)
+    p = log.arrays()[0]
+    ln, dia = p[:, 0].max() - p[:, 0].min(), 0.6  # 통나무 줄기 지름(잔가지 그루터기 제외) 약 0.6m
     for k in range(9):
         x = (k - 4) * 0.36
         L = 6.2 - abs(k - 4) * 0.25
-        parts["bark"].extend(_trunk(rng, L, 0.18, 0.15, segs=4), chain(m_translate(x, 0.18, L / 2), m_rot_x(-90)))
+        parts["ph_driftwood"].extend(log, chain(m_translate(x, 0.02, 0.0), m_rot_y(90.0 + rng.choice([0.0, 180.0])),
+                                                m_rot_x(rng.uniform(-4, 4)), m_scale(L / ln, 0.34 / dia, 0.34 / dia)))
     for z in (-2.2, 0.0, 2.2):
         parts["wood"].extend(box(3.6, 0.12, 0.18, center=(0, 0.38, z)))
     parts["wood"].extend(prism(0.07, 0.05, 3.2, 8, y0=0.4), m_translate(0, 0, 0.8))
     parts["wood"].extend(box(1.4, 0.06, 0.06, center=(0, 3.0, 0.8)))
     parts["wood"].extend(box(0.8, 0.4, 0.5, center=(0.6, 0.62, -1.6)))
     return parts
+
+
+def driftwood(rng):
+    """해변 유목: dead_tree_trunk_02 스캔 그대로(4m 통나무, 1,600 삼각형). 배치에서 0.4~0.8배."""
+    return {"ph_driftwood": scan("driftwood", height=None)}
+
+
+def beach_shell(rng):
+    """해변 조개껍데기 무더기: lambis_shell 스캔 3개(작게)."""
+    m = Mesh()
+    for k in range(3):
+        a = rng.uniform(0, 2 * math.pi)
+        m.extend(scan("lambis_shell", width=0.2), chain(m_translate(0.25 * math.cos(a) * (k > 0), 0.0, 0.25 * math.sin(a) * (k > 0)),
+                                                         m_rot_y(rng.uniform(0, 360)), m_rot_z(rng.choice([0.0, 180.0]) * (k == 2)),
+                                                         m_scale(rng.uniform(0.6, 1.0))))
+    return {"ph_lambis_shell": m}
 
 
 def viewfinder_frame(rng, hw=0.50, hh=0.28, arm=0.07, t=0.0045):
@@ -723,20 +991,8 @@ def enterable_hut(rng):
     # 짚 다발(문 옆 바깥)
     for i in range(3):
         parts["thatch"].extend(prism(0.14, 0.1, 0.9, 8, cap_top=True), chain(m_translate(-3.0 + 0.3 * i, 0.6, D / 2 + 0.9), m_rot_z(8 * i - 8)))
-    # 초가지붕: 처마가 벽 밖 0.8m. 꼭대기는 능선 느낌으로 눌러 준다
-    rx, rz, ry = W / 2 + 0.85, D / 2 + 0.85, 1.7
-    base = H + F - 0.05
-
-    def roof(U, V):
-        th = U * 2 * math.pi
-        ph = V * math.pi / 2
-        x, z, y = np.cos(ph) * np.cos(th), np.cos(ph) * np.sin(th), np.sin(ph)
-        sq = lambda c: np.sign(c) * np.abs(c) ** 0.7
-        return np.stack([sq(x) * rx, base + y * ry - 0.28 * (1 - y), sq(z) * rz], -1)
-
-    r = grid_surface(roof, 48, 12, uv_scale=(2 * (rx + rz), ry * 2.0), closed_u=True)
-    p, n, uv, idx = r.arrays()
-    s = np.sign(np.sum(n * (p - [0, H * 0.5, 0]), axis=1))
-    n = n * np.where(s == 0, 1, s)[:, None]
-    parts["thatch"].add(p, normalize(n), uv, idx)
+    # 초가지붕: 처마가 벽 밖 0.85m, 두께 0.36m 이엉 + 새끼줄 격자 (2차). 처마 밑면은 벽 윗면 근처
+    roof = thatch_roof(rng, W / 2 + 0.85, D / 2 + 0.85, 1.5, H + F + 0.22, thick=0.36, k_in=0.72)
+    parts["thatch"].extend(roof["thatch"])
+    parts["rope"] = roof["rope"]
     return parts

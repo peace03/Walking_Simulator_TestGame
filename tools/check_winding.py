@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-LEAF_CARDS = {"leaf_tangerine", "leaf_camellia", "leaf_forest", "palm_frond", "eulalia", "grass"}
+LEAF_CARDS = {"leaf_tangerine", "leaf_camellia", "leaf_forest", "palm_frond", "eulalia", "grass", "ph_citrus_leaf"}
 
 
 def check(path: Path):

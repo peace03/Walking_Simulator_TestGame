@@ -167,7 +167,7 @@ class FoliagePlacementTest(unittest.TestCase):
             self.assertTrue((ROOT / "scenes" / W.FOL_LEAF_MAT).is_file())
             for mesh in (sp["mesh"], sp["lod1_mesh"]):
                 doc = json.loads((ROOT / "scenes" / mesh).read_text(encoding="utf-8"))
-                leaves = {m["name"] for m in doc["materials"] if not W.is_wood(m["name"])}
+                leaves = {m["name"] for m in doc["materials"] if W.is_leaf(m["name"])}
                 self.assertEqual({pm["part"] for pm in sp["part_materials"]}, leaves, mesh)
                 self.assertEqual({pm["material"] for pm in sp["part_materials"]}, {W.FOL_LEAF_MAT})
                 # 엔진은 파일의 모든 노드 변환을 굽는다: 노드 하나, 변환 없음(모양이 그대로)
@@ -178,7 +178,7 @@ class FoliagePlacementTest(unittest.TestCase):
     def test_tree_leaves_carry_wind_colors(self):
         doc = json.loads((W.MESHES / "foliage_tangerine_0.gltf").read_text(encoding="utf-8"))
         prims = {doc["materials"][p["material"]]["name"]: p for p in doc["meshes"][0]["primitives"]}
-        self.assertIn("COLOR_0", prims["leaf_tangerine"]["attributes"])
+        self.assertIn("COLOR_0", prims["ph_citrus_leaf"]["attributes"])
         self.assertIn("COLOR_0", prims["bark"]["attributes"])
 
 

@@ -558,6 +558,9 @@ STD_MATERIALS = {
     "palm": "palm_frond", "eulalia": "eulalia", "grass": "grass", "ribbon": "olle_ribbon", "weave": "weave",
     "window": "window_glow", "clay": "clay", "rock": "rockface", "ph_rock_07": "ph_rock_07", "ph_rock_moss_set_01": "ph_rock_moss_set_01",
     "ph_ceramic_pot": "ph_ceramic_pot", **{f"ph_it{n}_{k}": f"ph_it{n}_{k}" for n in (1, 2, 3) for k in ("trunk", "twig", "leaf")}, "ph_planter_pot_clay": "ph_planter_pot_clay", "lamp": "lighthouse_lamp", "redcap": "red_metal", "ember": "ember_ash",
+    # 2차 실사 교체 (docs/PHOTOREAL_ASSETS.md)
+    "palm_trunk": "palm_bark", "rope": "straw_rope", "ph_citrus_leaf": "ph_citrus_leaf", "ph_tangerine_peel": "ph_tangerine_peel",
+    "ph_driftwood": "ph_driftwood", "ph_lambis_shell": "ph_lambis_shell",
 }
 
 
@@ -890,6 +893,11 @@ def build_layout():
     # 봉수대 석단
     for name, tp, look, bc in REGIONS:
         L.add("beacon", bc[0], bc[1], yaw=rng.uniform(0, 360), sink=0.35, foot=1.6, block=2.4)
+    # 2차: 협재 백사장 유목(dead_tree_trunk_02 스캔)·조개껍데기(lambis_shell 스캔). 별도 난수라 기존 배치는 그대로
+    main_rng, L.rng = L.rng, np.random.default_rng(77)
+    scatter(L, "driftwood", 7, rect(-575, -420, 140, 186), 0.35, max_h=1.6, trail_clear=3.0, scale=(0.45, 0.8), sink=0.12)
+    scatter(L, "shell", 18, rect(-575, -420, 140, 186), 0.25, max_h=1.4, trail_clear=1.5, scale=(0.8, 1.3), sink=0.01)
+    L.rng = main_rng
     return L
 
 
@@ -915,6 +923,8 @@ def build_environment(L: Layout):
         "sign": [P.olle_sign(rng)],
         "lantern": [P.stone_lantern(rng)],
         "hut": [P.enterable_hut(rng)],
+        "driftwood": [P.driftwood(rng)],
+        "shell": [P.beach_shell(rng) for _ in range(2)],
     }
     # 충돌·음향용 저폴리 변형 (스캔 돌담·바위는 삼각형이 많아 엔진 음향 기하 한도 40만을 넘는다)
     P.LOW = True
@@ -935,8 +945,8 @@ def build_environment(L: Layout):
 
 
 # 충돌에서 빼는 것: 잎 카드·풀(통과), 부두·전망 데크(지면 높이를 따라 걷는 현재 방식에서는 바닥판이 벽이 된다)
-NO_COLLIDE_KINDS = {"pier", "deck", "grass", "eulalia"}
-NO_COLLIDE_PARTS = {"leaf_tangerine", "leaf_camellia", "leaf_forest", "palm", "ribbon"}
+NO_COLLIDE_KINDS = {"pier", "deck", "grass", "eulalia", "shell"}
+NO_COLLIDE_PARTS = {"leaf_tangerine", "leaf_camellia", "leaf_forest", "palm", "ribbon", "rope"}
 
 
 def is_wood(key):
@@ -944,8 +954,13 @@ def is_wood(key):
     return key == "bark" or key.endswith("_trunk") or key.endswith("_twig")
 
 
+def is_leaf(key):
+    """잎 반투과(FOL_LEAF_MAT)를 받을 부분: 줄기·가지도 아니고 열매 껍질(`*_peel`)도 아닌 것."""
+    return not is_wood(key) and not key.endswith("_peel")
+
+
 def no_collide_part(key):
-    return key in NO_COLLIDE_PARTS or key.endswith("_leaf") or key.endswith("_twig")
+    return key in NO_COLLIDE_PARTS or key.endswith("_leaf") or key.endswith("_twig") or key.endswith("_peel")
 
 
 def simple_trunk(m: Mesh, radius=0.3, max_h=3.2) -> Mesh:
@@ -971,11 +986,20 @@ def ph_tree_fn(ids, height):
 
 
 def house_guard(thatch: Mesh, height=8.0) -> Mesh:
-    """처마 윤곽을 위로 늘인 벽과 뚜껑. 비탈에 묻힌 집은 점프하면 2m 벽을 넘어 지붕 속에 들어가진다."""
+    """처마 윤곽을 위로 늘인 벽과 뚜껑. 비탈에 묻힌 집은 점프하면 2m 벽을 넘어 지붕 속에 들어가진다.
+    윤곽 = 처마 아래쪽(최저점 +0.2m 안) 정점을 방위각 72칸으로 나눠 칸마다 가장 바깥 점."""
     p = thatch.arrays()[0]
-    eave = p[np.isclose(p[:, 1], p[:, 1].min())]
-    ring = np.unique(np.round(eave[:, [0, 2]], 4), axis=0)
-    ring = ring[np.argsort(np.arctan2(ring[:, 1], ring[:, 0]))]
+    low = p[p[:, 1] < p[:, 1].min() + 0.2]
+    ang = np.arctan2(low[:, 2], low[:, 0])
+    rad = np.hypot(low[:, 0], low[:, 2])
+    bins = np.floor((ang + math.pi) / (2 * math.pi) * 72).astype(int) % 72
+    ring = []
+    for k in range(72):
+        sel = np.where(bins == k)[0]
+        if len(sel):
+            j = sel[rad[sel].argmax()]
+            ring.append((low[j, 0], low[j, 2]))
+    ring = np.array(ring)
     m, n = Mesh(), len(ring)
     pts = [(x, y, z) for y in (0.0, height) for x, z in ring]
     idx = []
@@ -1030,13 +1054,13 @@ INTERACTIVES = {
     "tangerine_fruit": (P.tangerine_fruit, {"peel": "tangerine_peel", "leaf": "leaf_camellia"}),
     "basalt_stone": (P.basalt_stone, {"rock": "rockface"}),
     "haenyeo_pearl": (P.haenyeo_pearl, {"shell": "pearl_shell", "pearl": "haenyeo_pearl"}),
-    "haenyeo_conch": (P.haenyeo_conch, {"conch": "haenyeo_conch"}),
+    "haenyeo_conch": (P.haenyeo_conch, {"conch": "haenyeo_conch"}),  # 2차: lambis_shell 스캔
     "beacon_flame": (P.beacon_flame, {"flame": "beacon_flame", "flame_core": "beacon_flame_core"}),
-    "harvest_basket": (P.harvest_basket, {"weave": "weave"}),
+    "harvest_basket": (P.harvest_basket, {"weave": "ph_wicker"}),  # 2차: wicker_basket_02 스캔
     "tewak_buoy": (P.tewak_buoy, {"tewak": "tewak", "weave": "tewak_weave"}),
     "lighthouse_beam": (P.lighthouse_beam, {"beam": "lighthouse_beam"}),
     "seagull": (P.seagull, {"gull_white": "gull_white", "gull_gray": "gull_gray", "gull_beak": "gull_beak"}),
-    "tewoo_boat": (P.tewoo_boat, {"wood": "weathered_wood", "bark": "bark"}),
+    "tewoo_boat": (P.tewoo_boat, {"wood": "weathered_wood", "ph_driftwood": "ph_driftwood"}),  # 2차: 통나무 스캔
     "viewfinder_frame": (P.viewfinder_frame, {"hud": "viewfinder_hud"}),
 }
 
@@ -1179,7 +1203,7 @@ FOL_BASE_SPECIES = 2  # 0 잔디, 1 억새(바이옴 마스크) 다음부터 나
 #       임포스터 거리: 엔진 688319f 가 임포스터에도 커버리지 보존 알파·CSM 그림자를 주므로 멀리 밀 필요 없이
 #       LOD1 바로 뒤(+60~100m)로 둔다. 잎 alpha_cutoff 는 0.5(엔진 권고).
 FOL_TREES = {
-    "tangerine": dict(fn=P.tangerine_tree, variants=2, sink=0.10, lod1=22.0, impostor=90.0, cull=500.0, shadows=True),
+    "tangerine": dict(fn=P.tangerine_tree, variants=2, sink=0.10, lod1=20.0, impostor=60.0, cull=500.0, shadows=True),
     "camellia": dict(fn=ph_tree_fn((2, 3), 4.4), variants=2, sink=0.08, lod1=25.0, impostor=100.0, cull=600.0, shadows=True),
     "palm": dict(fn=P.palm_tree, variants=2, sink=0.20, lod1=35.0, impostor=140.0, cull=900.0, shadows=True),
     "forest": dict(fn=ph_tree_fn((1, 2, 3), 6.0), variants=3, sink=0.15, lod1=30.0, impostor=140.0, cull=900.0, shadows=True),
@@ -1304,7 +1328,7 @@ def build_foliage_meshes(L: Layout):
             g.node(g.mesh(name, [(m, g.material(k, **PM.load(STD_MATERIALS[k]))) for k, m in sunk.items()]), name=name)
             g.save(MESHES / f"{name}.gltf")
             files[lod] = f"../assets/meshes/{name}.gltf"
-        leaves = [{"part": k, "material": FOL_LEAF_MAT} for k in tree_variants()[kind][v][0] if not is_wood(k)]
+        leaves = [{"part": k, "material": FOL_LEAF_MAT} for k in tree_variants()[kind][v][0] if is_leaf(k)]
         if E26.FEATURES["pivot_wind"]:
             entry["pivot_wind"] = True  # 0634463: 엔진이 로드 때 피벗을 자동으로 굽는다(에셋 변경 없음)
         out.append({"mesh": files[""], "lod1_mesh": files["_lod1"], "lod1_distance_m": cfg["lod1"],
@@ -1321,18 +1345,21 @@ def build_land(L: Layout, ents):
     m = HERO_FEATHER_M
     terrain["holes"] = [{"min": [x0 + m - ox, z0 + m - oz], "max": [x1 - m - ox, z1 - m - oz], "cut_collider": False}]
     terrain["generate_collider"] = False
+    terrain["macro_tint_strength"] = 0.5  # 2차 룩뎁: 매크로 색(과포화 초록)보다 레이어 사진 결이 보이게
     areas = fol_mask(L, ents)
     print("      식생 마스크 허용(m²):", {k: round(v) for k, v in areas.items()})
     # 식생 메시: 환경 glTF 와 같은 소품 함수·재질
-    for name, fn, seed, lod in (("grass_tuft", P.grass_tuft, 7, 0), ("eulalia_clump", P.eulalia_clump, 8, 0),
-                                ("eulalia_clump_lod1", P.eulalia_clump, 8, 1)):
+    for name, fn, seed, lod in (("grass_tuft", P.grass_tuft, 7, 0), ("grass_tuft_lod1", P.grass_tuft, 7, 1),
+                                ("eulalia_clump", P.eulalia_clump, 8, 0), ("eulalia_clump_lod1", P.eulalia_clump, 8, 1)):
         g = GltfBuilder(f"foliage_{name}")
         parts = fn(np.random.default_rng(seed)) if not lod else fn(np.random.default_rng(seed), lod=1)
         k = next(iter(parts))  # 단일 재질 (grass / eulalia), std_materials 와 같은 파일
         mat = g.material(k, **PM.load(STD_MATERIALS[k]))
         g.node(g.mesh(name, [(parts[k], mat)]), name=name)
         g.save(MESHES / f"foliage_{name}.gltf")
-    grass = {"mesh": "../assets/meshes/foliage_grass_tuft.gltf", "material": FOL_MAT.format("grass"), "density_per_m2": 0.45,
+    # 2차: LOD0 = grass_medium_01 스캔 포기(약 1천 삼각형), 14m 밖은 같은 아틀라스의 포기 사진 카드 3장
+    grass = {"mesh": "../assets/meshes/foliage_grass_tuft.gltf", "lod1_mesh": "../assets/meshes/foliage_grass_tuft_lod1.gltf",
+             "lod1_distance_m": 10.0, "material": FOL_MAT.format("grass"), "density_per_m2": 0.45,
              "splat_layer": 0, "min_splat_weight": 0.5, "min_normal_y": 0.85, "min_scale": 0.7, "max_scale": 1.3,
              "impostor_distance_m": 0.0, "cull_distance_m": 90.0, "fade_width_m": 12.0, "cast_shadows": False}
     grass_field = {"GrassField": E26.GRASS_FIELD} if E26.FEATURES["grass_field"] else {}
@@ -1340,13 +1367,33 @@ def build_land(L: Layout, ents):
         "Transform": tf(tj["transform_position"]),
         "Terrain": terrain,
         **grass_field,
-        "FoliageField": {"seed": FOL_SEED, "max_instances": 400000, "placement_masks": ["../assets/foliage/placement0.png"],
+        "FoliageField": {"seed": FOL_SEED, "max_instances": 400000, "shadow_mesh_cascades": 1, "placement_masks": ["../assets/foliage/placement0.png"],
                          "species": [
             grass,
             {**EULALIA_SPECIES, "density_per_m2": 0.15, "splat_layer": 1,
              "min_splat_weight": 0.5, "min_normal_y": 0.8, "min_scale": 0.8, "max_scale": 1.2,
              "impostor_distance_m": 70.0, "cull_distance_m": 300.0, "fade_width_m": 12.0, "cast_shadows": False},
             *build_foliage_meshes(L)]}}}
+
+
+# 2차 룩뎁: 원경 깊이 레이어 (경로 D 의 저안개·계곡 안개처럼 LocalFogVolume 으로 먼바다 연무·한라산 기슭 안개·호수 물안개)
+FOG_VOLUMES = [
+    ("fog_sea_haze_west", (-1150.0, 6.0, 0.0), (900.0, 24.0, 2400.0), 0.0035, 0.12, 90.0),
+    ("fog_sea_haze_north", (0.0, 6.0, 900.0), (2600.0, 24.0, 700.0), 0.0035, 0.12, 90.0),
+    ("fog_halla_foothill", (0.0, 70.0, 0.0), (520.0, 50.0, 520.0), 0.004, 0.05, 70.0),
+    ("fog_lake_mist", (0.0, 129.5, 0.0), (44.0, 3.0, 44.0), 0.03, 0.6, 6.0),
+]
+
+
+def local_fog():
+    out = []
+    for fid, pos, scale, dens, falloff, noise in FOG_VOLUMES:
+        out.append({"id": fid, "name": fid, "tags": ["environment", "fog"], "components": {
+            "Transform": tf(pos, (0, 0, 0), scale),
+            "LocalFogVolume": {"shape": "box" if "lake" not in fid else "ellipsoid", "density": dens, "albedo": [0.92, 0.94, 0.97],
+                               "height_falloff": falloff, "edge_softness": 0.6, "noise_strength": 0.7, "noise_scale_m": noise,
+                               "wind_mps": [1.5, 0.0, 0.5], "visible": True}}})
+    return out
 
 
 def tf(pos, rot=(0.0, 0.0, 0.0), scale=(1.0, 1.0, 1.0)):
@@ -1437,21 +1484,25 @@ def build_scene(L: Layout):
         "ScriptComponent": script("time_of_day.ts", {})}})  # 하루 주기 설정은 time_of_day.ts 상단
     ents.append({"id": "sky_env", "name": "SkyEnvironment", "tags": ["environment", "postfx"], "components": {
         "SkyAtmosphere": {"sun_intensity": 22.0, "rayleigh_scattering": [5.8e-06, 1.35e-05, 3.31e-05],
-                          "mie_scattering": 3.996e-06, "mie_anisotropy": 0.8, "planet_radius_km": 6360.0,
+                          "mie_scattering": 1.2e-05, "mie_anisotropy": 0.8, "planet_radius_km": 6360.0,
                           "atmosphere_height_km": 60.0, "ozone_density": 1.0,
                           # ECR-G07: 태양 방향으로 하늘·IBL 을 매 프레임 계산 + 볼류메트릭 구름.
                           # 켜면 environment_hdri 대신 동적 Sky-SH/IBL 을 쓴다(엔진이 경고 1줄을 남김).
                           # 구름 기본값(덮개 0.5, 그림자 1.0)은 걷는 곳 대부분을 그늘지게 해 황금빛 톤과 코스틱이
                           # 사라졌다. 덮개 0.3, 그림자 0.3 으로 낮춘다.
-                          "dynamic_sky": True, "cloud_enabled": True, "cloud_coverage": 0.3,
-                          "cloud_shadow_strength": 0.3},
-        "PostProcessVolume": {"bloom_enabled": True, "bloom_intensity": 0.10, "bloom_threshold": 1.2,
-                              "taa_enabled": True, "exposure_ev": 0.35, "volumetric_fog_enabled": True,
+                          "dynamic_sky": True, "cloud_enabled": True,
+                          # 2차 룩뎁(경로 D 설정 참고): 옅은 연무(mie 3배)·구름 무게감(덮개 0.45, 그림자 0.8)·하늘빛 0.85
+                          "cloud_coverage": 0.45, "cloud_type": 0.3, "cloud_density": 0.6, "cloud_shadow_strength": 0.8,
+                          "sky_intensity": 0.85},
+        "PostProcessVolume": {"bloom_enabled": True, "bloom_intensity": 0.10, "bloom_threshold": 1.0,
+                              "taa_enabled": True, "exposure_ev": 0.2, "volumetric_fog_enabled": True,
                               "fog_density": 0.0042, "fog_anisotropy": 0.6, "gtao_radius": 1.5,
                               # 룩뎁(경로 D 14/14 설정): 공기 원근·높이 안개·하늘빛 안개·미세 그림자·살짝 따뜻한 화이트밸런스
                               "aerial_perspective_strength": 1.0, "fog_height_falloff": 0.05, "fog_base_height": 0.0,
                               "fog_sky_ambient": 1.0, "fog_smooth_froxels": True, "micro_shadow_intensity": 0.6,
-                              "tonemap_contrast": 1.06, "vignette_intensity": 0.2, "white_balance": [1.04, 1.0, 0.93],
+                              # 2차: 대비 1.15·채도 0.85(잔디·바다의 과포화 억제)·따뜻한 화이트밸런스(경로 D 1.08/0.88)
+                              "tonemap_contrast": 1.15, "tonemap_saturation": 0.85, "vignette_intensity": 0.24,
+                              "white_balance": [1.08, 1.0, 0.88],
                               "gtao_intensity": 0.62, "contact_shadows_enabled": True,
                               # ECR-10: Punchy 톤매핑 (하이라이트 덜 눌림, 휘도 p95 0.705 -> 0.868)
                               "tonemap_look": 1,
@@ -1650,6 +1701,7 @@ def build_scene(L: Layout):
         "ScriptComponent": script("jeju_director.ts", {"regions": regions_json, "reportEverySec": 30.0})}})
     ents.append(build_land(L, ents))
     ents.append(foliage_wind())
+    ents += local_fog()
     # ---- 엔진 72bfba8 신기능: 절차 데칼·창 인테리어·폭포·proc: 소리 ----
     if E26.FEATURES["decals"]:
         ents += E26.build_decals(L, H)

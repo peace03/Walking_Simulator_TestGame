@@ -7,6 +7,14 @@
     "metallic": 0.0,
     "roughness": 1.0
   },
+  "vectors": {
+    "base_color": [
+      1.0,
+      0.86,
+      0.66,
+      1.0
+    ]
+  },
   "textures": {
     "albedo": {
       "path": "../../assets/textures/thatch_albedo.jpg",

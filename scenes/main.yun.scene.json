@@ -116,22 +116,25 @@
             1.35e-05,
             3.31e-05
           ],
-          "mie_scattering": 3.996e-06,
+          "mie_scattering": 1.2e-05,
           "mie_anisotropy": 0.8,
           "planet_radius_km": 6360.0,
           "atmosphere_height_km": 60.0,
           "ozone_density": 1.0,
           "dynamic_sky": true,
           "cloud_enabled": true,
-          "cloud_coverage": 0.3,
-          "cloud_shadow_strength": 0.3
+          "cloud_coverage": 0.45,
+          "cloud_type": 0.3,
+          "cloud_density": 0.6,
+          "cloud_shadow_strength": 0.8,
+          "sky_intensity": 0.85
         },
         "PostProcessVolume": {
           "bloom_enabled": true,
           "bloom_intensity": 0.1,
-          "bloom_threshold": 1.2,
+          "bloom_threshold": 1.0,
           "taa_enabled": true,
-          "exposure_ev": 0.35,
+          "exposure_ev": 0.2,
           "volumetric_fog_enabled": true,
           "fog_density": 0.0042,
           "fog_anisotropy": 0.6,
@@ -142,12 +145,13 @@
           "fog_sky_ambient": 1.0,
           "fog_smooth_froxels": true,
           "micro_shadow_intensity": 0.6,
-          "tonemap_contrast": 1.06,
-          "vignette_intensity": 0.2,
+          "tonemap_contrast": 1.15,
+          "tonemap_saturation": 0.85,
+          "vignette_intensity": 0.24,
           "white_balance": [
-            1.04,
+            1.08,
             1.0,
-            0.93
+            0.88
           ],
           "gtao_intensity": 0.62,
           "contact_shadows_enabled": true,
@@ -2657,7 +2661,7 @@
           ],
           "cliff_layer": 6,
           "macro_albedo": "../assets/terrain/macro_albedo.png",
-          "macro_tint_strength": 1.0,
+          "macro_tint_strength": 0.5,
           "macro_normal": "../assets/textures/terrain_normal.png",
           "steep_detail_tiling_m": 16.0,
           "compress_layers": true,
@@ -2677,15 +2681,34 @@
           "generate_collider": false
         },
         "GrassField": {
-          "density_per_m2": 24.0,
+          "density_per_m2": 90.0,
           "radius_m": 26.0,
           "fade_m": 10.0,
           "lod_distance_m": 8.0,
           "far_keep": 0.3,
-          "min_height_m": 0.18,
-          "max_height_m": 0.42,
-          "width_m": 0.014,
-          "bend": 0.35,
+          "min_height_m": 0.08,
+          "max_height_m": 0.24,
+          "width_m": 0.011,
+          "bend": 0.4,
+          "base_color": [
+            0.075,
+            0.09,
+            0.025
+          ],
+          "tip_color": [
+            0.3,
+            0.28,
+            0.1
+          ],
+          "color_variation": 0.45,
+          "ground_blend": 0.6,
+          "root_ao": 0.3,
+          "roughness": 0.7,
+          "translucency": 0.5,
+          "clump_size_m": 0.5,
+          "clump_strength": 0.4,
+          "patch_size_m": 8.0,
+          "patch_coverage": 0.85,
           "layer_density": [
             1.0,
             0.5,
@@ -2703,12 +2726,15 @@
         "FoliageField": {
           "seed": 11,
           "max_instances": 400000,
+          "shadow_mesh_cascades": 1,
           "placement_masks": [
             "../assets/foliage/placement0.png"
           ],
           "species": [
             {
               "mesh": "../assets/meshes/foliage_grass_tuft.gltf",
+              "lod1_mesh": "../assets/meshes/foliage_grass_tuft_lod1.gltf",
+              "lod1_distance_m": 10.0,
               "material": "../materials/foliage_grass.yun.mat.json",
               "density_per_m2": 0.45,
               "splat_layer": 0,
@@ -2740,15 +2766,15 @@
             {
               "mesh": "../assets/meshes/foliage_tangerine_0.gltf",
               "lod1_mesh": "../assets/meshes/foliage_tangerine_0_lod1.gltf",
-              "lod1_distance_m": 22.0,
+              "lod1_distance_m": 20.0,
               "part_materials": [
                 {
-                  "part": "leaf_tangerine",
+                  "part": "ph_citrus_leaf",
                   "material": "../materials/foliage_leaf.yun.mat.json"
                 }
               ],
               "density_per_m2": 0.0,
-              "impostor_distance_m": 90.0,
+              "impostor_distance_m": 60.0,
               "cull_distance_m": 500.0,
               "fade_width_m": 6.0,
               "cast_shadows": true,
@@ -3641,15 +3667,15 @@
             {
               "mesh": "../assets/meshes/foliage_tangerine_1.gltf",
               "lod1_mesh": "../assets/meshes/foliage_tangerine_1_lod1.gltf",
-              "lod1_distance_m": 22.0,
+              "lod1_distance_m": 20.0,
               "part_materials": [
                 {
-                  "part": "leaf_tangerine",
+                  "part": "ph_citrus_leaf",
                   "material": "../materials/foliage_leaf.yun.mat.json"
                 }
               ],
               "density_per_m2": 0.0,
-              "impostor_distance_m": 90.0,
+              "impostor_distance_m": 60.0,
               "cull_distance_m": 500.0,
               "fade_width_m": 6.0,
               "cast_shadows": true,
@@ -23659,6 +23685,190 @@
           "range_max": 1.5,
           "fade_width": 0.4,
           "fade_seconds": 0.6
+        }
+      }
+    },
+    {
+      "id": "fog_sea_haze_west",
+      "name": "fog_sea_haze_west",
+      "tags": [
+        "environment",
+        "fog"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            -1150.0,
+            6.0,
+            0.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            900.0,
+            24.0,
+            2400.0
+          ]
+        },
+        "LocalFogVolume": {
+          "shape": "box",
+          "density": 0.0035,
+          "albedo": [
+            0.92,
+            0.94,
+            0.97
+          ],
+          "height_falloff": 0.12,
+          "edge_softness": 0.6,
+          "noise_strength": 0.7,
+          "noise_scale_m": 90.0,
+          "wind_mps": [
+            1.5,
+            0.0,
+            0.5
+          ],
+          "visible": true
+        }
+      }
+    },
+    {
+      "id": "fog_sea_haze_north",
+      "name": "fog_sea_haze_north",
+      "tags": [
+        "environment",
+        "fog"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            0.0,
+            6.0,
+            900.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            2600.0,
+            24.0,
+            700.0
+          ]
+        },
+        "LocalFogVolume": {
+          "shape": "box",
+          "density": 0.0035,
+          "albedo": [
+            0.92,
+            0.94,
+            0.97
+          ],
+          "height_falloff": 0.12,
+          "edge_softness": 0.6,
+          "noise_strength": 0.7,
+          "noise_scale_m": 90.0,
+          "wind_mps": [
+            1.5,
+            0.0,
+            0.5
+          ],
+          "visible": true
+        }
+      }
+    },
+    {
+      "id": "fog_halla_foothill",
+      "name": "fog_halla_foothill",
+      "tags": [
+        "environment",
+        "fog"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            0.0,
+            70.0,
+            0.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            520.0,
+            50.0,
+            520.0
+          ]
+        },
+        "LocalFogVolume": {
+          "shape": "box",
+          "density": 0.004,
+          "albedo": [
+            0.92,
+            0.94,
+            0.97
+          ],
+          "height_falloff": 0.05,
+          "edge_softness": 0.6,
+          "noise_strength": 0.7,
+          "noise_scale_m": 70.0,
+          "wind_mps": [
+            1.5,
+            0.0,
+            0.5
+          ],
+          "visible": true
+        }
+      }
+    },
+    {
+      "id": "fog_lake_mist",
+      "name": "fog_lake_mist",
+      "tags": [
+        "environment",
+        "fog"
+      ],
+      "components": {
+        "Transform": {
+          "position": [
+            0.0,
+            129.5,
+            0.0
+          ],
+          "rotation_euler_deg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            44.0,
+            3.0,
+            44.0
+          ]
+        },
+        "LocalFogVolume": {
+          "shape": "ellipsoid",
+          "density": 0.03,
+          "albedo": [
+            0.92,
+            0.94,
+            0.97
+          ],
+          "height_falloff": 0.6,
+          "edge_softness": 0.6,
+          "noise_strength": 0.7,
+          "noise_scale_m": 6.0,
+          "wind_mps": [
+            1.5,
+            0.0,
+            0.5
+          ],
+          "visible": true
         }
       }
     },

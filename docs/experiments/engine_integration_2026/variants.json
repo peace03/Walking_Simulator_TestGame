@@ -126,5 +126,12 @@
     "rock_detail_scale": 2.0
    }
   }
+ },
+ "gi1.0": {
+  "sky_env": {
+   "PostProcessVolume": {
+    "probe_gi_intensity": 1.0
+   }
+  }
  }
 }

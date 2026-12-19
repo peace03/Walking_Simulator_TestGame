@@ -1,0 +1,1572 @@
+{
+ "perf": {
+  "scene": {
+   "views": [
+    {
+     "view": "spawn",
+     "p50": 9.0045,
+     "p95": 12.8009,
+     "max": 13.0457,
+     "over": 0,
+     "gpu": 7.467391905265686
+    },
+    {
+     "view": "hareubang",
+     "p50": 9.1873,
+     "p95": 9.8876,
+     "max": 11.1858,
+     "over": 0,
+     "gpu": 7.7207358874602505
+    },
+    {
+     "view": "choga",
+     "p50": 9.3296,
+     "p95": 10.1976,
+     "max": 47.1144,
+     "over": 1,
+     "gpu": 7.88604769286394
+    },
+    {
+     "view": "lighthouse",
+     "p50": 8.9517,
+     "p95": 9.4881,
+     "max": 11.1619,
+     "over": 0,
+     "gpu": 7.441951740929653
+    },
+    {
+     "view": "orchard",
+     "p50": 9.9432,
+     "p95": 12.2378,
+     "max": 24.7502,
+     "over": 1,
+     "gpu": 7.748511724230411
+    },
+    {
+     "view": "beacon",
+     "p50": 8.8757,
+     "p95": 12.4046,
+     "max": 13.13,
+     "over": 0,
+     "gpu": 7.292959861842974
+    },
+    {
+     "view": "orchard_rows",
+     "p50": 9.2641,
+     "p95": 10.726,
+     "max": 11.9032,
+     "over": 0,
+     "gpu": 7.95529580341281
+    },
+    {
+     "view": "orchard_close",
+     "p50": 8.8844,
+     "p95": 10.0626,
+     "max": 24.3947,
+     "over": 1,
+     "gpu": 7.519039785620407
+    },
+    {
+     "view": "camellia",
+     "p50": 8.8549,
+     "p95": 9.9297,
+     "max": 12.7769,
+     "over": 0,
+     "gpu": 7.400479825264483
+    },
+    {
+     "view": "palm_beach",
+     "p50": 9.2744,
+     "p95": 11.8891,
+     "max": 12.4314,
+     "over": 0,
+     "gpu": 7.622335778250999
+    },
+    {
+     "view": "palm_close",
+     "p50": 7.2091,
+     "p95": 9.8628,
+     "max": 10.8155,
+     "over": 0,
+     "gpu": 5.640703824610682
+    },
+    {
+     "view": "palm_far_shadow",
+     "p50": 9.4153,
+     "p95": 12.3656,
+     "max": 20.5267,
+     "over": 2,
+     "gpu": 7.620543767188792
+    },
+    {
+     "view": "saebyeol_close",
+     "p50": 9.7488,
+     "p95": 10.3404,
+     "max": 11.2826,
+     "over": 0,
+     "gpu": 7.9364797495600214
+    },
+    {
+     "view": "gotjawal",
+     "p50": 9.6158,
+     "p95": 10.5406,
+     "max": 11.291,
+     "over": 0,
+     "gpu": 8.1107838132084
+    },
+    {
+     "view": "saebyeol",
+     "p50": 8.5739,
+     "p95": 9.3242,
+     "max": 10.1902,
+     "over": 0,
+     "gpu": 7.1439357836879935
+    },
+    {
+     "view": "halla_forest",
+     "p50": 9.8754,
+     "p95": 12.1123,
+     "max": 13.0353,
+     "over": 0,
+     "gpu": 7.865023838348861
+    },
+    {
+     "view": "hyeopjae_edge",
+     "p50": 8.2567,
+     "p95": 11.3305,
+     "max": 26.2352,
+     "over": 1,
+     "gpu": 7.01151985845172
+    },
+    {
+     "view": "hyeopjae_bay",
+     "p50": 9.1406,
+     "p95": 11.7325,
+     "max": 12.9584,
+     "over": 0,
+     "gpu": 7.796479931130307
+    },
+    {
+     "view": "sea_horizon",
+     "p50": 8.3472,
+     "p95": 9.1062,
+     "max": 10.6899,
+     "over": 0,
+     "gpu": 7.1709437438585155
+    },
+    {
+     "view": "sea_aerial",
+     "p50": 9.2619,
+     "p95": 9.9513,
+     "max": 10.7429,
+     "over": 0,
+     "gpu": 7.848383828331862
+    },
+    {
+     "view": "baengnokdam_rim",
+     "p50": 10.2843,
+     "p95": 13.097,
+     "max": 14.2155,
+     "over": 0,
+     "gpu": 8.673567828964224
+    },
+    {
+     "view": "baengnokdam_shore",
+     "p50": 10.3094,
+     "p95": 13.2368,
+     "max": 14.6586,
+     "over": 0,
+     "gpu": 8.09260776031806
+    },
+    {
+     "view": "baengnokdam_top",
+     "p50": 8.6977,
+     "p95": 11.1249,
+     "max": 15.5522,
+     "over": 0,
+     "gpu": 7.191551904497828
+    }
+   ],
+   "frame_ms": {
+    "p50": 9.3296,
+    "p50_min": 7.2091,
+    "p50_max": 11.4978,
+    "p95_median": 10.1976,
+    "p95_min": 8.6985,
+    "p95_max": 13.2368,
+    "max": 47.1144
+   },
+   "gpu_ms": {
+    "p50": 7.796479931130307,
+    "p95": 8.673567828964224,
+    "max": 11.993759485903865
+   },
+   "passes": {
+    "foliage_cull_shadow": 0.031199997465591878,
+    "csm_cascade_0": 0.10639999527484179,
+    "terrain_shadow_0": 0.08191999950213358,
+    "foliage_shadow_0": 0.05033599882153794,
+    "csm_cascade_1": 0.1143039989983663,
+    "terrain_shadow_1": 0.10492799628991634,
+    "foliage_shadow_1": 0.04739199721370824,
+    "csm_cascade_2": 0.10921599459834397,
+    "terrain_shadow_2": 0.129024003399536,
+    "foliage_shadow_2": 0.035072000173386186,
+    "csm_cascade_3": 0.14582400035578758,
+    "terrain_shadow_3": 0.1388160017086193,
+    "foliage_shadow_3": 0.04246399839757942,
+    "pbr_gbuffer": 0.41087999125011265,
+    "terrain_gbuffer": 1.0170559398829937,
+    "foliage_cull": 0.030463999792118557,
+    "foliage_gbuffer": 0.20508799934759736,
+    "foliage_hiz_build": 0.059871999837923795,
+    "foliage_cull_late": 0.009663999662734568,
+    "foliage_gbuffer_late": 0.010335999832022935,
+    "pbr_gtao": 0.3983359783887863,
+    "atmo_sky_view_lut": 0.04076799814356491,
+    "atmo_aerial_perspective": 0.04534399704425596,
+    "cloud_shadow_map": 0.12118399899918586,
+    "sky_sh_project": 0.015968000298016705,
+    "sky_sh_irradiance_face": 0.006399999620043673,
+    "sky_ibl_prefilter_face": 0.05593599780695513,
+    "pbr_deferred_lighting": 1.1514240177348256,
+    "pbr_water_fft_spectrum": 0.021567999283433892,
+    "pbr_water_fft_rows": 0.06323200068436563,
+    "pbr_water_fft_columns": 0.05657599831465632,
+    "pbr_water_fft_resolve": 0.032640000426908955,
+    "pbr_water": 0.10847999510588124,
+    "pbr_transparent_forward": 0.009311999747296795,
+    "PostFx_CloudTrace": 0.44793597771786153,
+    "PostFx_CloudResolve": 0.12463999155443162,
+    "PostFx_Sky": 0.12710399460047483,
+    "PostFx_VolumetricFogInject": 0.08230399544117972,
+    "PostFx_VolumetricFogIntegrate": 0.045728000259259716,
+    "PostFx_VolumetricFogApply": 0.11887999426107854,
+    "particle_emit": 0.008512000022165012,
+    "particle_reset": 0.003679999963424052,
+    "particle_simulate": 0.007839999852876645,
+    "particle_render": 0.011999999514955562,
+    "PostFx_TAA": 0.48515197704546154,
+    "PostFx_BloomPrefilter": 0.05177599814487621,
+    "PostFx_BloomDown": 0.006271999609452905,
+    "PostFx_BloomUp": 0.008416000127908774,
+    "PostFx_AeHistogram": 0.06351999763865024,
+    "PostFx_AeAdapt": 0.006271999609452905,
+    "PostFx_TonemapAgX": 0.30787198920734227,
+    "sky_ibl_env_face": 0.007871999514463823,
+    "pbr_water_planar_clear": 0.04160000025876798,
+    "pbr_water_planar_project": 0.09270399459637702,
+    "pbr_water_planar_resolve": 0.09187199611915275
+   }
+  },
+  "probe_gi": {
+   "views": [
+    {
+     "view": "spawn",
+     "p50": 10.7657,
+     "p95": 13.7875,
+     "max": 13.9873,
+     "over": 0,
+     "gpu": 9.024895779703002
+    },
+    {
+     "view": "hareubang",
+     "p50": 10.7355,
+     "p95": 11.6367,
+     "max": 12.6195,
+     "over": 0,
+     "gpu": 8.833791721144735
+    },
+    {
+     "view": "choga",
+     "p50": 10.5244,
+     "p95": 13.1542,
+     "max": 13.7244,
+     "over": 0,
+     "gpu": 8.348543752163096
+    },
+    {
+     "view": "lighthouse",
+     "p50": 9.7448,
+     "p95": 12.0307,
+     "max": 24.3603,
+     "over": 2,
+     "gpu": 8.508319818474774
+    },
+    {
+     "view": "orchard",
+     "p50": 11.203,
+     "p95": 14.0189,
+     "max": 15.9485,
+     "over": 0,
+     "gpu": 8.335391831224115
+    },
+    {
+     "view": "beacon",
+     "p50": 10.2124,
+     "p95": 11.9865,
+     "max": 12.9425,
+     "over": 0,
+     "gpu": 8.49142383299295
+    },
+    {
+     "view": "orchard_rows",
+     "p50": 10.4129,
+     "p95": 11.9974,
+     "max": 18.0787,
+     "over": 1,
+     "gpu": 8.692127754784451
+    },
+    {
+     "view": "orchard_close",
+     "p50": 10.9029,
+     "p95": 12.5329,
+     "max": 36.7567,
+     "over": 2,
+     "gpu": 7.800895779837447
+    },
+    {
+     "view": "camellia",
+     "p50": 9.1128,
+     "p95": 12.3694,
+     "max": 12.8466,
+     "over": 0,
+     "gpu": 7.613567776388663
+    },
+    {
+     "view": "palm_beach",
+     "p50": 9.5603,
+     "p95": 12.7573,
+     "max": 13.2045,
+     "over": 0,
+     "gpu": 7.8597117537810846
+    },
+    {
+     "view": "palm_close",
+     "p50": 8.1083,
+     "p95": 8.8759,
+     "max": 10.7026,
+     "over": 0,
+     "gpu": 6.317279800214237
+    },
+    {
+     "view": "palm_far_shadow",
+     "p50": 10.7289,
+     "p95": 11.3116,
+     "max": 12.4805,
+     "over": 0,
+     "gpu": 8.978911720078031
+    },
+    {
+     "view": "saebyeol_close",
+     "p50": 10.9402,
+     "p95": 14.1399,
+     "max": 15.9399,
+     "over": 0,
+     "gpu": 8.586783724695124
+    },
+    {
+     "view": "gotjawal",
+     "p50": 10.2003,
+     "p95": 13.2452,
+     "max": 16.115,
+     "over": 0,
+     "gpu": 8.277855804408318
+    },
+    {
+     "view": "saebyeol",
+     "p50": 9.1195,
+     "p95": 11.5023,
+     "max": 13.579,
+     "over": 0,
+     "gpu": 7.484287784791377
+    },
+    {
+     "view": "halla_forest",
+     "p50": 10.1331,
+     "p95": 11.0422,
+     "max": 12.205,
+     "over": 0,
+     "gpu": 8.215327691459606
+    },
+    {
+     "view": "hyeopjae_edge",
+     "p50": 8.9148,
+     "p95": 9.5154,
+     "max": 10.6919,
+     "over": 0,
+     "gpu": 7.552191698778188
+    },
+    {
+     "view": "hyeopjae_bay",
+     "p50": 9.765,
+     "p95": 11.996,
+     "max": 13.1468,
+     "over": 0,
+     "gpu": 8.014271783622462
+    },
+    {
+     "view": "sea_horizon",
+     "p50": 8.8112,
+     "p95": 11.1724,
+     "max": 14.4013,
+     "over": 0,
+     "gpu": 7.234655800402834
+    },
+    {
+     "view": "sea_aerial",
+     "p50": 9.5997,
+     "p95": 12.2935,
+     "max": 16.0459,
+     "over": 0,
+     "gpu": 7.647807738067058
+    },
+    {
+     "view": "baengnokdam_rim",
+     "p50": 10.4151,
+     "p95": 11.1358,
+     "max": 12.4406,
+     "over": 0,
+     "gpu": 8.717471883073813
+    },
+    {
+     "view": "baengnokdam_shore",
+     "p50": 10.6289,
+     "p95": 11.7539,
+     "max": 13.6148,
+     "over": 0,
+     "gpu": 8.93683185699956
+    },
+    {
+     "view": "baengnokdam_top",
+     "p50": 9.7456,
+     "p95": 11.9205,
+     "max": 12.4343,
+     "over": 0,
+     "gpu": 7.973023780550648
+    }
+   ],
+   "frame_ms": {
+    "p50": 10.4129,
+    "p50_min": 8.1083,
+    "p50_max": 12.4646,
+    "p95_median": 11.3116,
+    "p95_min": 8.6592,
+    "p95_max": 14.1399,
+    "max": 36.7567
+   },
+   "gpu_ms": {
+    "p50": 8.335391831224115,
+    "p95": 9.412959746896377,
+    "max": 9.662271621891705
+   },
+   "passes": {
+    "foliage_cull_shadow": 0.029471999368979596,
+    "csm_cascade_0": 0.0993919966276735,
+    "terrain_shadow_0": 0.07283200102392584,
+    "foliage_shadow_0": 0.051487997552612796,
+    "csm_cascade_1": 0.10185599967371672,
+    "terrain_shadow_1": 0.09596799645805731,
+    "foliage_shadow_1": 0.04009599797427654,
+    "csm_cascade_2": 0.1049919956130907,
+    "terrain_shadow_2": 0.11462399561423808,
+    "foliage_shadow_2": 0.035327997466083616,
+    "csm_cascade_3": 0.12860799324698746,
+    "terrain_shadow_3": 0.12623998918570578,
+    "foliage_shadow_3": 0.040447997889714316,
+    "pbr_gbuffer": 0.35980797838419676,
+    "terrain_gbuffer": 0.9383679716847837,
+    "foliage_cull": 0.028959999326616526,
+    "foliage_gbuffer": 0.17532799392938614,
+    "foliage_hiz_build": 0.05308799882186577,
+    "foliage_cull_late": 0.008351999895239715,
+    "foliage_gbuffer_late": 0.009503999535809271,
+    "pbr_gtao": 0.3401279973331839,
+    "rtl_ddgi_trace": 0.5747199757024646,
+    "rtl_ddgi_update_dist": 0.3011520020663738,
+    "rtl_ddgi_update_irr": 0.20371199934743345,
+    "rtl_ddgi_sample": 0.14463999832514673,
+    "rtl_upsample": 0.16662399866618216,
+    "atmo_sky_view_lut": 0.03625599856604822,
+    "atmo_aerial_perspective": 0.040863997128326446,
+    "cloud_shadow_map": 0.10911999561358243,
+    "sky_sh_project": 0.014367999938258436,
+    "sky_sh_irradiance_face": 0.006655999641225208,
+    "sky_ibl_prefilter_face": 0.04816000000573695,
+    "pbr_deferred_lighting": 1.0165759595111012,
+    "pbr_water_fft_spectrum": 0.020031999156344682,
+    "pbr_water_fft_rows": 0.056799999583745375,
+    "pbr_water_fft_columns": 0.050527996791061014,
+    "pbr_water_fft_resolve": 0.031584000680595636,
+    "pbr_water": 0.10668799950508401,
+    "pbr_transparent_forward": 0.008575999345339369,
+    "PostFx_CloudTrace": 0.4065919783897698,
+    "PostFx_CloudResolve": 0.1122879984905012,
+    "PostFx_Sky": 0.11580799764487892,
+    "PostFx_VolumetricFogInject": 0.07363199983956292,
+    "PostFx_VolumetricFogIntegrate": 0.042495998059166595,
+    "PostFx_VolumetricFogApply": 0.10748799832072109,
+    "particle_emit": 0.007775999620207585,
+    "particle_reset": 0.0030080000215093605,
+    "particle_simulate": 0.006943999778741272,
+    "particle_render": 0.011199999789823778,
+    "PostFx_TAA": 0.43062400072813034,
+    "PostFx_BloomPrefilter": 0.04649599941330962,
+    "PostFx_BloomDown": 0.005855999916093424,
+    "PostFx_BloomUp": 0.00751999959902605,
+    "PostFx_AeHistogram": 0.057215998822357506,
+    "PostFx_AeAdapt": 0.0057279999055026565,
+    "PostFx_TonemapAgX": 0.27254398446530104,
+    "sky_ibl_env_face": 0.006911999662406743,
+    "pbr_water_planar_clear": 0.038144000427564606,
+    "pbr_water_planar_project": 0.08102399442577735,
+    "pbr_water_planar_resolve": 0.0851199947646819
+   }
+  },
+  "many_lights": {
+   "views": [
+    {
+     "view": "spawn",
+     "p50": 10.7494,
+     "p95": 14.0364,
+     "max": 15.0399,
+     "over": 0,
+     "gpu": 8.835263693754314
+    },
+    {
+     "view": "hareubang",
+     "p50": 10.5769,
+     "p95": 11.7826,
+     "max": 13.7928,
+     "over": 0,
+     "gpu": 8.812223778022599
+    },
+    {
+     "view": "choga",
+     "p50": 10.6669,
+     "p95": 11.748,
+     "max": 12.9586,
+     "over": 0,
+     "gpu": 8.816159750722363
+    },
+    {
+     "view": "lighthouse",
+     "p50": 10.1752,
+     "p95": 12.9365,
+     "max": 25.0355,
+     "over": 1,
+     "gpu": 8.389279772927694
+    },
+    {
+     "view": "orchard",
+     "p50": 11.3759,
+     "p95": 13.5352,
+     "max": 18.3506,
+     "over": 1,
+     "gpu": 8.223167799087605
+    },
+    {
+     "view": "beacon",
+     "p50": 10.492,
+     "p95": 13.1538,
+     "max": 13.5866,
+     "over": 0,
+     "gpu": 8.136863780691783
+    },
+    {
+     "view": "orchard_rows",
+     "p50": 10.6888,
+     "p95": 11.9058,
+     "max": 12.6288,
+     "over": 0,
+     "gpu": 9.016991696626064
+    },
+    {
+     "view": "orchard_close",
+     "p50": 10.2905,
+     "p95": 11.0091,
+     "max": 12.0387,
+     "over": 0,
+     "gpu": 8.497503738226442
+    },
+    {
+     "view": "camellia",
+     "p50": 10.1691,
+     "p95": 12.9927,
+     "max": 22.5665,
+     "over": 1,
+     "gpu": 8.428671854744607
+    },
+    {
+     "view": "palm_beach",
+     "p50": 10.1871,
+     "p95": 13.2061,
+     "max": 18.279,
+     "over": 1,
+     "gpu": 8.24118380978689
+    },
+    {
+     "view": "palm_close",
+     "p50": 8.1558,
+     "p95": 10.7738,
+     "max": 11.5115,
+     "over": 0,
+     "gpu": 6.37791982762792
+    },
+    {
+     "view": "palm_far_shadow",
+     "p50": 11.0519,
+     "p95": 11.3253,
+     "max": 13.0935,
+     "over": 0,
+     "gpu": 9.080351753709692
+    },
+    {
+     "view": "saebyeol_close",
+     "p50": 11.4533,
+     "p95": 12.1954,
+     "max": 14.1869,
+     "over": 0,
+     "gpu": 9.399263695740956
+    },
+    {
+     "view": "gotjawal",
+     "p50": 11.2371,
+     "p95": 14.3668,
+     "max": 24.6795,
+     "over": 1,
+     "gpu": 8.44204783902569
+    },
+    {
+     "view": "saebyeol",
+     "p50": 10.0023,
+     "p95": 12.9214,
+     "max": 13.491,
+     "over": 0,
+     "gpu": 8.080543836740617
+    },
+    {
+     "view": "halla_forest",
+     "p50": 11.2964,
+     "p95": 14.7273,
+     "max": 18.6615,
+     "over": 1,
+     "gpu": 9.109759771490644
+    },
+    {
+     "view": "hyeopjae_edge",
+     "p50": 9.5699,
+     "p95": 10.1514,
+     "max": 10.9996,
+     "over": 0,
+     "gpu": 7.9948477809921314
+    },
+    {
+     "view": "hyeopjae_bay",
+     "p50": 10.7179,
+     "p95": 12.8567,
+     "max": 13.2791,
+     "over": 0,
+     "gpu": 8.845439750984951
+    },
+    {
+     "view": "sea_horizon",
+     "p50": 9.9803,
+     "p95": 12.1529,
+     "max": 13.4506,
+     "over": 0,
+     "gpu": 8.168607764218905
+    },
+    {
+     "view": "sea_aerial",
+     "p50": 10.8076,
+     "p95": 13.6323,
+     "max": 29.0106,
+     "over": 1,
+     "gpu": 8.94281577188849
+    },
+    {
+     "view": "baengnokdam_rim",
+     "p50": 12.0006,
+     "p95": 15.0947,
+     "max": 15.3978,
+     "over": 0,
+     "gpu": 9.924415708610468
+    },
+    {
+     "view": "baengnokdam_shore",
+     "p50": 11.5978,
+     "p95": 12.5219,
+     "max": 13.6824,
+     "over": 0,
+     "gpu": 9.386719852500391
+    },
+    {
+     "view": "baengnokdam_top",
+     "p50": 10.2277,
+     "p95": 12.5296,
+     "max": 13.5707,
+     "over": 0,
+     "gpu": 8.5271677990022
+    }
+   ],
+   "frame_ms": {
+    "p50": 10.7403,
+    "p50_min": 8.1558,
+    "p50_max": 12.8266,
+    "p95_median": 11.9058,
+    "p95_min": 8.7316,
+    "p95_max": 15.0947,
+    "max": 29.0106
+   },
+   "gpu_ms": {
+    "p50": 8.835263693754314,
+    "p95": 10.607007787712064,
+    "max": 11.005023693087423
+   },
+   "passes": {
+    "foliage_cull_shadow": 0.031616000342182815,
+    "csm_cascade_0": 0.10764799662865698,
+    "terrain_shadow_0": 0.08316800085594878,
+    "foliage_shadow_0": 0.05183999746805057,
+    "csm_cascade_1": 0.11510399781400338,
+    "terrain_shadow_1": 0.10543999815126881,
+    "foliage_shadow_1": 0.04828799865208566,
+    "csm_cascade_2": 0.10956799815176055,
+    "terrain_shadow_2": 0.13139199290890247,
+    "foliage_shadow_2": 0.0342719977197703,
+    "csm_cascade_3": 0.14611199731007218,
+    "terrain_shadow_3": 0.14057599764782935,
+    "foliage_shadow_3": 0.044095999328419566,
+    "pbr_gbuffer": 0.3927679790649563,
+    "terrain_gbuffer": 1.0107839480042458,
+    "foliage_cull": 0.03088000084972009,
+    "foliage_gbuffer": 0.20556799427140504,
+    "foliage_hiz_build": 0.06003199814585969,
+    "foliage_cull_late": 0.009407999641553033,
+    "foliage_gbuffer_late": 0.010400000064691994,
+    "pbr_gtao": 0.40111999260261655,
+    "rtl_restir_cull": 0.12441599392332137,
+    "rtl_restir_initial": 0.0814079976407811,
+    "rtl_restir_spatial": 0.12768000306095928,
+    "rtl_restir_shade": 0.06579199543921277,
+    "rtl_restir_temporal": 0.05267199958325364,
+    "rtl_restir_atrous": 0.1747839996824041,
+    "rtl_upsample": 0.1940160000231117,
+    "atmo_sky_view_lut": 0.04201599949738011,
+    "atmo_aerial_perspective": 0.045535998651757836,
+    "cloud_shadow_map": 0.12275199696887285,
+    "sky_sh_project": 0.015839999832678586,
+    "sky_sh_irradiance_face": 0.00751999959902605,
+    "sky_ibl_prefilter_face": 0.054367999837268144,
+    "pbr_deferred_lighting": 1.078431960195303,
+    "pbr_water_fft_spectrum": 0.021919999198871665,
+    "pbr_water_fft_rows": 0.0646720000077039,
+    "pbr_water_fft_columns": 0.05711999983759597,
+    "pbr_water_fft_resolve": 0.03299200034234673,
+    "pbr_water": 0.11311999696772546,
+    "pbr_transparent_forward": 0.009536000106891152,
+    "PostFx_CloudTrace": 0.45046399463899434,
+    "PostFx_CloudResolve": 0.12662399967666715,
+    "PostFx_Sky": 0.130592001369223,
+    "PostFx_VolumetricFogInject": 0.08297599561046809,
+    "PostFx_VolumetricFogIntegrate": 0.04623999848263338,
+    "PostFx_VolumetricFogApply": 0.1205119988298975,
+    "particle_emit": 0.008512000022165012,
+    "particle_reset": 0.003679999963424052,
+    "particle_simulate": 0.0076799997259513475,
+    "particle_render": 0.011967999853368383,
+    "PostFx_TAA": 0.4927680129185319,
+    "PostFx_BloomPrefilter": 0.05215999772190116,
+    "PostFx_BloomDown": 0.006207999831531197,
+    "PostFx_BloomUp": 0.008512000022165012,
+    "PostFx_AeHistogram": 0.06387200119206682,
+    "PostFx_AeAdapt": 0.006207999831531197,
+    "PostFx_TonemapAgX": 0.3092479892075062,
+    "sky_ibl_env_face": 0.009151999620371498,
+    "pbr_water_planar_clear": 0.042079998820554465,
+    "pbr_water_planar_project": 0.09222399967256933,
+    "pbr_water_planar_resolve": 0.0913279945962131
+   }
+  },
+  "finish": {
+   "views": [
+    {
+     "view": "spawn",
+     "p50": 10.0884,
+     "p95": 12.7575,
+     "max": 13.3039,
+     "over": 0,
+     "gpu": 7.568351797090145
+    },
+    {
+     "view": "hareubang",
+     "p50": 9.1119,
+     "p95": 11.3693,
+     "max": 12.8351,
+     "over": 0,
+     "gpu": 7.684927855052592
+    },
+    {
+     "view": "choga",
+     "p50": 9.1835,
+     "p95": 10.2919,
+     "max": 12.1749,
+     "over": 0,
+     "gpu": 7.737023800928
+    },
+    {
+     "view": "lighthouse",
+     "p50": 8.6827,
+     "p95": 9.7214,
+     "max": 11.5466,
+     "over": 0,
+     "gpu": 7.818111765573121
+    },
+    {
+     "view": "orchard",
+     "p50": 9.6068,
+     "p95": 12.4933,
+     "max": 15.8433,
+     "over": 0,
+     "gpu": 7.7408638612723735
+    },
+    {
+     "view": "beacon",
+     "p50": 9.0812,
+     "p95": 12.2434,
+     "max": 24.5657,
+     "over": 1,
+     "gpu": 7.7403838245118095
+    },
+    {
+     "view": "orchard_rows",
+     "p50": 9.1444,
+     "p95": 12.2458,
+     "max": 13.3379,
+     "over": 0,
+     "gpu": 7.787551804540271
+    },
+    {
+     "view": "orchard_close",
+     "p50": 8.7234,
+     "p95": 9.5971,
+     "max": 10.9382,
+     "over": 0,
+     "gpu": 7.443679774496559
+    },
+    {
+     "view": "camellia",
+     "p50": 8.8046,
+     "p95": 9.6762,
+     "max": 10.9683,
+     "over": 0,
+     "gpu": 7.386623737147602
+    },
+    {
+     "view": "palm_beach",
+     "p50": 9.2156,
+     "p95": 12.0607,
+     "max": 13.2086,
+     "over": 0,
+     "gpu": 7.403487846204371
+    },
+    {
+     "view": "palm_close",
+     "p50": 7.2483,
+     "p95": 9.8667,
+     "max": 11.0266,
+     "over": 0,
+     "gpu": 5.661407837578736
+    },
+    {
+     "view": "palm_far_shadow",
+     "p50": 9.7437,
+     "p95": 12.3351,
+     "max": 13.0461,
+     "over": 0,
+     "gpu": 7.647455760888988
+    },
+    {
+     "view": "saebyeol_close",
+     "p50": 9.1552,
+     "p95": 12.0936,
+     "max": 13.2305,
+     "over": 0,
+     "gpu": 7.539743854067638
+    },
+    {
+     "view": "gotjawal",
+     "p50": 9.5665,
+     "p95": 10.6539,
+     "max": 11.4935,
+     "over": 0,
+     "gpu": 8.173535764171902
+    },
+    {
+     "view": "saebyeol",
+     "p50": 8.724,
+     "p95": 9.3002,
+     "max": 10.208,
+     "over": 0,
+     "gpu": 7.319135654142883
+    },
+    {
+     "view": "halla_forest",
+     "p50": 9.8441,
+     "p95": 12.6662,
+     "max": 13.234,
+     "over": 0,
+     "gpu": 7.814815886149518
+    },
+    {
+     "view": "hyeopjae_edge",
+     "p50": 8.1651,
+     "p95": 11.883,
+     "max": 20.91,
+     "over": 3,
+     "gpu": 6.945407789089586
+    },
+    {
+     "view": "hyeopjae_bay",
+     "p50": 9.2124,
+     "p95": 12.4866,
+     "max": 17.05,
+     "over": 1,
+     "gpu": 7.7292157370720815
+    },
+    {
+     "view": "sea_horizon",
+     "p50": 8.5234,
+     "p95": 9.1964,
+     "max": 11.0537,
+     "over": 0,
+     "gpu": 7.351487755158814
+    },
+    {
+     "view": "sea_aerial",
+     "p50": 9.4226,
+     "p95": 10.0246,
+     "max": 15.4135,
+     "over": 0,
+     "gpu": 7.922367697346999
+    },
+    {
+     "view": "baengnokdam_rim",
+     "p50": 10.4598,
+     "p95": 12.8184,
+     "max": 24.9883,
+     "over": 1,
+     "gpu": 8.152543844744287
+    },
+    {
+     "view": "baengnokdam_shore",
+     "p50": 9.6501,
+     "p95": 12.1588,
+     "max": 14.1504,
+     "over": 0,
+     "gpu": 8.149215792400355
+    },
+    {
+     "view": "baengnokdam_top",
+     "p50": 8.5279,
+     "p95": 11.1602,
+     "max": 12.4547,
+     "over": 0,
+     "gpu": 6.997919753075621
+    }
+   ],
+   "frame_ms": {
+    "p50": 9.4226,
+    "p50_min": 7.2483,
+    "p50_max": 11.3626,
+    "p95_median": 10.2919,
+    "p95_min": 7.7148,
+    "p95_max": 12.8184,
+    "max": 24.9883
+   },
+   "gpu_ms": {
+    "p50": 7.781151738072367,
+    "p95": 8.570463744717927,
+    "max": 10.143167755586546
+   },
+   "passes": {
+    "foliage_cull_shadow": 0.03135999941150658,
+    "csm_cascade_0": 0.10649599425960332,
+    "terrain_shadow_0": 0.08316800085594878,
+    "foliage_shadow_0": 0.049856000259751454,
+    "csm_cascade_1": 0.11484799324534833,
+    "terrain_shadow_1": 0.10620799730531871,
+    "foliage_shadow_1": 0.04793599873664789,
+    "csm_cascade_2": 0.11020799865946174,
+    "terrain_shadow_2": 0.12991999392397702,
+    "foliage_shadow_2": 0.035712000681087375,
+    "csm_cascade_3": 0.14044799900148064,
+    "terrain_shadow_3": 0.13980799121782184,
+    "foliage_shadow_3": 0.04131199966650456,
+    "pbr_gbuffer": 0.40857598651200533,
+    "terrain_gbuffer": 1.077535911463201,
+    "foliage_cull": 0.030047998734517023,
+    "foliage_gbuffer": 0.20303999190218747,
+    "foliage_hiz_build": 0.058879999414784834,
+    "foliage_cull_late": 0.009663999662734568,
+    "foliage_gbuffer_late": 0.010335999832022935,
+    "pbr_gtao": 0.3954239946324378,
+    "atmo_sky_view_lut": 0.040639999497216195,
+    "atmo_aerial_perspective": 0.04604800051311031,
+    "cloud_shadow_map": 0.12067199713783339,
+    "sky_sh_project": 0.016031999621191062,
+    "sky_sh_irradiance_face": 0.006431999736378202,
+    "sky_ibl_prefilter_face": 0.05542399958358146,
+    "pbr_deferred_lighting": 1.1323199141770601,
+    "pbr_water_fft_spectrum": 0.02169599974877201,
+    "pbr_water_fft_rows": 0.06431999645428732,
+    "pbr_water_fft_columns": 0.05657599831465632,
+    "pbr_water_fft_resolve": 0.03296000068075955,
+    "pbr_water": 0.11324799561407417,
+    "pbr_transparent_forward": 0.009311999747296795,
+    "PostFx_CloudTrace": 0.4476799804251641,
+    "PostFx_CloudResolve": 0.12463999155443162,
+    "PostFx_Sky": 0.13027199020143598,
+    "PostFx_VolumetricFogInject": 0.08243199408752844,
+    "PostFx_VolumetricFogIntegrate": 0.045599997974932194,
+    "PostFx_VolumetricFogApply": 0.11791999713750556,
+    "particle_emit": 0.008512000022165012,
+    "particle_reset": 0.003487999947537901,
+    "particle_simulate": 0.007808000191289466,
+    "particle_render": 0.011711999832186848,
+    "PostFx_TAA": 0.48668798990547657,
+    "PostFx_BloomPrefilter": 0.0516479994985275,
+    "PostFx_BloomDown": 0.006239999947865726,
+    "PostFx_BloomUp": 0.008319999324157834,
+    "PostFx_AeHistogram": 0.06339199899230152,
+    "PostFx_AeAdapt": 0.006303999725787435,
+    "PostFx_TonemapAgX": 0.36806397838518023,
+    "sky_ibl_env_face": 0.00809599987405818,
+    "pbr_water_planar_clear": 0.04121599704376422,
+    "pbr_water_planar_project": 0.0877759957802482,
+    "pbr_water_planar_resolve": 0.08755199814913794
+   }
+  },
+  "foliage_sss": {
+   "views": [
+    {
+     "view": "spawn",
+     "p50": 9.9849,
+     "p95": 10.6471,
+     "max": 26.6583,
+     "over": 1,
+     "gpu": 8.454719877590833
+    },
+    {
+     "view": "hareubang",
+     "p50": 10.0916,
+     "p95": 12.5864,
+     "max": 13.3648,
+     "over": 0,
+     "gpu": 7.816063818609109
+    },
+    {
+     "view": "choga",
+     "p50": 9.3295,
+     "p95": 11.9238,
+     "max": 12.6182,
+     "over": 0,
+     "gpu": 7.464671760317287
+    },
+    {
+     "view": "lighthouse",
+     "p50": 8.494,
+     "p95": 11.7472,
+     "max": 12.4455,
+     "over": 0,
+     "gpu": 6.9350718169971515
+    },
+    {
+     "view": "orchard",
+     "p50": 9.3376,
+     "p95": 12.2372,
+     "max": 14.2823,
+     "over": 0,
+     "gpu": 7.908767845719922
+    },
+    {
+     "view": "beacon",
+     "p50": 9.4799,
+     "p95": 9.9169,
+     "max": 11.3249,
+     "over": 0,
+     "gpu": 8.110623806487638
+    },
+    {
+     "view": "orchard_rows",
+     "p50": 9.9065,
+     "p95": 10.4961,
+     "max": 11.785,
+     "over": 0,
+     "gpu": 8.373599847345758
+    },
+    {
+     "view": "orchard_close",
+     "p50": 9.3583,
+     "p95": 11.7443,
+     "max": 18.8539,
+     "over": 1,
+     "gpu": 7.974687840487604
+    },
+    {
+     "view": "camellia",
+     "p50": 9.017,
+     "p95": 11.7785,
+     "max": 23.7635,
+     "over": 1,
+     "gpu": 7.644703865025804
+    },
+    {
+     "view": "palm_beach",
+     "p50": 9.3789,
+     "p95": 11.7819,
+     "max": 12.8089,
+     "over": 0,
+     "gpu": 7.444383761139761
+    },
+    {
+     "view": "palm_close",
+     "p50": 7.1406,
+     "p95": 7.7286,
+     "max": 8.9487,
+     "over": 0,
+     "gpu": 5.605727795682469
+    },
+    {
+     "view": "palm_far_shadow",
+     "p50": 9.7456,
+     "p95": 10.3803,
+     "max": 12.1304,
+     "over": 0,
+     "gpu": 8.2800638210756
+    },
+    {
+     "view": "saebyeol_close",
+     "p50": 10.0594,
+     "p95": 12.4425,
+     "max": 13.5408,
+     "over": 0,
+     "gpu": 7.932383843581192
+    },
+    {
+     "view": "gotjawal",
+     "p50": 9.5524,
+     "p95": 12.1952,
+     "max": 12.9642,
+     "over": 0,
+     "gpu": 7.350911807407101
+    },
+    {
+     "view": "saebyeol",
+     "p50": 8.0099,
+     "p95": 11.2871,
+     "max": 15.8577,
+     "over": 0,
+     "gpu": 6.646399794362878
+    },
+    {
+     "view": "halla_forest",
+     "p50": 9.4654,
+     "p95": 12.5499,
+     "max": 13.915,
+     "over": 0,
+     "gpu": 7.889663788091639
+    },
+    {
+     "view": "hyeopjae_edge",
+     "p50": 8.3456,
+     "p95": 9.1847,
+     "max": 10.3627,
+     "over": 0,
+     "gpu": 7.182367699442693
+    },
+    {
+     "view": "hyeopjae_bay",
+     "p50": 9.1512,
+     "p95": 9.7894,
+     "max": 11.338,
+     "over": 0,
+     "gpu": 7.696895727121955
+    },
+    {
+     "view": "sea_horizon",
+     "p50": 8.7374,
+     "p95": 11.48,
+     "max": 12.457,
+     "over": 0,
+     "gpu": 7.5607997530369175
+    },
+    {
+     "view": "sea_aerial",
+     "p50": 9.8966,
+     "p95": 12.5932,
+     "max": 13.4728,
+     "over": 0,
+     "gpu": 7.4894397696425585
+    },
+    {
+     "view": "baengnokdam_rim",
+     "p50": 10.9409,
+     "p95": 12.5284,
+     "max": 60.7993,
+     "over": 2,
+     "gpu": 8.06479974312424
+    },
+    {
+     "view": "baengnokdam_shore",
+     "p50": 9.6521,
+     "p95": 11.2623,
+     "max": 12.6996,
+     "over": 0,
+     "gpu": 8.0567678380703
+    },
+    {
+     "view": "baengnokdam_top",
+     "p50": 8.6491,
+     "p95": 9.9152,
+     "max": 11.6197,
+     "over": 0,
+     "gpu": 7.363455909853656
+    }
+   ],
+   "frame_ms": {
+    "p50": 9.4799,
+    "p50_min": 7.1406,
+    "p50_max": 11.291,
+    "p95_median": 10.4961,
+    "p95_min": 7.6948,
+    "p95_max": 12.5932,
+    "max": 60.7993
+   },
+   "gpu_ms": {
+    "p50": 7.932383843581192,
+    "p95": 9.124191643877566,
+    "max": 9.840255813287513
+   },
+   "passes": {
+    "foliage_cull_shadow": 0.03212799856555648,
+    "csm_cascade_0": 0.10380799358244985,
+    "terrain_shadow_0": 0.08345599781023338,
+    "foliage_shadow_0": 0.054143998568179086,
+    "csm_cascade_1": 0.11625600018305704,
+    "terrain_shadow_1": 0.10659200052032247,
+    "foliage_shadow_1": 0.04867199822911061,
+    "csm_cascade_2": 0.10937600018223748,
+    "terrain_shadow_2": 0.13283199223224074,
+    "foliage_shadow_2": 0.038623998989351094,
+    "csm_cascade_3": 0.14739199832547456,
+    "terrain_shadow_3": 0.14329599798657,
+    "foliage_shadow_3": 0.043551997805479914,
+    "pbr_gbuffer": 0.40697597432881594,
+    "terrain_gbuffer": 0.9990079561248422,
+    "foliage_cull": 0.03311999898869544,
+    "foliage_gbuffer": 0.20460798987187445,
+    "foliage_hiz_build": 0.06044799738447182,
+    "foliage_cull_late": 0.009663999662734568,
+    "foliage_gbuffer_late": 0.010367999493610114,
+    "pbr_gtao": 0.3870079817716032,
+    "atmo_sky_view_lut": 0.042047999158967286,
+    "atmo_aerial_perspective": 0.04739199721370824,
+    "cloud_shadow_map": 0.12479998986236751,
+    "sky_sh_project": 0.016320000213454477,
+    "sky_sh_irradiance_face": 0.00652799963063444,
+    "sky_ibl_prefilter_face": 0.054975997045403346,
+    "pbr_deferred_lighting": 1.1712959967553616,
+    "pbr_water_fft_spectrum": 0.022463998902821913,
+    "pbr_water_fft_rows": 0.0654399991617538,
+    "pbr_water_fft_columns": 0.057855999330058694,
+    "pbr_water_fft_resolve": 0.03625599856604822,
+    "pbr_water": 0.11535999510670081,
+    "pbr_transparent_forward": 0.009215999853040557,
+    "PostFx_CloudTrace": 0.4473599838092923,
+    "PostFx_CloudResolve": 0.12787200103048235,
+    "PostFx_Sky": 0.13276799290906638,
+    "PostFx_VolumetricFogInject": 0.08476799848722294,
+    "PostFx_VolumetricFogIntegrate": 0.04767999780597165,
+    "PostFx_VolumetricFogApply": 0.12364800204522908,
+    "particle_emit": 0.008672000149090309,
+    "particle_reset": 0.0036479998470895225,
+    "particle_simulate": 0.007904000085545704,
+    "particle_render": 0.01212799998029368,
+    "PostFx_TAA": 0.49651198787614703,
+    "PostFx_BloomPrefilter": 0.05296000017551705,
+    "PostFx_BloomDown": 0.006271999609452905,
+    "PostFx_BloomUp": 0.008416000127908774,
+    "PostFx_AeHistogram": 0.06566399679286405,
+    "PostFx_AeAdapt": 0.006207999831531197,
+    "PostFx_TonemapAgX": 0.31407998176291585,
+    "sky_ibl_env_face": 0.008703999810677487,
+    "pbr_water_planar_clear": 0.04284799797460437,
+    "pbr_water_planar_project": 0.08940800034906715,
+    "pbr_water_planar_resolve": 0.09008000051835552
+   }
+  },
+  "surface_detail": {
+   "views": [
+    {
+     "view": "spawn",
+     "p50": 9.8167,
+     "p95": 12.7277,
+     "max": 14.4385,
+     "over": 0,
+     "gpu": 8.138047848206043
+    },
+    {
+     "view": "hareubang",
+     "p50": 9.9206,
+     "p95": 12.4268,
+     "max": 13.2435,
+     "over": 0,
+     "gpu": 8.288415703191276
+    },
+    {
+     "view": "choga",
+     "p50": 8.871,
+     "p95": 11.3803,
+     "max": 11.8966,
+     "over": 0,
+     "gpu": 7.465247736718084
+    },
+    {
+     "view": "lighthouse",
+     "p50": 7.9937,
+     "p95": 9.1365,
+     "max": 9.9205,
+     "over": 0,
+     "gpu": 6.765663777514419
+    },
+    {
+     "view": "orchard",
+     "p50": 9.3458,
+     "p95": 12.1201,
+     "max": 12.8783,
+     "over": 0,
+     "gpu": 7.7492797897775745
+    },
+    {
+     "view": "beacon",
+     "p50": 9.5576,
+     "p95": 12.3585,
+     "max": 15.1742,
+     "over": 0,
+     "gpu": 7.747935716679422
+    },
+    {
+     "view": "orchard_rows",
+     "p50": 9.5889,
+     "p95": 12.3614,
+     "max": 14.5254,
+     "over": 0,
+     "gpu": 8.263647732064783
+    },
+    {
+     "view": "orchard_close",
+     "p50": 9.1835,
+     "p95": 11.6508,
+     "max": 12.1244,
+     "over": 0,
+     "gpu": 7.323071789869573
+    },
+    {
+     "view": "camellia",
+     "p50": 9.1089,
+     "p95": 10.0357,
+     "max": 18.7266,
+     "over": 1,
+     "gpu": 7.764063750755668
+    },
+    {
+     "view": "palm_beach",
+     "p50": 9.5539,
+     "p95": 11.8564,
+     "max": 16.6356,
+     "over": 1,
+     "gpu": 7.831487776911672
+    },
+    {
+     "view": "palm_close",
+     "p50": 7.2094,
+     "p95": 9.8729,
+     "max": 11.415,
+     "over": 0,
+     "gpu": 5.81187183934162
+    },
+    {
+     "view": "palm_far_shadow",
+     "p50": 9.6945,
+     "p95": 12.4752,
+     "max": 13.3334,
+     "over": 0,
+     "gpu": 8.069791766956769
+    },
+    {
+     "view": "saebyeol_close",
+     "p50": 10.0751,
+     "p95": 12.5173,
+     "max": 18.6223,
+     "over": 1,
+     "gpu": 8.384767730603926
+    },
+    {
+     "view": "gotjawal",
+     "p50": 9.5654,
+     "p95": 12.2385,
+     "max": 13.0729,
+     "over": 0,
+     "gpu": 7.63689580639948
+    },
+    {
+     "view": "saebyeol",
+     "p50": 8.2097,
+     "p95": 9.0878,
+     "max": 11.6475,
+     "over": 0,
+     "gpu": 6.775999787805631
+    },
+    {
+     "view": "halla_forest",
+     "p50": 9.4698,
+     "p95": 12.1619,
+     "max": 13.1017,
+     "over": 0,
+     "gpu": 7.85711969251679
+    },
+    {
+     "view": "hyeopjae_edge",
+     "p50": 8.2933,
+     "p95": 11.1909,
+     "max": 12.7102,
+     "over": 0,
+     "gpu": 7.055647774905083
+    },
+    {
+     "view": "hyeopjae_bay",
+     "p50": 9.1226,
+     "p95": 9.9215,
+     "max": 11.4802,
+     "over": 0,
+     "gpu": 7.848671686360831
+    },
+    {
+     "view": "sea_horizon",
+     "p50": 8.6068,
+     "p95": 11.1404,
+     "max": 11.8494,
+     "over": 0,
+     "gpu": 7.156159765600023
+    },
+    {
+     "view": "sea_aerial",
+     "p50": 9.2187,
+     "p95": 10.0938,
+     "max": 12.5585,
+     "over": 0,
+     "gpu": 7.903583758206878
+    },
+    {
+     "view": "baengnokdam_rim",
+     "p50": 10.185,
+     "p95": 10.9673,
+     "max": 11.9801,
+     "over": 0,
+     "gpu": 8.363391833427158
+    },
+    {
+     "view": "baengnokdam_shore",
+     "p50": 9.9019,
+     "p95": 14.2717,
+     "max": 26.7423,
+     "over": 2,
+     "gpu": 8.188959706558308
+    },
+    {
+     "view": "baengnokdam_top",
+     "p50": 8.563,
+     "p95": 9.6243,
+     "max": 10.3755,
+     "over": 0,
+     "gpu": 7.249375796391178
+    }
+   ],
+   "frame_ms": {
+    "p50": 9.4698,
+    "p50_min": 7.2094,
+    "p50_max": 11.5883,
+    "p95_median": 10.1916,
+    "p95_min": 7.7742,
+    "p95_max": 14.2717,
+    "max": 26.7423
+   },
+   "gpu_ms": {
+    "p50": 7.85711969251679,
+    "p95": 9.924703728074746,
+    "max": 10.491903738056862
+   },
+   "passes": {
+    "foliage_cull_shadow": 0.030655999580631033,
+    "csm_cascade_0": 0.10342399764340371,
+    "terrain_shadow_0": 0.08134399831760675,
+    "foliage_shadow_0": 0.05244799831416458,
+    "csm_cascade_1": 0.11270399409113452,
+    "terrain_shadow_1": 0.10454400035087019,
+    "foliage_shadow_1": 0.04899199848296121,
+    "csm_cascade_2": 0.10595200001262128,
+    "terrain_shadow_2": 0.12588799290824682,
+    "foliage_shadow_2": 0.035072000173386186,
+    "csm_cascade_3": 0.13747200137004256,
+    "terrain_shadow_3": 0.13718398986384273,
+    "foliage_shadow_3": 0.042047999158967286,
+    "pbr_gbuffer": 0.5916159716434777,
+    "terrain_gbuffer": 0.9759679669514298,
+    "foliage_cull": 0.02956799835374113,
+    "foliage_gbuffer": 0.2040959952864796,
+    "foliage_hiz_build": 0.05891199907637201,
+    "foliage_cull_late": 0.009407999641553033,
+    "foliage_gbuffer_late": 0.010175999705097638,
+    "pbr_gtao": 0.38083200342953205,
+    "atmo_sky_view_lut": 0.04028799958177842,
+    "atmo_aerial_perspective": 0.045151999074732885,
+    "cloud_shadow_map": 0.12006399629171938,
+    "sky_sh_project": 0.015935998817440122,
+    "sky_sh_irradiance_face": 0.006271999609452905,
+    "sky_ibl_prefilter_face": 0.05174399848328903,
+    "pbr_deferred_lighting": 1.1306239757686853,
+    "pbr_water_fft_spectrum": 0.02115200004482176,
+    "pbr_water_fft_rows": 0.0623359956080094,
+    "pbr_water_fft_columns": 0.0553599966224283,
+    "pbr_water_fft_resolve": 0.03283199839643203,
+    "pbr_water": 0.108863998320885,
+    "pbr_transparent_forward": 0.009439999303140212,
+    "PostFx_CloudTrace": 0.4312319797463715,
+    "PostFx_CloudResolve": 0.12249599967617542,
+    "PostFx_Sky": 0.1267199986614287,
+    "PostFx_VolumetricFogInject": 0.08028799493331462,
+    "PostFx_VolumetricFogIntegrate": 0.04486399848246947,
+    "PostFx_VolumetricFogApply": 0.11696000001393259,
+    "particle_emit": 0.008351999895239715,
+    "particle_reset": 0.0034559998312033713,
+    "particle_simulate": 0.00758399983169511,
+    "particle_render": 0.011807999726443086,
+    "PostFx_TAA": 0.4775359993800521,
+    "PostFx_BloomPrefilter": 0.05071999839856289,
+    "PostFx_BloomDown": 0.006143999598862138,
+    "PostFx_BloomUp": 0.00809599987405818,
+    "PostFx_AeHistogram": 0.062143997638486326,
+    "PostFx_AeAdapt": 0.006143999598862138,
+    "PostFx_TonemapAgX": 0.29923199326731265,
+    "sky_ibl_env_face": 0.00809599987405818,
+    "pbr_water_planar_clear": 0.042656000005081296,
+    "pbr_water_planar_project": 0.09052799578057602,
+    "pbr_water_planar_resolve": 0.08959999831859022
+   }
+  }
+ },
+ "vulkan_errors": 0,
+ "material_warnings": 0
+}

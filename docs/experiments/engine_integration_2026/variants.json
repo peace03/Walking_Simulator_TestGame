@@ -1,0 +1,130 @@
+{
+ "probe_gi": {
+  "sky_env": {
+   "PostProcessVolume": {
+    "probe_gi_enabled": true
+   }
+  }
+ },
+ "many_lights": {
+  "sky_env": {
+   "PostProcessVolume": {
+    "many_lights_enabled": true
+   }
+  }
+ },
+ "finish": {
+  "sky_env": {
+   "PostProcessVolume": {
+    "film_grain": 0.2,
+    "chromatic_aberration": 0.002
+   }
+  }
+ },
+ "foliage_sss": {
+  "sky_env": {
+   "PostProcessVolume": {
+    "foliage_transmission": 0.4
+   }
+  }
+ },
+ "surface_detail": {
+  "sky_env": {
+   "PostProcessVolume": {
+    "surface_detail": 1.0
+   }
+  }
+ },
+ "off_probe_gi": {
+  "sky_env": {
+   "PostProcessVolume": {
+    "probe_gi_enabled": false
+   }
+  }
+ },
+ "off_many_lights": {
+  "sky_env": {
+   "PostProcessVolume": {
+    "many_lights_enabled": false
+   }
+  }
+ },
+ "off_finish": {
+  "sky_env": {
+   "PostProcessVolume": {
+    "film_grain": 0.0,
+    "chromatic_aberration": 0.0
+   }
+  }
+ },
+ "off_foliage_sss": {
+  "sky_env": {
+   "PostProcessVolume": {
+    "foliage_transmission": 0.0
+   }
+  }
+ },
+ "off_grass_field": {
+  "jeju_land": {
+   "GrassField": null
+  }
+ },
+ "off_decals": {
+  "__remove_tag:decal": {}
+ },
+ "off_interior": {
+  "__remove_tag:interior": {}
+ },
+ "off_waterfall": {
+  "__remove_tag:waterfall": {}
+ },
+ "off_pivot_wind": {
+  "jeju_land": {
+   "__foliage_species": {
+    "pivot_wind": false
+   }
+  }
+ },
+ "old_scene": {
+  "sky_env": {
+   "PostProcessVolume": {
+    "probe_gi_enabled": false,
+    "many_lights_enabled": false,
+    "foliage_transmission": 0.0,
+    "film_grain": 0.0,
+    "chromatic_aberration": 0.0
+   }
+  },
+  "jeju_land": {
+   "GrassField": null,
+   "__foliage_species": {
+    "pivot_wind": false
+   }
+  },
+  "__remove_tag:decal": {},
+  "__remove_tag:interior": {},
+  "__remove_tag:waterfall": {}
+ },
+ "gi2.0": {
+  "sky_env": {
+   "PostProcessVolume": {
+    "probe_gi_intensity": 2.0
+   }
+  }
+ },
+ "gi3.5": {
+  "sky_env": {
+   "PostProcessVolume": {
+    "probe_gi_intensity": 3.5
+   }
+  }
+ },
+ "rock_detail": {
+  "sky_env": {
+   "PostProcessVolume": {
+    "rock_detail": 0.4,
+    "rock_detail_scale": 2.0
+   }
+  }
+ }
+}

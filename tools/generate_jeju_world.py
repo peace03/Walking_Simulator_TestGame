@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jeju_props as P  # noqa: E402
 import prop_materials as PM  # noqa: E402
 import jeju_textures as T  # noqa: E402
+import engine2026 as E26  # noqa: E402
 from jeju_gltf import GltfBuilder, Mesh, normalize, quat_from_euler_yxz  # noqa: E402
 from jeju_terrain import (BIYANG, HALLA, HYEOPJAE, LAKE_LEVEL, ORCHARD, SAEBYEOL, SEA_LEVEL, SEONGSAN,  # noqa: E402
                           SEOPJI, jeju_height, jeju_normal, verify_against_ts)
@@ -1244,6 +1245,8 @@ def build_foliage_meshes(L: Layout):
             g.save(MESHES / f"{name}.gltf")
             files[lod] = f"../assets/meshes/{name}.gltf"
         leaves = [{"part": k, "material": FOL_LEAF_MAT} for k in tree_variants()[kind][v][0] if k != "bark"]
+        if E26.FEATURES["pivot_wind"]:
+            entry["pivot_wind"] = True  # 0634463: 엔진이 로드 때 피벗을 자동으로 굽는다(에셋 변경 없음)
         out.append({"mesh": files[""], "lod1_mesh": files["_lod1"], "lod1_distance_m": cfg["lod1"],
                     "part_materials": leaves, **entry})
     return out
@@ -1272,9 +1275,11 @@ def build_land(L: Layout, ents):
     grass = {"mesh": "../assets/meshes/foliage_grass_tuft.gltf", "material": FOL_MAT.format("grass"), "density_per_m2": 0.45,
              "splat_layer": 0, "min_splat_weight": 0.5, "min_normal_y": 0.85, "min_scale": 0.7, "max_scale": 1.3,
              "impostor_distance_m": 0.0, "cull_distance_m": 90.0, "fade_width_m": 12.0, "cast_shadows": False}
+    grass_field = {"GrassField": E26.GRASS_FIELD} if E26.FEATURES["grass_field"] else {}
     return {"id": "jeju_land", "name": "JejuLand", "tags": ["static", "ground", "foliage"], "components": {
         "Transform": tf(tj["transform_position"]),
         "Terrain": terrain,
+        **grass_field,
         "FoliageField": {"seed": FOL_SEED, "max_instances": 400000, "placement_masks": ["../assets/foliage/placement0.png"],
                          "species": [
             grass,
@@ -1314,7 +1319,7 @@ def build_scene(L: Layout):
                  "components": {
                      "Transform": tf((cx, cy, cz), (START["pitch"], -START["bearing"], 0.0)),
                      "Camera": {"fov_deg": 55.0, "near_plane": 0.3, "far_plane": 2400.0, "primary": True},
-                     "AudioListener": {"active": True, "master_volume": 1.0},
+                     "AudioListener": {"active": True, "master_volume": 1.0, **E26.listener_extra()},
                      "ScriptComponent": script("walker_camera.ts", {
                          "eyeHeight": 1.72, "walkSpeed": 4.2, "runSpeed": 11.0, "turnSpeed": 90.0,
                          "regions": regions_json, "tour": [[float(x), float(z)] for x, z in tour]})}})
@@ -1343,7 +1348,9 @@ def build_scene(L: Layout):
                               "tonemap_look": 1,
                               # ECR-G08: 히스토그램 자동 노출(exposure_ev 는 보정값으로 남음). 터널·숲 그늘 적응.
                               # DoF 는 기본 꺼 두고 포토 모드에서만 켠다(ECR-U06). 모션 블러는 끔(걷기 멀미 방지).
-                              "auto_exposure_enabled": True}}})
+                              "auto_exposure_enabled": True,
+                              # 엔진 72bfba8 신기능 (tools/engine2026.py FEATURES 로 켜고 끈다)
+                              **E26.postprocess_extra()}}})
     ents.append({"id": "jeju_terrain", "name": "JejuTerrain", "tags": ["static", "ground"], "components": {
         "Transform": tf((0, 0, 0)), "MeshRenderer": mesh_r("jeju_terrain.gltf")}})
     # ECR-G05: 엔진 WaterSurface 바다(수심 흡수색·해안 포말·파도). 백록담 호수는 아래 baengnokdam_water.
@@ -1530,6 +1537,19 @@ def build_scene(L: Layout):
         "ScriptComponent": script("jeju_director.ts", {"regions": regions_json, "reportEverySec": 30.0})}})
     ents.append(build_land(L, ents))
     ents.append(foliage_wind())
+    # ---- 엔진 72bfba8 신기능: 절차 데칼·창 인테리어·폭포·proc: 소리 ----
+    if E26.FEATURES["decals"]:
+        ents += E26.build_decals(L, H)
+    if E26.FEATURES["interior"]:
+        E26.build_interior_pane(MESHES)
+        ents += E26.build_interior_windows(L)
+    if E26.FEATURES["proc_audio"]:
+        if E26.FEATURES["waterfall"]:
+            ents.append(E26.build_waterfall(H, LAKE_LEVEL))
+        snd, extra = E26.build_audio(L, H, REGIONS)
+        ents += snd
+        for e in ents:
+            e["components"].update(extra.get(e["id"], {}))
 
     scene = {"$schema": "../../YunReal/schemas/yun.scene.schema.json", "version": "1.0", "settings": {
         "fixed_dt": 0.016666667, "seed": 42, "render_graph": "shaders/rdg/default_pbr.yun.rdg.json",

@@ -1,0 +1,93 @@
+{
+  "spawn_pose": {
+    "x": -478,
+    "y": 3.82,
+    "z": 178,
+    "yaw": -50,
+    "pitch": -1.5
+  },
+  "spawn_audio": {
+    "found": 1,
+    "max": 0.25078,
+    "mean": 0.17683,
+    "samples": 28
+  },
+  "shot_spawn": {
+    "out": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\engine-integration-2026\\out\\playtest\\g01_spawn.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "walk_audio": {
+    "found": 1,
+    "max": 0.28694,
+    "mean": 0.19251,
+    "samples": 46
+  },
+  "walk": {
+    "from": {
+      "x": -478,
+      "y": 3.82,
+      "z": 178,
+      "yaw": -50,
+      "pitch": -1.5
+    },
+    "to": {
+      "x": -466.39,
+      "y": 3.67,
+      "z": 167.44,
+      "yaw": -50,
+      "pitch": -1.5
+    },
+    "moved_m": 15.69412947569888
+  },
+  "strafe_moved_m": 6.303284857913389,
+  "shot_walk": {
+    "out": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\engine-integration-2026\\out\\playtest\\g02_after_walk.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "halla_pose": {
+    "x": 2,
+    "y": 149.51,
+    "z": 31,
+    "yaw": 3.7,
+    "pitch": -32.7
+  },
+  "halla_audio": {
+    "found": 1,
+    "max": 0.18421,
+    "mean": 0.13973,
+    "samples": 28
+  },
+  "shot_halla": {
+    "out": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\engine-integration-2026\\out\\playtest\\g03_halla.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "orchard_pose": {
+    "x": -114.21,
+    "y": 26.76,
+    "z": 230.47,
+    "yaw": 143.7,
+    "pitch": -12.2
+  },
+  "shot_orchard": {
+    "out": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\engine-integration-2026\\out\\playtest\\g04_orchard.png",
+    "info": "k\":  true,\r\n    \"nonBlackPct\":  97.8,\r\n    \"clientOffsetInWindow\":  {\r\n                                 \"x\":  11,\r\n                                 \"y\":  45\r\n                             },\r\n    \"dpi\":  144,\r\n    \"annotated\":  0,\r\n    \"elementsFile\":  \"\",\r\n    \"warnings\":  [\r\n\r\n                 ]\r\n}",
+    "err": ""
+  },
+  "summary": {
+    "vulkan_errors": 0,
+    "material_warnings": 0,
+    "other_warnings": 1,
+    "warn_sample": [
+      "[2026-12-19 11:10:48.462] [yunreal_player] [warning] SkyAtmosphere.dynamic_sky overrides environment_hdri (dynamic Sky-SH / IBL is used)."
+    ],
+    "vk_sample": [],
+    "mat_sample": [],
+    "lines": 473
+  },
+  "engine_log_features": [
+    "[2026-12-19 11:10:54.113] [yunreal_player] [info] Terrain GPU textures: 354.9 MiB (layer arrays 85.3 MiB BC3/BC1, SVT cache 0.0 MiB)"
+  ]
+}

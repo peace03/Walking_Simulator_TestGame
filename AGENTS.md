@@ -74,6 +74,12 @@ node tools/engine_root.mjs unlink   # .yunreal-engine 링크만 끊기 (엔진 �
   반사는 `planar`(화구벽 거울상), 물가 포말은 거의 끔(위에서 가는 흰 선으로 보임). 젖은 해안선·포말 마스크는 첫 수면(바다)만.
 - 해변·호숫가 높이(`jeju_height`)를 바꾸면 하이트맵 `assets/terrain/jeju_h05.r16` 도 다시 만들어야 식생이 뜨지 않습니다.
 
+## 엔진 72bfba8 신기능 (조명·사운드·마감)
+
+`tools/engine2026.py` 의 `FEATURES` 한 곳에서 켜고 끈다(프로브 GI·ReSTIR·잎 SSS·GPU 풀·Pivot 바람·데칼·창 인테리어·`proc:` 소리·그레인).
+끈 것: 폭포·`rock_detail`·`surface_detail`(이유는 REPORT). 바꾸면 `python tools/generate_jeju_world.py --fast` 로 장면을 다시 만든다.
+측정·전후·음향 연결: `docs/experiments/engine_integration_2026/REPORT.md`. 전/후 변형: `capture_views.mjs --variants ... --apply old_scene`.
+
 ## 실행 (엔진 루트에서)
 
 ```powershell

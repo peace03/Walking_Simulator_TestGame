@@ -30,6 +30,27 @@ function near(env, meshName, eye, target) {
     return lookAt(at(eye), at(target));
 }
 
+/** near() 와 같되 오프셋을 배치의 yaw(쿼터니언)로 돌려, 로컬 +Z(오두막 앞면) 기준으로 잡는다. nth = 같은 소품의 n번째 배치. */
+function nearRot(env, meshName, eye, target, nth = 0) {
+    const node = env.nodes.filter((n) => env.meshes[n.mesh]?.name === meshName)[nth];
+    if (!node) throw new Error(`환경 glTF 에 ${meshName} #${nth} 배치가 없습니다.`);
+    const q = node.rotation ?? [0, 0, 0, 1];
+    const yaw = 2 * Math.atan2(q[1], q[3]);
+    const rot = (o) => [o[0] * Math.cos(yaw) + o[2] * Math.sin(yaw), o[1], -o[0] * Math.sin(yaw) + o[2] * Math.cos(yaw)];
+    const at = (o) => node.translation.map((v, i) => v + rot(o)[i]);
+    return lookAt(at(eye), at(target));
+}
+
+/** 실사 마감(데칼·창 인테리어·암벽) 대표 시점. */
+export const FINISH_VIEWS = (env) => [
+    { name: "hut_front", pose: nearRot(env, "house_0", [1.5, 1.7, 7.5], [0.5, 1.2, 1.9]) },     // 오두막 앞면 정면(창·처마 물 얼룩·바닥 때)
+    { name: "hut_window", pose: nearRot(env, "house_0", [1.2, 1.5, 4.2], [2.0, 1.15, 1.9]) },   // 창 근접(인테리어 매핑)
+    { name: "hut_side", pose: nearRot(env, "house_0", [8.5, 1.7, 2.0], [3.3, 1.1, 0.0]) },     // 측면 벽(균열·물 얼룩)
+    { name: "wall_close", pose: lookAt([-468.2, 3.3, 174.1], [-467.0, 2.3, 177.4]) },      // 돌담 면(이끼 데칼)
+    { name: "hut_wall_close", pose: lookAt([-449.6, 3.2, 174.0], [-447.9, 2.4, 179.0]) },  // 오두막 앞벽 근접(물 얼룩·때)
+    { name: "rock_close", pose: lookAt([-545.0, 3.0, 162.0], [-544.0, 0.4, 157.0]) },
+];
+
 /** 소품 재질이 고르게 보이는 기본 시점. 다른 작업은 자기 시점을 덧붙여 쓴다.
  * 식생은 FoliageField 로 옮겨 환경 glTF 에 없으므로 식생 시점은 월드 좌표로 고정한다(전후 비교가 같은 자리를 본다). */
 export function defaultViews(env, camera) {
@@ -43,6 +64,7 @@ export function defaultViews(env, camera) {
         { name: "beacon", pose: near(env, "beacon_0", [5, 2.5, 5], [0, 1.2, 0]) },
         ...FOLIAGE_VIEWS,
         ...WATER_VIEWS,
+        ...FINISH_VIEWS(env),
     ];
 }
 
@@ -123,10 +145,10 @@ async function profile(client, views, ids, frames) {
 }
 
 /** 검증 레이어 끈 인스턴스에서 원본·식생 그림자 끔 씬을 번갈아 rounds 번 잰다. */
-export async function measure({ exe, engineRoot, sdk, scene, views, frames, rounds, onLog,
+export async function measure({ exe, engineRoot, sdk, scene, views, frames, rounds, onLog, perfSize = [1920, 1080],
     mutations = { scene: (d) => d, no_foliage_shadow: withoutFoliageShadows } }) {
     const variants = Object.fromEntries(Object.entries(mutations).map(([tag, fn]) => [tag, poseScene(scene, views, tag.replace(/_/g, ""), fn)]));
-    const client = new McpClient(exe, ["--project", ROOT, "--mcp", "--no-validation"], { cwd: engineRoot, env: playerEnv(sdk), onLog });
+    const client = new McpClient(exe, ["--project", ROOT, "--mcp", "--no-validation", "--width", String(perfSize[0]), "--height", String(perfSize[1])], { cwd: engineRoot, env: playerEnv(sdk), onLog });
     const samples = Object.fromEntries(Object.keys(variants).map((k) => [k, []]));
     try {
         await client.request("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "capture-views-perf", version: "1" } });
@@ -147,6 +169,7 @@ export async function measure({ exe, engineRoot, sdk, scene, views, frames, roun
         const median = (v) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)];
         out[tag] = {
             ...frameSummary(groups, 16.67),
+            round_p50: Object.fromEntries([...new Set(groups.map((g) => g.round))].map((r) => [r, +median(groups.filter((g) => g.round === r).map((g) => g.p50)).toFixed(3)])),
             shadow_gpu_ms: Object.fromEntries(views.map((v) => [v.name, median(groups.filter((g) => g.view === v.name).map((g) => g.shadow_gpu_ms))])),
             foliage: Object.fromEntries(views.map((v) => [v.name, groups.find((g) => g.view === v.name)?.foliage])),
             mesh_lod_instances: Object.fromEntries(views.map((v) => [v.name, groups.find((g) => g.view === v.name)?.mesh_lod_instances])),
@@ -171,6 +194,8 @@ async function main() {
             perf: { type: "string" }, rounds: { type: "string", default: "2" },
             views: { type: "string", default: "default" },        // default | asset | all
             "perf-variants": { type: "string", default: "scene,no_foliage_shadow" },
+            variants: { type: "string" }, // 기능 켜기/끄기 변형 JSON: {태그: {엔티티id: {컴포넌트: {필드: 값}}}} (perf-variants 에 태그로 넣는다)
+            apply: { type: "string" },    // 촬영 씬에 variants 의 이 태그를 적용(전후 비교 스크린샷용)
             water: { type: "string" }, // WaterSurface 필드 덮어쓰기 JSON({"emerald_ocean":{...}}): 촬영 씬과 perf 변형 "water" 에 적용
         },
     });
@@ -178,6 +203,24 @@ async function main() {
     fs.mkdirSync(outDir, { recursive: true });
     const scene = path.resolve(args.scene ?? path.join(ROOT, "scenes", "main.yun.scene.json"));
     const waterFields = args.water ? readJson(path.resolve(args.water)) : null;
+    const variantDefs = args.variants ? readJson(path.resolve(args.variants)) : {};
+    const patcher = (patch) => (d) => {
+        for (const [id, comps] of Object.entries(patch ?? {})) {
+            if (id.startsWith("__remove_tag:")) { // 변형 전용: 태그가 붙은 엔티티를 통째로 뺀다 (예: 데칼 비용)
+                const tag = id.slice("__remove_tag:".length);
+                d.entities = d.entities.filter((x) => !(x.tags ?? []).includes(tag));
+                continue;
+            }
+            const e = d.entities.find((x) => x.id === id);
+            if (!e) throw new Error(`variants: 엔티티 ${id} 없음`);
+            if (comps.__foliage_species) { // 변형 전용: FoliageField 모든 종에 필드 덮어쓰기 (예: pivot_wind 끔)
+                for (const sp of e.components.FoliageField.species) if (!/eulalia/.test(sp.mesh)) Object.assign(sp, comps.__foliage_species);
+                continue;
+            }
+            for (const [c, f] of Object.entries(comps)) e.components[c] = f === null ? undefined : { ...(e.components[c] ?? {}), ...f };
+        }
+        return d;
+    };
     const withWater = (d) => (d.entities.forEach((e) => waterFields?.[e.id] && Object.assign(e.components.WaterSurface, waterFields[e.id])), d);
     const { exe, engineRoot } = resolvePlayer(ROOT, { player: args.player, engineRoot: args["engine-root"] });
     const sdk = resolveVulkanSdk(args["vulkan-sdk"]);
@@ -196,7 +239,7 @@ async function main() {
     };
     const client = new McpClient(exe, ["--project", ROOT, "--mcp"], { cwd: engineRoot, env: playerEnv(sdk), onLog });
     const shots = {};
-    const { file: temp, ids } = poseScene(scene, views, "", withWater);
+    const { file: temp, ids } = poseScene(scene, views, "", (d) => patcher(variantDefs[args.apply])(withWater(d)));
     let foliage;
     try {
         await client.request("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "capture-views", version: "1" } });
@@ -227,7 +270,7 @@ async function main() {
         // no_lake: 백록담 WaterSurface 를 숨긴 같은 씬(같은 부하에서 호수 수면 비용 짝 비교)
         const noLake = (d) => (d.entities.forEach((e) => e.id === "baengnokdam_water" && (e.components.WaterSurface.visible = false)), d);
         const all = { scene: (d) => d, no_foliage_shadow: withoutFoliageShadows, no_lake: noLake, water: withWater };
-        const mutations = Object.fromEntries(args["perf-variants"].split(",").map((k) => [k, all[k]]));
+        const mutations = Object.fromEntries(args["perf-variants"].split(",").map((k) => [k, all[k] ?? patcher(variantDefs[k] ?? (() => { throw new Error(`변형 ${k} 없음`); })())]));
         summary.perf = await measure({ exe, engineRoot, sdk, scene, views, frames: Number(args.perf), rounds: Number(args.rounds), onLog, mutations });
         summary.vulkan_errors = engine.error_lines.length;
         summary.error_lines = engine.error_lines;

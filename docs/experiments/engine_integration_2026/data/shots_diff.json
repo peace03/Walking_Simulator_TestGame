@@ -1,0 +1,128 @@
+{
+ "diff": {
+  "spawn": {
+   "max_abs": 253,
+   "mean_abs": 13.820841531635802,
+   "over_threshold_ratio": 0.9954021990740741,
+   "threshold": 2
+  },
+  "choga": {
+   "max_abs": 255,
+   "mean_abs": 17.640086001800412,
+   "over_threshold_ratio": 0.975204475308642,
+   "threshold": 2
+  },
+  "beacon": {
+   "max_abs": 225,
+   "mean_abs": 13.362798514660494,
+   "over_threshold_ratio": 0.9995992476851852,
+   "threshold": 2
+  },
+  "orchard_close": {
+   "max_abs": 255,
+   "mean_abs": 17.308883423353908,
+   "over_threshold_ratio": 0.9892592592592593,
+   "threshold": 2
+  },
+  "camellia": {
+   "max_abs": 253,
+   "mean_abs": 16.083310506687244,
+   "over_threshold_ratio": 0.9991507523148148,
+   "threshold": 2
+  },
+  "palm_beach": {
+   "max_abs": 245,
+   "mean_abs": 10.346319283693415,
+   "over_threshold_ratio": 0.9987794174382716,
+   "threshold": 2
+  },
+  "gotjawal": {
+   "max_abs": 255,
+   "mean_abs": 18.060878665123457,
+   "over_threshold_ratio": 0.9991256751543209,
+   "threshold": 2
+  },
+  "saebyeol": {
+   "max_abs": 246,
+   "mean_abs": 13.77152070473251,
+   "over_threshold_ratio": 0.9985411844135802,
+   "threshold": 2
+  },
+  "halla_forest": {
+   "max_abs": 250,
+   "mean_abs": 12.213224987139919,
+   "over_threshold_ratio": 0.9949160879629629,
+   "threshold": 2
+  },
+  "hyeopjae_bay": {
+   "max_abs": 245,
+   "mean_abs": 9.368961548353909,
+   "over_threshold_ratio": 0.998677662037037,
+   "threshold": 2
+  },
+  "sea_aerial": {
+   "max_abs": 71,
+   "mean_abs": 7.961601240997942,
+   "over_threshold_ratio": 0.9885291280864198,
+   "threshold": 2
+  },
+  "baengnokdam_rim": {
+   "max_abs": 119,
+   "mean_abs": 8.262321405606995,
+   "over_threshold_ratio": 0.991484375,
+   "threshold": 2
+  },
+  "baengnokdam_shore": {
+   "max_abs": 210,
+   "mean_abs": 5.570602816358025,
+   "over_threshold_ratio": 0.9087900270061728,
+   "threshold": 2
+  },
+  "hut_front": {
+   "max_abs": 231,
+   "mean_abs": 21.15379726080247,
+   "over_threshold_ratio": 0.965715663580247,
+   "threshold": 2
+  },
+  "hut_window": {
+   "max_abs": 255,
+   "mean_abs": 31.789730099022634,
+   "over_threshold_ratio": 0.9970896026234568,
+   "threshold": 2
+  },
+  "wall_close": {
+   "max_abs": 255,
+   "mean_abs": 18.7698046875,
+   "over_threshold_ratio": 0.9993315972222222,
+   "threshold": 2
+  },
+  "hut_wall_close": {
+   "max_abs": 246,
+   "mean_abs": 22.77741512345679,
+   "over_threshold_ratio": 0.9994815779320988,
+   "threshold": 2
+  },
+  "rock_close": {
+   "max_abs": 186,
+   "mean_abs": 11.923975372942387,
+   "over_threshold_ratio": 0.9944184027777778,
+   "threshold": 2
+  }
+ },
+ "foliage": {
+  "valid": true,
+  "total_instances": 228348,
+  "visible_instances": 3196,
+  "culled_instances": 225152,
+  "lod0_instances": 8,
+  "lod1_instances": 18,
+  "impostor_instances": 3175,
+  "phase1_rejected": 72,
+  "phase2_recovered": 1,
+  "shadow_casters": 276,
+  "draw_calls": 106,
+  "shadow_draw_calls": 108,
+  "density_cut_species": 0,
+  "min_density_kept": 1
+ }
+}

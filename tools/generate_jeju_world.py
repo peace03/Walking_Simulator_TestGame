@@ -555,7 +555,7 @@ STD_MATERIALS = {
     "basalt": "basalt", "thatch": "thatch", "plaster": "plaster_white", "wood": "weathered_wood", "bark": "bark",
     "leaf_tangerine": "leaf_tangerine", "leaf_camellia": "leaf_camellia", "leaf_forest": "leaf_forest",
     "palm": "palm_frond", "eulalia": "eulalia", "grass": "grass", "ribbon": "olle_ribbon", "weave": "weave",
-    "window": "window_glow", "lamp": "lighthouse_lamp", "redcap": "red_metal", "ember": "ember_ash",
+    "window": "window_glow", "clay": "clay", "lamp": "lighthouse_lamp", "redcap": "red_metal", "ember": "ember_ash",
 }
 
 
@@ -679,6 +679,22 @@ def house(L, x, z, face_x, face_z):
     return yaw
 
 
+HUT_INFO: dict = {}  # 진입 가능한 초가의 배치 (build_scene 이 음향 박스·실내 조명·잔향 구역에 쓴다)
+
+
+def enterable_hut(L, x, z, face_x, face_z):
+    """진입 가능한 초가. 정면(+Z)이 가장 가까운 축(0/90/180/270도)을 향하게 맞춰 박스 콜라이더·잔향 상자를 축 정렬로 둔다.
+    바닥 윗면은 발치 지형의 가장 높은 곳 +0.04 (문턱 없음; 지형 기복 0.15m 이하인 자리를 고른다)."""
+    yaw = round(yaw_to(face_x - x, face_z - z) / 90.0) * 90.0
+    lo, _, hi = L.ground_span(x, z, 4.0, n=5)
+    y = hi + 0.04 - P.HUT_FLOOR
+    L.add("hut", x, z, yaw=yaw, y=y, block=7.0)
+    HUT_INFO.update(x=x, z=z, y=y, yaw=yaw, span=hi - lo)
+    wall_rect(L, x, z, 12.5, 9.5, yaw)
+    print(f"      진입 초가: x={x:.1f} z={z:.1f} 바닥y={y + P.HUT_FLOOR:.2f} yaw={yaw:.0f} 지형 기복 {hi - lo:.2f} m")
+    return yaw
+
+
 def add_deck(L: Layout, x, z, yaw):
     """전망 데크: 경사면 최고점 기준으로 올려 데크가 사면에 묻히지 않게 하고,
     view_deck 의 목재 기둥(아래로 9m 연장)이 낮은 쪽 지면까지 받친다."""
@@ -706,7 +722,11 @@ def build_layout():
         p = gate + tn * side * 2.4
         L.add("hareubang", p[0], p[1], yaw=yaw_to(*(-t0)), scale=1.15, sink=0.1, foot=0.4, block=0.8)
     # 초가집 마을 (트레일 오른쪽/남쪽, 트레일에서 9m 이상)
-    for f_, r_ in ((22, 22), (40, 25), (12, 34), (56, 33), (32, 42)):
+    # 시작 지점 가까이(약 24m) 진입 가능한 초가 1채 + 그 자리의 옛 초가 대신 나머지 마을
+    hp = c + fwd * 22 + right * 22          # 옛 초가 자리: 올레 돌담 틈(문)과 정면이 맞는다
+    htp = c + fwd * 24 + right * 12
+    enterable_hut(L, hp[0], hp[1], htp[0], htp[1])
+    for f_, r_ in ((40, 25), (12, 34), (56, 33), (32, 42)):
         p = c + fwd * f_ + right * r_
         if float(trail_dist(p[0], p[1])) < 9.0 or H(p[0], p[1]) < 0.8:
             print("      [skip] 초가집 위치 부적합", p)
@@ -892,6 +912,7 @@ def build_environment(L: Layout):
         "tower": [P.bangsatap(rng)],
         "sign": [P.olle_sign(rng)],
         "lantern": [P.stone_lantern(rng)],
+        "hut": [P.enterable_hut(rng)],
     }
     stats = {}
     for kind, insts in L.inst.items():
@@ -999,7 +1020,7 @@ FOL = ASSETS / "foliage"
 TERRAIN_DIR = ASSETS / "terrain"
 # 소품 종류별 비우는 반경(m). 벽·바위는 풀이 메시 안에 묻혀 보이지 않아 비우지 않는다
 FOL_CLEAR = {"house": 8.0, "pier": 26.0, "deck": 5.0, "altar": 7.0, "beacon": 3.0, "tower": 3.0, "lighthouse": 7.0,
-             "lantern": 1.5, "sign": 1.0, "hareubang": 1.5, "columns": 6.0}
+             "lantern": 1.5, "sign": 1.0, "hareubang": 1.5, "columns": 6.0, "hut": 9.0}
 
 
 # ECR-G04 역광 투과: 재질 파일이 glTF 재질 위에 translucency 를 얹는다(값은 materials/foliage_*.yun.mat.json)
@@ -1305,6 +1326,51 @@ def script(module, props):
 
 BODY_LIFT = 0.25  # scripts/player_body.ts 의 BODY_LIFT 와 같아야 한다
 
+def build_hut_entities():
+    """진입 가능한 초가의 보이지 않는 부분: 벽·바닥·천장 박스 콜라이더(물리 + 엔진 acoustics 의 차폐·잔향 추정 입력),
+    실내 잔향 구역, 호롱 불빛, 실내 감지 스크립트(바깥 바람 침대를 줄인다). 방향이 0/90/180/270도라 박스가 축 정렬이다."""
+    if not HUT_INFO:
+        return []
+    h = HUT_INFO
+    yaw = h["yaw"]
+    c, sn = round(math.cos(math.radians(yaw))), round(math.sin(math.radians(yaw)))
+    swap = abs(sn) == 1
+
+    def world(lx, ly, lz):  # Ry(yaw): 로컬 +X -> (cos, -sin), +Z -> (sin, cos)
+        return (h["x"] + lx * c + lz * sn, h["y"] + ly, h["z"] - lx * sn + lz * c)
+
+    def box_ent(name, lx, ly, lz, hx, hy, hz):
+        px, py, pz = world(lx, ly, lz)
+        ex = (hz, hy, hx) if swap else (hx, hy, hz)
+        return {"id": name, "name": name, "tags": ["static", "hut_collider"], "components": {
+            "Transform": tf((px, py, pz)), "Collider": {"shape": "box", "half_extents": [round(v, 4) for v in ex]}}}
+
+    F = P.HUT_FLOOR
+    ents = []
+    for i, (cx, cy, cz, hx, hy, hz) in enumerate(P.hut_walls()):
+        ents.append(box_ent(f"hut_wall_{i}", cx, cy + F, cz, hx, hy, hz))
+    iw, idp = P.HUT_W / 2 - P.HUT_T, P.HUT_D / 2 - P.HUT_T
+    ents.append(box_ent("hut_ceiling", 0, P.HUT_H + F + 0.03, 0, iw, 0.03, idp))
+    ents.append(box_ent("hut_floor", 0, F - 0.15, 0, iw, 0.15, idp))
+    zx, zy, zz = world(0, F + 1.2, 0)
+    ex = (idp, 1.2, iw) if swap else (iw, 1.2, idp)
+    ents.append({"id": "hut_reverb", "name": "HutReverb", "tags": ["audio", "reverb"], "components": {
+        "Transform": tf((zx, zy, zz)),
+        "ReverbZone": {"shape": "box", "half_extents": [round(v, 3) for v in ex], "blend_distance_m": 0.4, "priority": 5,
+                       "decay_time_s": 1.2, "early_delay_ms": 10.0, "early_gain": 0.5, "lowpass_hz": 5000.0, "wet": 0.5}}})
+    lx, ly, lz = world(-0.2, F + 1.75, 0.5)
+    ents.append({"id": "hut_lamp", "name": "HutLamp", "tags": ["light", "hut"], "components": {
+        "Transform": tf((lx, ly, lz)),
+        "PointLight": {"color": [1.0, 0.72, 0.4], "intensity_lumens": 900.0, "radius": 6.0, "source_radius": 0.1,
+                       "flicker": 0.15}}})
+    ents.append({"id": "hut_interior", "name": "HutInterior", "tags": ["audio", "hut"], "components": {
+        "Transform": tf((zx, zy, zz)),
+        "ScriptComponent": script("hut_interior.ts", {
+            "cx": round(zx, 3), "cz": round(zz, 3), "hx": round(ex[0] if not swap else ex[0], 3), "hz": round(ex[2], 3),
+            "y0": round(h["y"], 3), "y1": round(h["y"] + P.HUT_H + F, 3)})}})
+    return ents
+
+
 PENTA = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]
 
 
@@ -1543,10 +1609,11 @@ def build_scene(L: Layout):
     if E26.FEATURES["interior"]:
         E26.build_interior_pane(MESHES)
         ents += E26.build_interior_windows(L)
+    ents += build_hut_entities()
     if E26.FEATURES["proc_audio"]:
         if E26.FEATURES["waterfall"]:
             ents.append(E26.build_waterfall(H, LAKE_LEVEL))
-        snd, extra = E26.build_audio(L, H, REGIONS)
+        snd, extra = E26.build_audio(L, H, REGIONS, calm=[HERO_BOUNDS])
         ents += snd
         for e in ents:
             e["components"].update(extra.get(e["id"], {}))

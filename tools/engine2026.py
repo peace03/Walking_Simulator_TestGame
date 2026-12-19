@@ -197,27 +197,79 @@ def find_shore_points(H, center, radius=170.0, n=3, sep=70.0, step=8.0):
     return picked
 
 
-WAVES_CLIP = "proc:waves?wind_speed=9&wave_height=0.9&wave_length=45&whitecaps=0.3&gain=1.0"
+FOOTSTEP_VOLUME = 0.45
+# 믹스: 환경음은 모두 "들릴 듯 말 듯" 서브 믹스 (플레이테스트 피드백). 발소리만 또렷하게 앞에 둔다.
+VOL_WIND = 0.07
+VOL_WAVES = 0.20
+VOL_LEAVES = 0.07
+VOL_WATERFALL = 0.18
 
 
-def build_audio(L, H, regions, wind_entity_id="jeju_wind"):
+def find_surf_points(L, H, center, radius=230.0, n=1, sep=90.0, step=6.0, calm=()):
+    """파도가 실제로 부서지는 곳: 해저가 가파르고(포말 강도 큰 곳) 해안 바위·주상절리 가까운 수선.
+    잔잔한 완경사 해변(calm 사각형 + 여유)과 모래 만은 뺀다. 반환: [(x, z, score)], score = 0~1 (파도 세기)."""
+    cx, cz = center
+    rocks = [(p[0], p[2]) for k in ("rock", "columns") for p, _, _ in L.inst.get(k, [])]
+    dirs = [(math.cos(a), math.sin(a)) for a in [i * math.pi / 4 for i in range(8)]]
+    cand = []
+    r = -radius
+    while r <= radius:
+        q = -radius
+        while q <= radius:
+            x, z = cx + r, cz + q
+            h = float(H(x, z))
+            if 0.2 <= h <= 1.2 and not any(x0 - 40 <= x <= x1 + 40 and z0 - 40 <= z <= z1 + 40 for x0, x1, z0, z1 in calm):
+                low = min(float(H(x + dx * 14, z + dz * 14)) for dx, dz in dirs)
+                if low < -0.4:
+                    slope = min(1.0, (h - low) / 14.0 / 0.25)               # 해저 경사 1:4 이면 1
+                    d_rock = min((math.hypot(x - rx, z - rz) for rx, rz in rocks), default=999.0)
+                    near = max(0.0, 1.0 - d_rock / 35.0)                      # 바위 35 m 안
+                    score = 0.6 * slope + 0.4 * near
+                    if score >= 0.35:
+                        cand.append((score, x, z))
+            q += step
+        r += step
+    cand.sort(reverse=True)
+    picked = []
+    for sc, x, z in cand:
+        if all(math.hypot(x - px, z - pz) >= sep for px, pz, _ in picked):
+            picked.append((x, z, sc))
+        if len(picked) >= n:
+            break
+    return picked
+
+
+def waves_clip(score):
+    """파도 세기 score(0~1) -> 클립. 센 바위 해안일수록 파고·흰 거품이 크다."""
+    return f"proc:waves?wind_speed={7 + 5 * score:.1f}&wave_height={0.5 + 0.9 * score:.2f}&wave_length=45&whitecaps={0.15 + 0.35 * score:.2f}&gain=1.0"
+
+
+def build_audio(L, H, regions, wind_entity_id="jeju_wind", calm=()):
     """바람 침대(WindSettings 구동), 해안 파도, 곶자왈 잎, 발걸음(플레이어 몸), 백록담 폭포 소리. 반환: (새 엔티티, 추가 컴포넌트 {id: {컴포넌트}})."""
     ents, extra = [], {}
     if not FEATURES["proc_audio"]:
         return ents, extra
-    # 바람: 전역 침대 (WindSettings 의 strength·gust 로 매 프레임 구동)
-    extra[wind_entity_id] = {"AmbientLayer": {"clip": "proc:wind?gain=0.8", "volume": 0.2}}
-    # 파도: 코스트가 있는 지역마다 수선 1~3곳
-    coast = [("hyeopjae", (-520.0, 175.0), 3), ("seopji", (418.0, 240.0), 1), ("seongsan", (576.0, -18.0), 1),
+    # 바람: 전역 침대 (WindSettings 의 strength·gust 로 매 프레임 구동). 실내 진입 시 믹서 파라미터 "outdoor" 가 0 이 되어
+    # 야외 침대가 사라지고 "indoor" 침대(아주 작은 소리)만 남는다 (scripts/hut_interior.ts)
+    extra[wind_entity_id] = {"AmbientLayer": {"clip": "proc:wind?gain=0.8", "volume": VOL_WIND, "parameter": "outdoor",
+                                              "range_min": 0.5, "range_max": 1.5, "fade_width": 0.4, "fade_seconds": 0.6}}
+    ents.append({"id": "jeju_wind_indoor", "name": "WindIndoor", "tags": ["audio"], "components": {
+        "Transform": {"position": [0, 0, 0], "rotation_euler_deg": [0, 0, 0], "scale": [1, 1, 1]},
+        "AmbientLayer": {"clip": "proc:wind?gain=0.8&strength=0.15", "volume": VOL_WIND * 0.3, "parameter": "outdoor",
+                         "range_min": -0.5, "range_max": 0.5, "fade_width": 0.4, "fade_seconds": 0.6}}})
+    # 파도: 평평한 해변이 아니라 실제로 파도가 부서지는 바위 해안·가파른 곳에만. 거리 감쇠는 가파르게(60 m 안에서야 들린다)
+    coast = [("hyeopjae", (-520.0, 175.0), 1), ("seopji", (418.0, 240.0), 2), ("seongsan", (576.0, -18.0), 2),
              ("orchard_coast", (-108.0, 250.0), 1), ("biyang", (-640.0, -110.0), 1)]
     k = 0
     for tag, c, n in coast:
-        for x, z in find_shore_points(H, c, n=n):
+        for x, z, sc in find_surf_points(L, H, c, n=n, calm=calm):
             k += 1
             ents.append({"id": f"sound_waves_{k}", "name": f"SoundWaves{k}", "tags": ["audio", "waves"], "components": {
                 "Transform": {"position": [round(x, 2), 0.6, round(z, 2)], "rotation_euler_deg": [0, 0, 0], "scale": [1, 1, 1]},
-                "AudioSource": {"clip": WAVES_CLIP, "volume": 0.35, "looping": True, "play_on_start": True, "spatial": True,
-                                "min_distance": 10.0, "max_distance": 160.0, "rolloff": 1.0}}})
+                "AudioSource": {"clip": waves_clip(sc), "volume": round(VOL_WAVES * (0.6 + 0.8 * sc), 3), "looping": True,
+                                "play_on_start": True, "spatial": True, "min_distance": 8.0, "max_distance": 140.0,
+                                "attenuation": "inverse", "rolloff": 1.6, "occlusion_enabled": True}}})
+            print(f"      파도 음원 {k} ({tag}) x={x:.0f} z={z:.0f} 세기={sc:.2f}")
     # 곶자왈 잎 소리: 숲 나무 중 곶자왈 쪽(0,-33 근처)과 서부 숲에서 간격을 두고 고른다
     trees = [t for t in L.fol.get("forest", [])]
     trees.sort(key=lambda t: (t[0][0] ** 2 + (t[0][2] + 33.0) ** 2))
@@ -230,11 +282,15 @@ def build_audio(L, H, regions, wind_entity_id="jeju_wind"):
     for i, (x, y, z) in enumerate(picked):
         ents.append({"id": f"sound_leaves_{i + 1}", "name": f"SoundLeaves{i + 1}", "tags": ["audio", "leaves"], "components": {
             "Transform": {"position": [round(x, 2), round(y + 5.5, 2), round(z, 2)], "rotation_euler_deg": [0, 0, 0], "scale": [1, 1, 1]},
-            "AudioSource": {"clip": "proc:leaves?density=0.6&gain=0.9", "volume": 0.4, "looping": True, "play_on_start": True,
+            "AudioSource": {"clip": f"proc:leaves?density=0.6&gain=0.9&seed={i + 1}", "volume": VOL_LEAVES, "looping": True, "play_on_start": True,
                             "spatial": True, "min_distance": 5.0, "max_distance": 45.0}}})
-    # 발걸음: 플레이어 몸(CharacterController 이동)에서 한 걸음마다
-    extra["player_body"] = {"AudioSource": {"clip": "proc:footsteps?hardness=0.4&stride=0.8&gain=0.9", "volume": 0.5,
-                                            "looping": True, "play_on_start": True, "spatial": False}}
+    # 발걸음: CharacterController 가 붙은 엔티티는 grounded(지면 접촉)일 때만 걸음을 세는데 플레이어 캡슐은 BODY_LIFT 만큼
+    # 떠 있어 영영 울리지 않았다. 캡슐을 따라가는 별도 엔티티(Transform 이동량으로 보폭 계산)에 둔다. scripts/player_steps.ts
+    ents.append({"id": "player_steps", "name": "PlayerSteps", "tags": ["audio", "footsteps"], "components": {
+        "Transform": {"position": [-478.0, 2.35, 178.0], "rotation_euler_deg": [0, 0, 0], "scale": [1, 1, 1]},
+        "ScriptComponent": {"module_path": "scripts/player_steps.ts", "props_json": "{}", "enabled": True},
+        "AudioSource": {"clip": "proc:footsteps?hardness=0.45&stride=1.5&gain=1.0", "volume": FOOTSTEP_VOLUME,
+                        "looping": True, "play_on_start": True, "spatial": False}}})
     return ents, extra
 
 
@@ -257,7 +313,7 @@ def build_waterfall(H, lake_level, center=(0.0, 0.0), theta_deg=180.0, r_foot=20
         "Transform": {"position": [round(fx, 3), lake_level, round(fz, 3)], "rotation_euler_deg": [0, round(yaw, 3), 0], "scale": [1, 1, 1]},
         "Waterfall": {"path": pts, "width_m": 2.0, "spread": 2.2, "bulge_m": 0.1, "lip_speed_mps": 1.2,
                       "opacity": 0.6, "foam": 0.35, "foam_depth_m": 0.4, "pool_foam_radius_m": 2.0},
-        "AudioSource": {"clip": f"proc:waterfall?lip_speed=1.2&drop={drop:.1f}&width=2.0&gain=1.0", "volume": 0.5,
+        "AudioSource": {"clip": f"proc:waterfall?lip_speed=1.2&drop={drop:.1f}&width=2.0&gain=1.0", "volume": VOL_WATERFALL,
                         "looping": True, "play_on_start": True, "spatial": True, "min_distance": 4.0, "max_distance": 70.0}}}
     return ent
 

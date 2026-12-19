@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 import { resolveEngineRoot } from "../engine_root.mjs";
 import { playerEnv, resolvePlayer, resolveVulkanSdk } from "../vlm_director/engine.mjs";
 // 실플레이 자동 구동 도구 (docs/playtest/REPORT.md). 엔진 루트는 tools/engine_root.mjs 규칙을 따른다.
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-export const OUT = path.join(ROOT, "out/playtest");
+export const ROOT = process.env.PLAYTEST_ROOT ? path.resolve(process.env.PLAYTEST_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+export const OUT = process.env.PLAYTEST_OUT ? path.resolve(process.env.PLAYTEST_OUT) : path.join(ROOT, "out/playtest");
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 fs.mkdirSync(OUT, { recursive: true });
 export const ENGINE = resolveEngineRoot(ROOT).root;
@@ -23,6 +23,7 @@ export function launch(tag, { validation = true, extra = [], keepData = false } 
   const env = { ...playerEnv(resolveVulkanSdk()), YR_USER_DATA_DIR: data };
   const args = ["--project", ROOT, "--bg-input", ...(validation ? [] : ["--no-validation"]), ...extra];
   const child = spawn(exe, args, { cwd: engineRoot, env, stdio: ["ignore", log, log], windowsHide: false });
+  process.env.PLAYTEST_PID = String(child.pid); // meter.ps1 이 이 프로세스의 오디오 세션을 잰다
   return { child, logFile, data, kill: () => { try { child.kill(); } catch {} }, exited: new Promise((r) => child.on("close", r)) };
 }
 export const readLog = (g) => fs.readFileSync(g.logFile, "utf8");

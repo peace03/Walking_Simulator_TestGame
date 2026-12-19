@@ -1,0 +1,40 @@
+{
+  "pose0": {
+    "x": -478,
+    "y": 3.82,
+    "z": 178,
+    "yaw": -50,
+    "pitch": -1.5
+  },
+  "idle": {
+    "found": 1,
+    "max": 0,
+    "mean": 0,
+    "samples": 28
+  },
+  "walk": {
+    "found": 1,
+    "max": 0.45,
+    "mean": 0.07234,
+    "samples": 46
+  },
+  "walk2": {
+    "found": 1,
+    "max": 0.41425,
+    "mean": 0.06277,
+    "samples": 46
+  },
+  "run": {
+    "found": 1,
+    "max": 0.45,
+    "mean": 0.19051,
+    "samples": 46
+  },
+  "pose": {
+    "x": -411.64,
+    "y": 0.85,
+    "z": 121.5,
+    "yaw": -50,
+    "pitch": -1.5
+  }
+}

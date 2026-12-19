@@ -1,0 +1,45 @@
+{
+  "shots": {
+    "spawn": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\playtest-feedback-fixes\\out\\playtest\\before_hut_01_spawn.png",
+    "door": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\playtest-feedback-fixes\\out\\playtest\\before_hut_02_door.png"
+  },
+  "walk_trail": {
+    "ok": true,
+    "d": 0.4882622246293371,
+    "iter": 3
+  },
+  "walk_pre": {
+    "ok": true,
+    "d": 0.3832753579347389,
+    "iter": 1
+  },
+  "walk_door": {
+    "ok": true,
+    "d": 0.8969392398596348,
+    "iter": 1
+  },
+  "pose_door": {
+    "x": -447.87,
+    "y": 3.68,
+    "z": 175.84,
+    "yaw": -170,
+    "pitch": -1.5
+  },
+  "outside_audio": {
+    "found": 1,
+    "max": 0.18843,
+    "mean": 0.14574,
+    "samples": 28
+  },
+  "summary": {
+    "vulkan_errors": 0,
+    "material_warnings": 0,
+    "other_warnings": 1,
+    "warn_sample": [
+      "[2026-12-19 12:44:18.921] [yunreal_player] [warning] SkyAtmosphere.dynamic_sky overrides environment_hdri (dynamic Sky-SH / IBL is used)."
+    ],
+    "vk_sample": [],
+    "mat_sample": [],
+    "lines": 471
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "shots": {
+    "spawn": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\playtest-feedback-fixes\\out\\playtest\\h_hut_final_01_spawn.png",
+    "door": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\playtest-feedback-fixes\\out\\playtest\\h_hut_final_02_door.png",
+    "in_a": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\playtest-feedback-fixes\\out\\playtest\\h_hut_final_03_inside_a.png",
+    "in_b": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\playtest-feedback-fixes\\out\\playtest\\h_hut_final_04_inside_b.png",
+    "in_c": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\playtest-feedback-fixes\\out\\playtest\\h_hut_final_05_inside_c.png",
+    "in_d": "C:\\Users\\yph20\\orca\\workspaces\\Walking_Simulator_TestGame\\playtest-feedback-fixes\\out\\playtest\\h_hut_final_06_inside_d.png"
+  },
+  "walk_trail": {
+    "ok": true,
+    "d": 0.4172529209005237,
+    "iter": 3
+  },
+  "walk_pre": {
+    "ok": true,
+    "d": 0.3801315561749594,
+    "iter": 1
+  },
+  "walk_door": {
+    "ok": true,
+    "d": 0.4455333881989264,
+    "iter": 1
+  },
+  "pose_door": {
+    "x": -447.41,
+    "y": 3.68,
+    "z": 175.98,
+    "yaw": -179,
+    "pitch": -1.5
+  },
+  "outside_audio": {
+    "found": 1,
+    "max": 0.05199,
+    "mean": 0.03832,
+    "samples": 28
+  },
+  "walk_in": {
+    "ok": false,
+    "d": -1,
+    "iter": 30
+  },
+  "pose_in": {
+    "x": -446.88,
+    "y": 3.8,
+    "z": 181.46,
+    "yaw": -185,
+    "pitch": -1.5
+  },
+  "inside_audio": {
+    "found": 1,
+    "max": 0.00101,
+    "mean": 0.00067,
+    "samples": 28
+  },
+  "pose_end": {
+    "x": -446.88,
+    "y": 3.8,
+    "z": 181.46,
+    "yaw": 97,
+    "pitch": -1.5
+  },
+  "summary": {
+    "vulkan_errors": 0,
+    "material_warnings": 0,
+    "other_warnings": 1,
+    "warn_sample": [
+      "[2026-12-19 13:30:45.698] [yunreal_player] [warning] SkyAtmosphere.dynamic_sky overrides environment_hdri (dynamic Sky-SH / IBL is used)."
+    ],
+    "vk_sample": [],
+    "mat_sample": [],
+    "lines": 503
+  }
+}

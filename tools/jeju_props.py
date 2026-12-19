@@ -568,3 +568,150 @@ def viewfinder_frame(rng, hw=0.50, hh=0.28, arm=0.07, t=0.0045):
     for sx in (-1, 1):  # 초점 영역 괄호
         m.extend(box(t * 0.7, 0.05, t, center=(sx * 0.09, 0, 0)))
     return {"hud": m}
+
+
+# ---------------------------------------------------------------- 진입 가능한 초가 (HUT)
+# 로컬 원점 = 바닥 중심(바닥 윗면 y=HUT_FLOOR), +Z 정면(문), +X 오른쪽. 바깥 폭 W x 깊이 D.
+HUT_W, HUT_D, HUT_T, HUT_H = 7.2, 4.6, 0.42, 2.4      # 벽 두께·높이
+HUT_FLOOR = 0.06
+HUT_DOOR_W = 1.5                                       # 문 폭(양쪽 문짝을 밖으로 열어 둔다)
+HUT_WINDOWS = {"front": [(-2.8, -1.9), (1.9, 2.8)], "back": [(1.9, 2.8)], "left": [(-0.6, 0.6)]}  # 창 (좌우/앞뒤 구간, y 0.9~1.7)
+
+
+def _wall_boxes(length, height, thick, openings):
+    """x ∈ [-length/2, length/2] 벽을 열린 곳(x0, x1, y0, y1)을 비워 직육면체 목록 [(x0,x1,y0,y1)] 으로 쪼갠다."""
+    xs = sorted({-length / 2, length / 2, *[v for o in openings for v in (o[0], o[1])]})
+    out = []
+    for a, b in zip(xs[:-1], xs[1:]):
+        if b - a < 1e-6:
+            continue
+        mid = (a + b) / 2
+        op = [o for o in openings if o[0] <= mid <= o[1]]
+        if not op:
+            out.append((a, b, 0.0, height))
+        else:
+            y0, y1 = op[0][2], op[0][3]
+            if y0 > 0:
+                out.append((a, b, 0.0, y0))
+            if y1 < height:
+                out.append((a, b, y1, height))
+    return out
+
+
+def hut_walls():
+    """벽 직육면체 [(cx,cy,cz,hx,hy,hz)] (로컬 좌표, 안쪽 회반죽 층 제외). 렌더·충돌·음향 박스가 같은 값을 쓴다."""
+    W, D, T, H = HUT_W, HUT_D, HUT_T, HUT_H
+    out = []
+    door = (-HUT_DOOR_W / 2, HUT_DOOR_W / 2, 0.0, 1.95)
+    spans = {
+        "front": ([door] + [(a, b, 0.85, 1.65) for a, b in HUT_WINDOWS["front"]], W),
+        "back": ([(a, b, 0.9, 1.7) for a, b in HUT_WINDOWS["back"]], W),
+    }
+    for name, zc in (("front", D / 2 - T / 2), ("back", -D / 2 + T / 2)):
+        ops, L_ = spans[name]
+        for a, b, y0, y1 in _wall_boxes(L_, H, T, ops):
+            out.append(((a + b) / 2, (y0 + y1) / 2, zc, (b - a) / 2, (y1 - y0) / 2, T / 2))
+    side_len = D - 2 * T
+    for name, xc in (("left", -W / 2 + T / 2), ("right", W / 2 - T / 2)):
+        ops = [(a, b, 0.9, 1.7) for a, b in HUT_WINDOWS.get(name, [])]
+        for a, b, y0, y1 in _wall_boxes(side_len, H, T, ops):
+            out.append((xc, (y0 + y1) / 2, (a + b) / 2, T / 2, (y1 - y0) / 2, (b - a) / 2))
+    return out
+
+
+def enterable_hut(rng):
+    parts = {k: Mesh() for k in ("basalt", "plaster", "wood", "thatch", "window", "clay", "weave")}
+    W, D, T, H = HUT_W, HUT_D, HUT_T, HUT_H
+    F = HUT_FLOOR
+    B = lambda k, sx, sy, sz, c, uv=0.6: parts[k].extend(box(sx, sy, sz, uv_scale=uv, center=c))
+    # 기단(바깥으로 0.35m) + 마루 바닥. 윗면은 바닥(F)과 같아 문턱이 없다
+    B("basalt", W + 0.7, 0.55, D + 0.7, (0, F - 0.275, 0), 0.5)
+    B("wood", W - 2 * T, 0.02, D - 2 * T, (0, F + 0.01, 0), 0.9)
+    # 벽: 바깥 현무암 + 안쪽 회반죽 얇은 층(안쪽 면에서 0.04 두께)
+    for cx, cy, cz, hx, hy, hz in hut_walls():
+        B("basalt", 2 * hx, 2 * hy, 2 * hz, (cx, cy + F, cz))
+        # 안쪽 회반죽: 벽이 앞뒤(z)로 놓이면 ±z 안쪽, 옆(x)이면 ±x 안쪽
+        if hx > hz:                                    # 앞뒤 벽
+            s = -1.0 if cz > 0 else 1.0
+            B("plaster", 2 * hx, 2 * hy, 0.04, (cx, cy + F, cz + s * (hz + 0.02)), 0.9)
+        else:
+            s = -1.0 if cx > 0 else 1.0
+            B("plaster", 0.04, 2 * hy, 2 * hz, (cx + s * (hx + 0.02), cy + F, cz), 0.9)
+    # 문틀(문 위 인방 + 양 기둥) + 활짝 열린 두 문짝(밖으로 90도)
+    zf = D / 2 - T / 2
+    dw = HUT_DOOR_W
+    B("wood", 0.14, 1.97, 0.2, (-dw / 2 - 0.07, 0.985 + F, zf), 1.0)
+    B("wood", 0.14, 1.97, 0.2, (dw / 2 + 0.07, 0.985 + F, zf), 1.0)
+    B("wood", dw + 0.28, 0.14, 0.2, (0, 2.02 + F, zf), 1.0)
+    for sx in (-1, 1):                                  # 경첩은 문틀 바깥쪽, 문짝은 정면 바깥으로 열려 벽과 직각
+        B("wood", 0.07, 1.9, dw / 2 - 0.04, (sx * (dw / 2 + 0.1), 0.95 + F, D / 2 + 0.05 + (dw / 2 - 0.04) / 2), 1.0)
+    # 창살(창 구멍마다 세로살 3개 + 가로살 2개 + 틀)
+    def lattice(cx, cz, wide, y0, y1, along_x):
+        for t in np.linspace(-wide / 2, wide / 2, 4):
+            B("wood", 0.04, y1 - y0, 0.04, (cx + (t if along_x else 0), (y0 + y1) / 2 + F, cz + (0 if along_x else t)), 1.0)
+        for y in (y0 + 0.02, (y0 + y1) / 2, y1 - 0.02):
+            B("wood", wide + 0.1 if along_x else 0.05, 0.05, 0.05 if along_x else wide + 0.1, (cx, y + F, cz), 1.0)
+    for a, b in HUT_WINDOWS["front"]:
+        lattice((a + b) / 2, D / 2 - 0.1, b - a, 0.85, 1.65, True)
+    for a, b in HUT_WINDOWS["back"]:
+        lattice((a + b) / 2, -D / 2 + 0.1, b - a, 0.9, 1.7, True)
+    for a, b in HUT_WINDOWS["left"]:
+        lattice(-W / 2 + 0.1, (a + b) / 2, b - a, 0.9, 1.7, False)
+    # 툇마루 (정면 앞 마루, 문 앞은 비운다)
+    B("wood", W - 1.0, 0.04, 0.8, (0, F + 0.02, D / 2 + 0.45), 1.0)   # 캡슐(발밑 0.25m)이 걸리지 않게 낮게
+    # 천장 널 + 들보
+    B("wood", W - 2 * T, 0.06, D - 2 * T, (0, H - 0.03 + F, 0), 0.9)
+    for z in (-1.4, -0.4, 0.6, 1.5):
+        B("wood", W - 2 * T, 0.2, 0.18, (0, H - 0.16 + F, z), 1.0)
+    # 칸막이(오른쪽 온돌방): x=1.4, z ∈ [-D/2+T, 0.4], 회반죽 + 목재 기둥
+    pl, pr = -D / 2 + T, 0.4
+    B("plaster", 0.12, H - 0.1, pr - pl, (1.4, (H - 0.1) / 2 + F, (pl + pr) / 2), 0.9)
+    B("wood", 0.2, H - 0.1, 0.2, (1.4, (H - 0.1) / 2 + F, pr), 1.0)
+    # 온돌방 바닥(낮은 단 0.18) + 돗자리 + 이불장 + 소반
+    B("wood", W / 2 - T - 1.4, 0.18, D - 2 * T, ((W / 2 - T + 1.4) / 2, F + 0.09, 0), 0.9)
+    B("weave", 1.6, 0.012, 2.0, (2.35, F + 0.186, 0.0), 0.8)
+    B("wood", 0.9, 0.95, 0.6, (3.0, F + 0.18 + 0.475, -1.65), 1.0)          # 이불장
+    B("wood", 0.7, 0.04, 0.45, (2.2, F + 0.18 + 0.30, -0.6), 1.0)           # 소반 상판
+    for sx in (-0.3, 0.3):
+        for sz in (-0.18, 0.18):
+            B("wood", 0.05, 0.28, 0.05, (2.2 + sx, F + 0.18 + 0.14, -0.6 + sz), 1.0)
+    B("weave", 0.45, 0.06, 0.45, (2.25, F + 0.18 + 0.03, 0.15), 0.8)       # 방석
+    # 부뚜막(왼쪽 안쪽 모서리) + 가마솥 + 장작
+    B("basalt", 1.6, 0.85, 1.1, (-2.2, F + 0.425, -1.55), 0.6)
+    parts["basalt"].extend(prism(0.38, 0.30, 0.3, 14, cap_top=True, y0=0.0), m_translate(-2.2, F + 0.85, -1.55))
+    parts["basalt"].extend(prism(0.4, 0.4, 0.04, 14, cap_top=True, y0=0.0), m_translate(-2.2, F + 1.15, -1.55))
+    for i in range(5):
+        B("wood", 0.9, 0.09, 0.09, (-2.45 + 0.02 * i, F + 0.05 + 0.1 * (i // 2), -0.65 - 0.0 * i), 1.0)
+    # 선반 + 항아리(옹기)
+    B("wood", 2.3, 0.05, 0.3, (-0.2, F + 1.35, -D / 2 + T + 0.2), 1.0)
+    B("wood", 0.05, 0.4, 0.28, (-1.25, F + 1.15, -D / 2 + T + 0.2), 1.0)
+    B("wood", 0.05, 0.4, 0.28, (0.85, F + 1.15, -D / 2 + T + 0.2), 1.0)
+    jar_prof = [(0.0, 0.0), (0.16, 0.0), (0.2, 0.08), (0.25, 0.28), (0.2, 0.5), (0.13, 0.58), (0.15, 0.62), (0.15, 0.66), (0.0, 0.66)]
+    big = [(r * 1.4, y * 1.4) for r, y in jar_prof]
+    for k, x in enumerate((-1.1, -0.45, 0.2)):
+        parts["clay"].extend(lathe(big, 18, uv_scale=(1.0, 1.0)), m_translate(x, F, -D / 2 + T + 0.45))
+    for x in (-0.9, -0.2, 0.5):
+        parts["clay"].extend(lathe([(r * 0.55, y * 0.55) for r, y in jar_prof], 14), m_translate(x, F + 1.375, -D / 2 + T + 0.2))
+    # 들보에 매단 호롱(발광) + 걸이
+    B("wood", 0.02, 0.35, 0.02, (-0.2, H - 0.2 + F - 0.0, 0.5), 1.0)
+    parts["window"].extend(ellipsoid(0.1, 0.13, 0.1, rings=6, sectors=10), m_translate(-0.2, F + 1.88, 0.5))
+    # 짚 다발(문 옆 바깥)
+    for i in range(3):
+        parts["thatch"].extend(prism(0.14, 0.1, 0.9, 8, cap_top=True), chain(m_translate(-3.0 + 0.3 * i, 0.6, D / 2 + 0.9), m_rot_z(8 * i - 8)))
+    # 초가지붕: 처마가 벽 밖 0.8m. 꼭대기는 능선 느낌으로 눌러 준다
+    rx, rz, ry = W / 2 + 0.85, D / 2 + 0.85, 1.7
+    base = H + F - 0.05
+
+    def roof(U, V):
+        th = U * 2 * math.pi
+        ph = V * math.pi / 2
+        x, z, y = np.cos(ph) * np.cos(th), np.cos(ph) * np.sin(th), np.sin(ph)
+        sq = lambda c: np.sign(c) * np.abs(c) ** 0.7
+        return np.stack([sq(x) * rx, base + y * ry - 0.28 * (1 - y), sq(z) * rz], -1)
+
+    r = grid_surface(roof, 48, 12, uv_scale=(2 * (rx + rz), ry * 2.0), closed_u=True)
+    p, n, uv, idx = r.arrays()
+    s = np.sign(np.sum(n * (p - [0, H * 0.5, 0]), axis=1))
+    n = n * np.where(s == 0, 1, s)[:, None]
+    parts["thatch"].add(p, normalize(n), uv, idx)
+    return parts

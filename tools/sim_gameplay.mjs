@@ -163,6 +163,7 @@ const scripted = scene.entities
         const ctx = {
             entityId: 1000 + i,
             props,
+            audio: { setParameter: () => {} },
             getTransform: () => clone(transforms.get(e.id)),
             isKeyDown: (k) => keys.has(k),
             getMouse: () => ({ x: 0, y: 0, buttons: 0, wheelX: 0, wheelY: 0 }),

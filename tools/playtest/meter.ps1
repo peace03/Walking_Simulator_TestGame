@@ -23,5 +23,5 @@ public static class Meter {
   }
 }
 "@
-$p = Get-Process yunreal_player -ErrorAction Stop | Select-Object -First 1
+if ($env:PLAYTEST_PID) { $p = Get-Process -Id ([int]$env:PLAYTEST_PID) -ErrorAction Stop } else { $p = Get-Process yunreal_player -ErrorAction Stop | Select-Object -First 1 }  # 다른 세션의 플레이어가 떠 있어도 내 것을 잰다
 [Meter]::Run($p.Id, $Sec)
